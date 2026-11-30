@@ -224,6 +224,7 @@ function mapSupabaseProduct(row) {
 
 function mapSupabaseSale(row) {
     const items = (row.sale_items || []).map(item => ({
+        databaseId: item.id,
         name: item.item_name,
         productId: item.product_id,
         category: item.category === 'supplement' ? 'Supplement' : item.category === 'merchandise' ? 'Merch' : 'Membership',
@@ -475,7 +476,7 @@ function logout(forgetDevice = false) {
         localStorage.removeItem('irongrind_session');
         sessionStorage.removeItem('irongrind_session');
         document.getElementById('page-loader')?.classList.remove('hidden-loader');
-        window.setTimeout(() => window.location.replace('index.html'), 1200);
+        window.setTimeout(() => window.location.replace('index.html?role=admin'), 1200);
     }, true);
 }
 
@@ -4644,7 +4645,16 @@ function generatedReportSnapshot(type, period) {
     if (type === 'membership-applications') return dated(reportApplications, record => record.submitted_at || record.created_at);
     if (type === 'sales') return dated(sales, record => record.date || record.createdAt);
     if (type === 'sale-items') return dated(sales, record => record.date || record.createdAt).flatMap(sale =>
-        (sale.lineItems || []).map(item => ({ sale_id: sale.id, sale_date: sale.date || sale.createdAt, customer: sale.customer, ...item })));
+        (sale.lineItems || []).map(item => ({
+            ...item,
+            sale_id: sale.id,
+            sale_database_id: sale.databaseId ?? null,
+            sale_item_id: item.databaseId ?? null,
+            product_id: item.productId ?? null,
+            member_id: sale.memberId ?? null,
+            sale_date: sale.date || sale.createdAt,
+            customer: sale.customer
+        })));
     if (type === 'attendance') return dated(attendance, record => record.date);
     if (type === 'inventory') return products;
     return [];

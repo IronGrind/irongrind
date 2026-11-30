@@ -26,10 +26,16 @@ Deno.serve(async request => {
       }
     }
     const { data, error } = await login.auth.signInWithPassword({ email, password });
-    if (error || !data.session) {
+    if (error || !data.session || !data.user) {
       const audit = await admin.rpc('record_security_failure', { p_event: 'member_sign_in_failed' });
       if (audit.error) console.error('Member failure audit unavailable:', audit.error.code);
       return respond({ error: 'Invalid email or password.', code: error?.code }, 401);
+    }
+    const { data: profile, error: profileError } = await admin.from('profiles')
+      .select('role').eq('id', data.user.id).single();
+    if (profileError || profile?.role !== 'member') {
+      await login.auth.signOut({ scope: 'local' });
+      return respond({ error: 'Invalid email or password.' }, 401);
     }
     return respond({ session: { access_token: data.session.access_token, refresh_token: data.session.refresh_token } });
   } catch { return respond({ error: 'Unable to sign in. Please try again.' }, 503); }

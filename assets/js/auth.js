@@ -38,11 +38,33 @@ function hideError() {
     document.getElementById('loginError').classList.add('hidden');
 }
 
-const REMEMBERED_LOGIN_KEY = 'ig_remembered_login_identifier';
+const loginMode = new URLSearchParams(window.location.search).get('role') === 'admin' ? 'admin' : 'member';
+const REMEMBERED_LOGIN_KEY = `ig_remembered_login_identifier_${loginMode}`;
+
+if (loginMode === 'admin') {
+    document.getElementById('loginHeading').textContent = 'Admin / Staff Login';
+    const otherLogin = document.getElementById('otherLogin');
+    otherLogin.textContent = 'Member Login';
+    otherLogin.href = 'index.html';
+    document.getElementById('loginIdentifierLabel').textContent = 'Username';
+    const identifier = document.getElementById('loginEmail');
+    identifier.type = 'text';
+    identifier.inputMode = 'text';
+    identifier.placeholder = 'Enter your username';
+    document.getElementById('memberRegistration').classList.add('hidden');
+}
+
 (function restoreRememberedLogin() {
     const identifier = document.getElementById('loginEmail');
     const remember = document.getElementById('rememberMe');
     try {
+        const legacyIdentifier = localStorage.getItem('ig_remembered_login_identifier');
+        if (legacyIdentifier && legacyIdentifier.includes('@') === (loginMode === 'member')) {
+            if (!localStorage.getItem(REMEMBERED_LOGIN_KEY)) {
+                localStorage.setItem(REMEMBERED_LOGIN_KEY, legacyIdentifier);
+            }
+            localStorage.removeItem('ig_remembered_login_identifier');
+        }
         const savedIdentifier = localStorage.getItem(REMEMBERED_LOGIN_KEY);
         if (savedIdentifier && identifier && remember) {
             identifier.value = savedIdentifier;
@@ -66,7 +88,7 @@ document.getElementById('loginEmail')?.addEventListener('keydown', event => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('auth') === 'device') {
         showError('This browser’s administrator trust ended or moved to another device. Sign in and verify to register it again.');
-        window.history.replaceState(null, '', 'index.html');
+        window.history.replaceState(null, '', loginMode === 'admin' ? 'index.html?role=admin' : 'index.html');
         return;
     }
     if (params.get('auth') === 'replaced') {
@@ -77,7 +99,7 @@ document.getElementById('loginEmail')?.addEventListener('keydown', event => {
     showError('Your session expired. Sign in again to continue.');
     const username = document.getElementById('loginEmail');
     username?.focus();
-    window.history.replaceState(null, '', 'index.html');
+    window.history.replaceState(null, '', loginMode === 'admin' ? 'index.html?role=admin' : 'index.html');
 })();
 
 function showForgotPassword() {
@@ -208,7 +230,6 @@ async function handleLogin(event) {
     hideError();
 
     const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-    const loginMode = email.includes('@') ? 'member' : 'admin';
     const password = document.getElementById('loginPassword').value;
     const remember = document.getElementById('rememberMe').checked;
     if (!remember) localStorage.removeItem(REMEMBERED_LOGIN_KEY);

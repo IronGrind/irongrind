@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 const code = await readFile(new URL('../../assets/js/auth.js', import.meta.url), 'utf8');
-function setup(role, unavailable = false, activationFails = false) {
+function setup(role, unavailable = false, activationFails = false, mode = 'admin') {
     const elements = new Map();
     const element = id => {
         if (!elements.has(id)) elements.set(id, { value: '', disabled: false, checked: false, textContent: '', addEventListener() {}, classList: { add() {}, remove() {} }, setAttribute(name, value) { this[name] = value; } });
@@ -31,12 +31,12 @@ function setup(role, unavailable = false, activationFails = false) {
         return { getItem: key => records.get(key) || null, setItem: (key, value) => records.set(key, value), removeItem: key => records.delete(key) };
     };
     let destination;
-    const context = vm.createContext({ document: { getElementById: element, querySelector: () => element('submit') }, window: { ironGrindSupabase: client, requireMemberDeviceApproval: async () => {}, requireAdminMfa: async () => {}, location: { search: '', replace: url => destination = url } }, localStorage: storage(), sessionStorage: storage(), URLSearchParams, console });
+    const context = vm.createContext({ document: { getElementById: element, querySelector: () => element('submit') }, window: { ironGrindSupabase: client, requireMemberDeviceApproval: async () => {}, requireAdminMfa: async () => {}, location: { search: mode === 'admin' ? '?role=admin' : '', replace: url => destination = url } }, localStorage: storage(), sessionStorage: storage(), URLSearchParams, console });
     vm.runInContext(code, context);
     return { context, element, counters, destination: () => destination };
 }
 for (const [mode, role, target] of [['admin', 'admin', 'admin.html'], ['admin', 'staff', 'staff.html'], ['member', 'member', 'customer.html']]) {
-    const test = setup(role);
+    const test = setup(role, false, false, mode);
     test.element('loginEmail').value = mode === 'admin' ? 'staff' : 'member@example.test';
     test.element('loginPassword').value = 'password';
     await vm.runInContext('handleLogin({preventDefault(){}})', test.context);

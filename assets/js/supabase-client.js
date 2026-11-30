@@ -95,7 +95,9 @@ window.startDashboardSessionMonitor = () => {
     window.monitorAccountSession(window.ironGrindSupabase, async reason => {
         localStorage.removeItem('irongrind_session');
         sessionStorage.removeItem('irongrind_session');
-        window.location.replace(`index.html?auth=${reason === 'device' ? 'device' : reason === 'expired' ? 'expired' : 'replaced'}`);
+        const operator = /(?:^|\/)(?:admin|staff)\.html$/.test(window.location.pathname);
+        const auth = reason === 'device' ? 'device' : reason === 'expired' ? 'expired' : 'replaced';
+        window.location.replace(`index.html?${operator ? 'role=admin&' : ''}auth=${auth}`);
     });
 };
 if (/(?:^|\/)(?:admin|customer|staff)\.html$/.test(window.location.pathname)) window.startDashboardSessionMonitor();

@@ -33,13 +33,14 @@
                 <i class="fas fa-sun" aria-hidden="true"></i>
             </button>
             <div class="login-form-header">
-                <h2 class="welcome-heading">Welcome<span aria-hidden="true">.</span></h2>
-                <p>Sign in to use Iron Grind</p>
+                <h2 class="welcome-heading" id="loginHeading">Member Login</h2>
+                <p>Purok Mangga, Sulangon, Dapitan City, Zamboanga del Norte</p>
+                <a id="otherLogin" href="index.html?role=admin">Admin / Staff Login</a>
             </div>
             <form id="loginForm" onsubmit="handleLogin(event)">
                 <div class="form-group">
-                    <label for="loginEmail">Email</label>
-                    <input type="text" id="loginEmail" placeholder="Enter your email" required autocomplete="username" inputmode="text" autocapitalize="none" spellcheck="false">
+                    <label for="loginEmail" id="loginIdentifierLabel">Email</label>
+                    <input type="email" id="loginEmail" placeholder="Enter your email" required autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false">
                 </div>
                 <div class="form-group">
                     <label>Password</label>
@@ -63,7 +64,7 @@
                     <i class="fas fa-sign-in-alt"></i> Sign In
                 </button>
             </form>
-            <div class="register-cta">
+            <div class="register-cta" id="memberRegistration">
                 <p>New to Iron Grind?</p>
                 <a href="register.html" class="btn-register">
                     <i class="fas fa-user-plus"></i> Register as New Member
@@ -99,6 +100,6 @@
     <script src="assets/js/member-device-approval.js?v=20261110-member-device-approval"></script>
     <script src="assets/js/admin-mfa.js?v=20261110-mfa-errors"></script>
     <script src="assets/js/admin-device-trust.js?v=20261111-approval-recheck"></script>
-    <script src="assets/js/auth.js?v=20261114-login-enter-focus"></script>
+    <script src="assets/js/auth.js?v=20261130-separate-login"></script>
 </body>
 </html>
