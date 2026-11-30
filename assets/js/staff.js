@@ -186,7 +186,7 @@ function formatStaffPeso(value) {
     return new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(Number(value || 0));
 }
 
-function staffProductAvailable(product) { return Number(product.stock || 0) > 0; }
+function staffProductAvailable(product) { return Number(product.stock || 0) > 0 && !productIsExpired(product); }
 
 function staffSupplementForm(product) {
     if (['powder', 'capsule', 'tablet', 'drinkable', 'other'].includes(product.supplement_form)) return product.supplement_form;
@@ -291,11 +291,11 @@ function renderStaffProductCatalog() {
             identity.append(name, details);
             const stockBlock = document.createElement('div'); stockBlock.className = 'staff-inventory-stock';
             const stock = document.createElement('strong'); stock.textContent = `${Number(product.stock ?? 0).toLocaleString('en-PH')} ${product.stock_unit || product.unit}`;
-            const badge = document.createElement('span'); badge.className = `staff-stock-badge ${available ? 'available' : 'unavailable'}`; badge.textContent = available ? 'In stock' : 'Out of stock';
+            const badge = document.createElement('span'); badge.className = `staff-stock-badge ${available ? 'available' : 'unavailable'}`; badge.textContent = productIsExpired(product) ? 'Expired' : available ? 'In stock' : 'Out of stock';
             stockBlock.append(stock, badge);
-            const quote = productPriceQuote(product.price_per_unit, product.unit);
+            const quote = productPriceQuote(productCheckoutPrice(product), product.unit);
             const price = document.createElement('div'); price.className = 'staff-inventory-price';
-            const priceLabel = document.createElement('span'); priceLabel.textContent = 'Price';
+            const priceLabel = document.createElement('span'); priceLabel.textContent = activeProductDiscount(product) ? 'Promo price' : 'Price';
             const priceAmount = document.createElement('strong'); priceAmount.textContent = `${formatStaffPeso(quote.amount)} / ${quote.quantity} ${quote.unit}`;
             price.append(priceLabel, priceAmount);
             row.append(photoWrap, identity, stockBlock, price); list.append(row);
@@ -311,7 +311,7 @@ function updateStaffSaleSummary() {
     const quantity = Number(document.getElementById('staffSaleQuantity').value) || 0;
     const unit = document.getElementById('staffSaleUnit').value;
     const factors = { gram: 1, kilogram: 1000, ounce: 28.349523125, pound: 453.59237, milliliter: 1, liter: 1000, fluid_ounce: 29.5735295625, item: 1, piece: 1, box: 1 };
-    const total = product ? Number(product.price_per_unit) * quantity * (factors[unit] || 1) : 0;
+    const total = product ? productCheckoutPrice(product) * quantity * (factors[unit] || 1) : 0;
     document.getElementById('staffSaleTotal').textContent = formatStaffPeso(total);
     const info = document.getElementById('staffSaleStockInfo');
     if (info) info.textContent = product
@@ -321,19 +321,20 @@ function updateStaffSaleSummary() {
 async function loadStaffProducts() {
     const select = document.getElementById('staffSaleProduct');
     const { data, error } = await staffClient.from('products')
-        .select('id,name,category,size,price_per_unit,unit,stock_unit,stock,is_active,image_path,supplement_form,supplement_type')
+        .select('id,name,category,size,price_per_unit,unit,stock_unit,stock,is_active,image_path,supplement_form,supplement_type,expiry_date,promo_discount_percent,promo_start_date,promo_end_date')
         .eq('is_active', true).order('name');
     if (error) throw error;
-    staffProducts = data || [];
+    staffProducts = (data || []).map(row => ({ ...row, ...mapProductOffer(row), price: Number(row.price_per_unit) }));
     staffProductGroups = groupStaffProducts(staffProducts);
     renderStaffProductCatalog();
     select.replaceChildren(new Option(staffProductGroups.length ? 'Select a product' : 'No active products available', ''));
     staffProductGroups.forEach(group => {
         const available = group.variants.some(staffProductAvailable);
-        const totalStock = group.variants.reduce((total, product) => total + Math.max(0, Number(product.stock) || 0), 0);
+        const totalStock = group.variants.filter(staffProductAvailable).reduce((total, product) => total + Number(product.stock), 0);
         const stockUnit = group.variants[0]?.stock_unit || group.variants[0]?.unit || 'units';
-        const stockLabel = available ? `${totalStock} ${stockUnit} in stock` : 'Out of stock';
-        const option = new Option(`${group.category === 'supplement' ? 'Supplement' : 'Merchandise'} - ${group.name} - ${stockLabel}`, group.key);
+        const stockLabel = available ? `${totalStock} ${stockUnit} in stock` : 'Unavailable';
+        const expiryDate = group.category === 'supplement' ? group.variants[0].expiryDate : null;
+        const option = new Option(`${group.category === 'supplement' ? 'Supplement' : 'Merchandise'} - ${group.name} - ${stockLabel}${expiryDate ? ` - Expires ${expiryDate}` : ''}`, group.key);
         option.disabled = !available;
         select.add(option);
     });
@@ -359,7 +360,7 @@ function updateStaffSaleUnits() {
     if (group?.category === 'merchandise') {
         group.variants.forEach(product => {
             const available = staffProductAvailable(product);
-            const label = `${product.size || 'One size'} - ${formatStaffPeso(product.price_per_unit)}${available ? ` - ${product.stock} in stock` : ' - Unavailable'}`;
+            const label = `${product.size || 'One size'} - ${formatStaffPeso(productCheckoutPrice(product))}${product.expiryDate ? ` - Expires ${product.expiryDate}` : ''}${available ? ` - ${product.stock} in stock` : ' - Unavailable'}`;
             const option = new Option(label, product.id); option.disabled = !available; sizeSelect.add(option);
         });
         const firstAvailable = [...sizeSelect.options].find(option => !option.disabled);

@@ -5,7 +5,7 @@ const code = await readFile(new URL('../../assets/js/auth.js', import.meta.url),
 function setup(role, unavailable = false, activationFails = false, mode = 'admin') {
     const elements = new Map();
     const element = id => {
-        if (!elements.has(id)) elements.set(id, { value: '', disabled: false, checked: false, textContent: '', addEventListener() {}, classList: { add() {}, remove() {} }, setAttribute(name, value) { this[name] = value; } });
+        if (!elements.has(id)) elements.set(id, { value: '', disabled: false, checked: false, textContent: '', addEventListener() {}, classList: { add() {}, remove() {} }, setAttribute(name, value) { this[name] = value; }, removeAttribute(name) { delete this[name]; } });
         return elements.get(id);
     };
     const counters = { password: 0, endpoint: 0, session: 0, signOut: 0, logs: 0, activation: 0 };

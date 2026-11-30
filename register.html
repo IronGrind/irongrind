@@ -77,19 +77,19 @@
                 </div>
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin-bottom:18px;">
                     <label style="cursor:pointer; background:#11161f; border:2px solid #1e2533; border-radius:14px; padding:16px; display:block;">
-                        <input type="radio" name="regPlan" value="Monthly|800" required style="accent-color:#d31212; margin-right:8px;">
+                        <input type="radio" name="regPlan" value="Monthly|800" data-days="30" required style="accent-color:#d31212; margin-right:8px;">
                         <span style="font-weight:600;">Monthly</span>
-                        <div style="font-size:1.1rem; font-weight:700; color:#d31212; margin-top:4px;">₱800 <span style="font-size:0.7rem; color:#2ecc71;">Promo</span></div>
+                        <div data-plan-terms style="font-size:1.1rem; font-weight:700; color:#d31212; margin-top:4px;">₱800 · 30 days</div>
                     </label>
                     <label style="cursor:pointer; background:#11161f; border:2px solid #1e2533; border-radius:14px; padding:16px; display:block;">
-                        <input type="radio" name="regPlan" value="Half Month|400" style="accent-color:#d31212; margin-right:8px;">
+                        <input type="radio" name="regPlan" value="Half Month|400" data-days="15" style="accent-color:#d31212; margin-right:8px;">
                         <span style="font-weight:600;">Half Month</span>
-                        <div style="font-size:1.1rem; font-weight:700; color:#d31212; margin-top:4px;">₱400 <span style="font-size:0.7rem; color:#2ecc71;">Promo</span></div>
+                        <div data-plan-terms style="font-size:1.1rem; font-weight:700; color:#d31212; margin-top:4px;">₱400 · 15 days</div>
                     </label>
                     <label style="cursor:pointer; background:#11161f; border:2px solid #1e2533; border-radius:14px; padding:16px; display:block;">
-                        <input type="radio" name="regPlan" value="Walk-in|80" style="accent-color:#d31212; margin-right:8px;">
+                        <input type="radio" name="regPlan" value="Walk-in|80" data-days="1" style="accent-color:#d31212; margin-right:8px;">
                         <span style="font-weight:600;">Walk-in</span>
-                        <div style="font-size:1.1rem; font-weight:700; color:#d31212; margin-top:4px;">₱80 <span style="font-size:0.7rem; color:#2ecc71;">per day</span></div>
+                        <div data-plan-terms style="font-size:1.1rem; font-weight:700; color:#d31212; margin-top:4px;">₱80 · 1 day</div>
                     </label>
                 </div>
                 <div class="form-row">
@@ -228,6 +228,6 @@
     <script src="assets/js/supabase-client.js?v=20261104-isolated-registration"></script>
     <script src="assets/js/signature.js"></script>
     <script src="assets/js/button-feedback.js?v=20261102-return-to-login"></script>
-    <script src="assets/js/register.js?v=20261118-ph-contact"></script>
+    <script src="assets/js/register.js?v=20261130-plan-catalog"></script>
 </body>
 </html>

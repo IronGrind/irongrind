@@ -209,6 +209,7 @@ function mapSupabaseProduct(row) {
         name: row.name,
         category: row.category === 'supplement' ? 'Supplement' : 'Merch',
         price: Number(row.price_per_unit) || 0,
+        ...mapProductOffer(row),
         stock: Number(row.stock) || 0,
         stockUnit: row.stock_unit || (row.category === 'supplement' ? 'gram' : 'item'),
         size: row.size || '',
@@ -231,6 +232,7 @@ function mapSupabaseSale(row) {
         quantity: Number(item.quantity),
         quantityUnit: saleUnitLabel(item.unit),
         unitPrice: Number(item.unit_price),
+        discountPercent: Number(item.discount_percent) || 0,
         total: Number(item.line_total)
     }));
     const soldAt = new Date(row.sold_at);
@@ -2776,11 +2778,13 @@ function renderStore() {
     inventorySupplementFormFilter = document.getElementById('inventorySupplementFormFilter')?.value || inventorySupplementFormFilter;
     const visible = products.filter(p => {
         const stock = productStockInSaleUnits(p);
+        const expired = productIsExpired(p);
         return (inventoryCategoryFilter === 'all' || p.category === inventoryCategoryFilter)
             && (inventoryCategoryFilter !== 'Supplement' || inventorySupplementFormFilter === 'all' || (p.supplementForm || 'powder') === inventorySupplementFormFilter)
             && `${p.name} ${p.size || ''} ${productClassification(p)}`.toLowerCase().includes(query)
-            && (status === 'all' || (status === 'low' && stock > 0 && productIsLowStock(p))
-                || (status === 'out' && stock <= 0) || (status === 'available' && stock > 0));
+            && (status === 'all' || (status === 'expired' && expired && stock > 0)
+                || (status === 'out' && stock <= 0)
+                || (!expired && stock > 0 && (status === 'available' || (status === 'low' && productIsLowStock(p)))));
     });
     const count = document.getElementById('inventoryResultCount');
     if (count) count.textContent = `${visible.length} of ${products.length} products`;
@@ -2819,15 +2823,19 @@ function productCard(p) {
     const stockLabel = formatProductStock(p);
     const threshold = lowStockThreshold(p) * (INVENTORY_UNIT_TO_BASE[p.inventoryUnit || 'item'] || 1) / (INVENTORY_UNIT_TO_BASE[p.stockUnit || 'item'] || 1);
     const thresholdLabel = `${Number(threshold.toFixed(3)).toLocaleString('en-PH')} ${stockUnitLabel(p.stockUnit || 'item')}`;
-    const quote = productPriceQuote(p.price, p.inventoryUnit);
+    const expired = productIsExpired(p);
+    const discount = activeProductDiscount(p);
+    const quote = productPriceQuote(productCheckoutPrice(p), p.inventoryUnit);
     const conversion = supplement && p.stockUnit !== p.inventoryUnit && ['gram', 'milliliter'].includes(p.inventoryUnit)
         ? `≈ ${Number(stock.toFixed(2)).toLocaleString('en-PH')} ${stockUnitLabel(p.inventoryUnit)}` : '';
     return `
         <div class="product-card inventory-product-card">
             ${photo ? `<div class="product-img-wrap"><img src="${escapeHTML(photo)}" alt="${escapeHTML(p.name)}" loading="lazy"></div>` : ''}
-            <div class="inventory-card-top"><span class="cat">${escapeHTML(productType)}</span>${merchVariant ? `<span class="inventory-variant-badge">${escapeHTML(merchVariant)}</span>` : ''}<span class="inventory-status ${stock <= 0 ? 'out' : low ? 'low' : 'available'}">${stock <= 0 ? 'Out of stock' : low ? 'Low stock' : 'In stock'}</span></div>
+            <div class="inventory-card-top"><span class="cat">${escapeHTML(productType)}</span>${merchVariant ? `<span class="inventory-variant-badge">${escapeHTML(merchVariant)}</span>` : ''}<span class="inventory-status ${expired || stock <= 0 ? 'out' : low ? 'low' : 'available'}">${expired ? 'Expired' : stock <= 0 ? 'Out of stock' : low ? 'Low stock' : 'In stock'}</span></div>
             <h4 title="${escapeHTML(`${p.name}${merchVariant ? ` — ${merchVariant}` : ''}`)}">${escapeHTML(p.name)}</h4>
             <div class="inventory-price"><span class="inventory-field-label">Selling price</span><strong>${formatPeso(quote.amount)}</strong><span>per ${escapeHTML(String(quote.quantity))} ${escapeHTML(productSaleUnitLabel(p))}</span></div>
+            ${p.expiryDate ? `<small>Stock expiry ${escapeHTML(p.expiryDate)}</small>` : ''}
+            ${discount ? `<small>${discount}% off through ${escapeHTML(p.promoEndDate)}</small>` : ''}
             <div class="inventory-stock-block"><span class="inventory-field-label">Stock on hand</span><strong>${escapeHTML(stockLabel)}</strong>${conversion ? `<span>${escapeHTML(conversion)}</span>` : ''}<small>Low-stock alert: ≤ ${escapeHTML(thresholdLabel)}</small></div>
             <div class="product-actions">
                 <button class="btn-restock" onclick="restockProduct('${p.id}')">Restock</button>
@@ -2851,7 +2859,7 @@ function restockProduct(id) {
             : [['gram', 'g'], ['kilogram', 'kg'], ['ounce', 'oz'], ['pound', 'lb']];
     openModal(`
         <h3><i class="fas fa-boxes-stacked"></i> Restock ${escapeHTML(product.name)}</h3>
-        <p class="modal-sub">Current stock: ${escapeHTML(formatProductStock(product))}. Choose the unit for the quantity being added.</p>
+        <p class="modal-sub">Current stock: ${escapeHTML(formatProductStock(product))}.${product.expiryDate ? ` Only add stock with the same expiry date (${escapeHTML(product.expiryDate)}).` : ' Add dated stock as a separate product record.'}</p>
         <div class="form-row" style="margin-bottom:14px;"><div class="form-group"><label for="rsQuantity">Quantity to add</label><input type="number" id="rsQuantity" min="0.001" step="${isDiscreteUnit(currentUnit) ? '1' : '0.001'}" placeholder="Enter quantity"></div><div class="form-group"><label for="rsUnit">Unit</label><select id="rsUnit" onchange="updateRestockQuantityInput()">${compatibleUnits.map(([value, label]) => `<option value="${value}"${value === currentUnit ? ' selected' : ''}>${label}</option>`).join('')}</select></div></div>
         <div class="modal-actions"><button class="btn-sm" onclick="closeModal()">Cancel</button><button class="btn-primary" onclick="runWithButtonLoading(this, () => submitRestock('${product.id}'), 'Adding stock…')">Add stock</button></div>
     `);
@@ -2870,6 +2878,7 @@ async function submitRestock(id) {
     const quantity = Number(document.getElementById('rsQuantity')?.value);
     const quantityUnit = document.getElementById('rsUnit')?.value || product?.stockUnit || 'item';
     const unit = product?.stockUnit || 'item';
+    if (product && productIsExpired(product)) { toast('Add fresh stock as a separate product record.', 'error'); return; }
     if (!product || !Number.isFinite(quantity) || quantity <= 0 || (isDiscreteUnit(quantityUnit) && !Number.isInteger(quantity))) {
         toast(isDiscreteUnit(quantityUnit) ? `Enter a positive whole number of ${stockUnitLabel(quantityUnit)}.` : 'Enter a positive stock quantity.', 'error');
         return;
@@ -2954,10 +2963,41 @@ function productPhotoPicker(prefix, image = '') {
     </div>`;
 }
 
+function productOfferFields(prefix, product = {}) {
+    return `
+        <div class="form-group"><label for="${prefix}Expiry">Stock expiration date (optional)</label>
+            <input type="date" id="${prefix}Expiry" value="${escapeHTML(product.expiryDate || '')}">
+            <small>Use a separate inventory entry for stock with a different expiry date.</small></div>
+        <div class="form-row">
+            <div class="form-group"><label for="${prefix}Discount">Discount % (optional)</label><input type="number" id="${prefix}Discount" min="0.01" max="99.99" step="0.01" value="${product.promoPercent ?? ''}"></div>
+            <div class="form-group"><label for="${prefix}PromoStart">Promo start date</label><input type="date" id="${prefix}PromoStart" value="${escapeHTML(product.promoStartDate || '')}"></div>
+            <div class="form-group"><label for="${prefix}PromoEnd">Promo end date</label><input type="date" id="${prefix}PromoEnd" value="${escapeHTML(product.promoEndDate || '')}"></div>
+        </div>`;
+}
+
+function readProductOfferFields(prefix) {
+    const expiry = document.getElementById(`${prefix}Expiry`);
+    const discount = document.getElementById(`${prefix}Discount`);
+    const start = document.getElementById(`${prefix}PromoStart`);
+    const end = document.getElementById(`${prefix}PromoEnd`);
+    if (!discount.checkValidity() || ((discount.value || start.value || end.value)
+        && (!discount.value || !start.value || !end.value || start.value > end.value))) {
+        toast('Enter a discount percentage and a valid promotion date range, or leave all promotion fields blank.', 'error');
+        return null;
+    }
+    return {
+        expiry_date: expiry.value || null,
+        promo_discount_percent: discount.value ? Number(discount.value) : null,
+        promo_start_date: start.value || null,
+        promo_end_date: end.value || null
+    };
+}
+
 function openAddProductModal() {
     openModal(`
         <h3><i class="fas fa-plus"></i> Add Product</h3>
         ${productPhotoPicker('ap')}
+        ${productOfferFields('ap')}
         <div class="form-group" style="margin-bottom:14px;"><label>Name</label><input type="text" id="apName" placeholder="Whey Protein — Vanilla"></div>
         <div class="form-group" style="margin-bottom:14px;"><label>Category</label><select id="apCat" onchange="toggleAddProductSize()"><option value="Supplement">Supplement</option><option value="Merch">Merchandise</option></select></div>
         <div id="apMerchTypeGroup" class="form-group" style="margin-bottom:14px;display:none"><label for="apMerchType">Merchandise type</label><select id="apMerchType" onchange="toggleAddProductSize()">${merchandiseTypeOptions()}</select></div>
@@ -3027,6 +3067,8 @@ function convertInventoryUnit(select, inputId) {
 }
 
 async function submitAddProduct() {
+    const offer = readProductOfferFields('ap');
+    if (!offer) return;
     const name = document.getElementById('apName').value.trim();
     if (document.getElementById('apSize').value.trim().length > 30) { toast('Size must be 30 characters or fewer.', 'error'); return; }
     const category = document.getElementById('apCat').value;
@@ -3042,12 +3084,13 @@ async function submitAddProduct() {
     const image = await getProductPhoto('apImage');
     if (image === false) return;
     const inventoryUnit = category === 'Supplement' ? supplementSaleUnit(supplementForm, stockUnit) : 'item';
-    const product = { name, category, price, stock, stockUnit, ...(category === 'Merch' ? { merchType } : { supplementType, supplementForm }), ...(category === 'Merch' && size ? { size } : {}), inventoryUnit, ...(image ? { image } : {}) };
+    const product = { name, category, price, stock, stockUnit, ...mapProductOffer(offer), ...(category === 'Merch' ? { merchType } : { supplementType, supplementForm }), ...(category === 'Merch' && size ? { size } : {}), inventoryUnit, ...(image ? { image } : {}) };
     if (window.ironGrindSupabase) {
         const { data, error } = await window.ironGrindSupabase.from('products').insert({
             name,
             category: category === 'Supplement' ? 'supplement' : 'merchandise',
             price_per_unit: price,
+            ...offer,
             unit: inventoryUnit,
             stock_unit: stockUnit,
             merch_type: category === 'Merch' ? merchType : null,
@@ -3079,6 +3122,7 @@ function editProduct(id) {
         <h3><i class="fas fa-edit"></i> Edit Product</h3>
         <p class="modal-sub">Supplement pricing and stock units follow the selected form. Supabase checks admin access when saving.</p>
         ${productPhotoPicker('ep', catalogProductPhoto(p))}
+        ${productOfferFields('ep', p)}
         <div class="form-group" style="margin-bottom:14px;"><label>Name</label><input type="text" id="epName" value="${p.name}"></div>
         ${p.category === 'Merch' ? `<div class="form-group" style="margin-bottom:14px;"><label for="epMerchType">Merchandise type</label><select id="epMerchType" onchange="toggleEditProductSize('${p.id}')">${merchandiseTypeOptions()}</select></div><div id="epSizeGroup" class="form-group" style="margin-bottom:14px;"><label for="epSize">Size / variant (optional)</label><input id="epSize" list="epSizeSuggestions" maxlength="30" placeholder="Choose or type an available size"><datalist id="epSizeSuggestions">${merchandiseSizeOptions(p.size)}</datalist></div>` : `<div class="form-group" style="margin-bottom:14px;"><label for="epSupplementType">Supplement type</label><select id="epSupplementType">${supplementTypeOptions()}</select></div><div class="form-group" style="margin-bottom:14px;"><label for="epSupplementForm">Form</label><select id="epSupplementForm" onchange="toggleEditSupplementUnits()">${supplementFormOptions(p.supplementForm || 'powder')}</select></div>`}
         <div class="form-row">
@@ -3136,6 +3180,8 @@ function toggleEditProductSize() {
 async function submitEditProduct(id) {
     const p = products.find(x => x.id === id);
     if (!p) return;
+    const offer = readProductOfferFields('ep');
+    if (!offer) return;
     if ((document.getElementById('epSize')?.value || '').trim().length > 30) { toast('Size must be 30 characters or fewer.', 'error'); return; }
     const priceForm = document.getElementById('epSupplementForm')?.value;
     const newPrice = productUnitPrice(document.getElementById('epPrice').value, document.getElementById('epPriceQuantity').value, p.category === 'Merch' || ['capsule', 'tablet', 'other'].includes(priceForm));
@@ -3149,7 +3195,7 @@ async function submitEditProduct(id) {
     const image = await getProductPhoto('epImage');
     if (image === false) return;
     const oldProduct = { ...p };
-    const updatedProduct = { ...p, name: document.getElementById('epName').value.trim(), price: newPrice };
+    const updatedProduct = { ...p, ...mapProductOffer(offer), name: document.getElementById('epName').value.trim(), price: newPrice };
     if (p.category === 'Merch') {
         updatedProduct.merchType = merchType;
         updatedProduct.size = document.getElementById('epSize').value.trim();
@@ -3166,6 +3212,7 @@ async function submitEditProduct(id) {
             name: updatedProduct.name,
             category: p.category === 'Supplement' ? 'supplement' : 'merchandise',
             price_per_unit: updatedProduct.price,
+            ...offer,
             unit: updatedProduct.inventoryUnit,
             stock_unit: stockUnit,
             merch_type: p.category === 'Merch' ? merchType : null,
@@ -3267,7 +3314,7 @@ async function completeProductArchive(id) {
 }
 
 function openNewSaleModal() {
-    const available = products.filter(p => p.stock > 0);
+    const available = products.filter(p => p.stock > 0 && !productIsExpired(p));
     if (available.length === 0) {
         toast('No stock.', 'error');
         return;
@@ -3276,7 +3323,7 @@ function openNewSaleModal() {
         <h3><i class="fas fa-cash-register"></i> New Sale</h3>
         <div class="form-group" style="margin-bottom:14px;"><label for="nsCustomer">Customer name</label><input type="text" id="nsCustomer" placeholder="Enter customer name" required></div>
         <div class="form-group" style="margin-bottom:14px;"><label>Product</label><select id="nsProduct" onchange="updateSaleQuantityMode()">
-            ${available.map(p => `<option value="${p.id}">${p.name}${p.category === 'Merch' && p.size ? ' (' + p.size + ')' : ''} — ${formatPeso(p.price)} / ${productSaleUnitLabel(p)}</option>`).join('')}
+            ${available.map(p => `<option value="${p.id}">${escapeHTML(p.name)}${p.category === 'Merch' && p.size ? ' (' + escapeHTML(p.size) + ')' : ''}${p.expiryDate ? ` · Expires ${escapeHTML(p.expiryDate)}` : ''} — ${formatPeso(productCheckoutPrice(p))} / ${productSaleUnitLabel(p)}</option>`).join('')}
         </select></div>
         <div class="form-row" style="margin-bottom:14px;"><div class="form-group"><label id="nsQtyLabel" for="nsQty">Quantity</label><input type="number" id="nsQty" value="1" min="0.01" step="0.01" oninput="updateSaleTotalPreview()"></div><div class="form-group"><label for="nsUnit">Sell by</label><select id="nsUnit" onchange="updateSaleQuantityMode()"></select></div></div>
         <p class="modal-sub" id="nsPriceHint"></p>
@@ -3317,7 +3364,7 @@ function updateSaleQuantityMode() {
     }
     quantityInput.value = String(Math.min(Number(quantityInput.value) || 0, available));
     unitSelect.dataset.previousUnit = saleUnit;
-    const unitPrice = product.price * factor;
+    const unitPrice = productCheckoutPrice(product) * factor;
     document.getElementById('nsQtyLabel').textContent = fractional ? `Amount to sell (${unitLabel})` : 'Quantity';
     document.getElementById('nsPriceHint').textContent = `${formatPeso(unitPrice)} per ${unitLabel} · ${available.toLocaleString('en-PH')} ${unitLabel} available`;
     updateSaleTotalPreview();
@@ -3328,7 +3375,7 @@ function updateSaleTotalPreview() {
     const quantity = Number(document.getElementById('nsQty')?.value);
     const output = document.getElementById('nsTotalPreview');
     const unit = document.getElementById('nsUnit')?.value || product?.inventoryUnit || 'item';
-    if (output) output.textContent = formatPeso(product && Number.isFinite(quantity) ? product.price * (INVENTORY_UNIT_TO_BASE[unit] || 1) * quantity : 0);
+    if (output) output.textContent = formatPeso(product && Number.isFinite(quantity) ? productCheckoutPrice(product) * (INVENTORY_UNIT_TO_BASE[unit] || 1) * quantity : 0);
 }
 
 async function submitNewSale() {
@@ -3340,10 +3387,10 @@ async function submitNewSale() {
     const fractional = !isDiscreteUnit(saleUnit);
     if (!customer) { toast('Enter the walk-in customer name.', 'error'); document.getElementById('nsCustomer').focus(); return; }
     const stockLimit = p ? productStockInSaleUnits(p) / (INVENTORY_UNIT_TO_BASE[saleUnit] || 1) : 0;
-    if (!p || !Number.isFinite(qty) || qty <= 0 || qty > stockLimit || (!fractional && !Number.isInteger(qty))) { toast('Enter a valid amount within available stock.', 'error'); return; }
+    if (!p || productIsExpired(p) || !Number.isFinite(qty) || qty <= 0 || qty > stockLimit || (!fractional && !Number.isInteger(qty))) { toast('Enter a valid amount for available, unexpired stock.', 'error'); return; }
     const saleId = nextSaleReference();
     const quantityUnit = saleUnitLabel(saleUnit);
-    const unitPrice = p.price * (INVENTORY_UNIT_TO_BASE[saleUnit] || 1);
+    const unitPrice = productCheckoutPrice(p) * (INVENTORY_UNIT_TO_BASE[saleUnit] || 1);
     let sale;
     if (window.ironGrindSupabase) {
         if (!isUUID(p.id)) { toast('This product is not stored in Supabase and cannot be sold yet.', 'error'); return; }
@@ -3356,12 +3403,14 @@ async function submitNewSale() {
         });
         if (error) { toast(`Could not record sale in Supabase: ${error.message}`, 'error'); return; }
         const line = {
+            databaseId: data.sale_item_id,
             name: data.item_name,
             productId: data.product_id,
             category: data.category === 'supplement' ? 'Supplement' : 'Merch',
             quantity: Number(data.quantity),
             quantityUnit: saleUnitLabel(data.unit),
             unitPrice: Number(data.unit_price),
+            discountPercent: Number(data.discount_percent) || 0,
             total: Number(data.line_total)
         };
         p.stock = data.stock ?? p.stock;
@@ -3395,7 +3444,7 @@ async function submitNewSale() {
             quantity: qty,
             quantityUnit,
             items: `${p.name} x${qty} ${quantityUnit}`,
-            lineItems: [{ name: p.name, productId: p.id, category: p.category, quantity: qty, quantityUnit, unitPrice, total }],
+            lineItems: [{ name: p.name, productId: p.id, category: p.category, quantity: qty, quantityUnit, unitPrice, total, discountPercent: activeProductDiscount(p) }],
             total,
             date: todayStr(),
             createdAt: new Date().toISOString(),
@@ -4638,14 +4687,28 @@ function createMonthlyReportPDF(type, period, memberStatus = 'All', applicationT
     return doc.output('blob');
 }
 
-function generatedReportSnapshot(type, period) {
+function generatedReportSnapshot(type, period, filters) {
     const dated = (records, dateOf) => records.filter(record => reportDateMatchesPeriod(dateOf(record), period));
-    if (type === 'members') return members;
-    if (type === 'membership-history') return dated(reportMembershipHistory, record => record.changedAt);
-    if (type === 'membership-applications') return dated(reportApplications, record => record.submitted_at || record.created_at);
-    if (type === 'sales') return dated(sales, record => record.date || record.createdAt);
+    const memberStatus = filters.member_status || 'All';
+    const historyType = filters.history_type || 'All';
+    const applicationType = filters.application_type || 'All';
+    const salesType = filters.sales_type || 'All';
+    const itemCategory = filters.sale_item_category || 'All';
+    if (type === 'members') return getMemberReportRows(period, memberStatus);
+    if (type === 'membership-history') {
+        return dated(reportMembershipHistory, record => record.changedAt || record.archivedAt || record.expiry)
+            .filter(record => historyType === 'All' || record.eventType === historyType);
+    }
+    if (type === 'membership-applications') {
+        return dated(reportApplications, record => record.submitted_at || record.created_at)
+            .filter(record => applicationType === 'All' || String(record.application_type || '').toLowerCase() === applicationType.toLowerCase());
+    }
+    if (type === 'sales') {
+        return dated(sales, record => record.date || record.createdAt)
+            .filter(sale => salesType === 'All' || isMembershipSale(sale) === (salesType === 'membership'));
+    }
     if (type === 'sale-items') return dated(sales, record => record.date || record.createdAt).flatMap(sale =>
-        (sale.lineItems || []).map(item => ({
+        (sale.lineItems || []).filter(item => itemCategory === 'All' || saleItemReportCategory(item) === itemCategory).map(item => ({
             ...item,
             sale_id: sale.id,
             sale_database_id: sale.databaseId ?? null,
@@ -4661,7 +4724,7 @@ function generatedReportSnapshot(type, period) {
 }
 
 async function recordGeneratedReport(type, period, outputFormat, filters = {}) {
-    const reportData = generatedReportSnapshot(type, period);
+    const reportData = generatedReportSnapshot(type, period, filters);
     const { error } = await window.ironGrindSupabase.rpc('record_generated_report', {
         p_report_type: type,
         p_period_label: period.label,

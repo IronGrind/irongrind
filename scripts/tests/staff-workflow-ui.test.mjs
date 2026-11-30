@@ -31,17 +31,36 @@ test('request search and type filters combine without changing request records',
     assert.match(elements.staffRequestsStatus.textContent, /No matching/);
 });
 test('cancelling membership confirmation prevents a payment write', async () => {
-    let prompt;
+    const summaryNodes = [];
+    const elements = {
+        staffRenewalPlan: { value: 'Monthly|800|30' },
+        staffRenewalStatus: {},
+        staffMembershipConfirmationTitle: {},
+        staffMembershipConfirmButton: {},
+        staffMembershipConfirmationDetails: {
+            replaceChildren() { summaryNodes.length = 0; },
+            append(...children) { summaryNodes.push(...children); }
+        },
+        staffMembershipConfirmation: {
+            showModal() {},
+            addEventListener(event, callback) {
+                assert.equal(event, 'close');
+                this.returnValue = 'cancel';
+                callback();
+            }
+        }
+    };
     const context = vm.createContext({
         staffSelectedRenewalMember: { full_name: 'Ana', plan: 'Monthly', expiry_date: '2026-11-11' },
-        document: { getElementById: id => id === 'staffRenewalPlan' ? { value: 'Monthly|800|30' } : {} },
+        document: { getElementById: id => elements[id], createElement: () => ({}) },
         staffMembershipDates: () => ({ startDate: '2026-11-10', expiryDate: '2026-12-10' }),
         formatStaffPeso: value => `PHP ${value}`,
-        window: { confirm: value => { prompt = value; return false; } },
         staffClient: { rpc: () => { throw new Error('Must not write'); } }
     });
+    load('confirmStaffMembershipChange', context);
     load('submitStaffMembershipChange', context);
     await context.submitStaffMembershipChange('renewal');
+    const prompt = summaryNodes.map(node => node.textContent).join(' ');
     assert.match(prompt, /Ana/); assert.match(prompt, /PHP 800/); assert.match(prompt, /2026-12-10/);
 });
 

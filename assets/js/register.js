@@ -86,13 +86,36 @@ updateOtherMedicalDetails();
 function updateDatesFromPlan() {
     const plan = document.querySelector('input[name="regPlan"]:checked');
     if (!plan) return;
-    const name = plan.value.split('|')[0];
     const start = todayStr();
-    let days = name === 'Monthly' ? 30 : name === 'Half Month' ? 15 : 1;
+    const days = Number(plan.dataset.days);
     document.getElementById('regStartDate').value = start;
     document.getElementById('regEndDate').value = addDays(start, days);
 }
 document.querySelectorAll('input[name="regPlan"]').forEach(r => r.addEventListener('change', updateDatesFromPlan));
+
+async function loadRegistrationPlans() {
+    const client = window.ironGrindSupabase;
+    if (!client) return;
+    const { data, error } = await client.from('membership_plans').select('name,standard_price,duration_days');
+    if (error) {
+        console.error('Could not load the membership plan catalogue:', error);
+        return;
+    }
+    for (const input of document.querySelectorAll('input[name="regPlan"]')) {
+        const plan = data.find(row => row.name === input.value.split('|')[0]);
+        if (!plan) {
+            input.disabled = true;
+            input.checked = false;
+            continue;
+        }
+        input.value = `${plan.name}|${plan.standard_price}`;
+        input.dataset.days = plan.duration_days;
+        input.closest('label').querySelector('[data-plan-terms]').textContent =
+            `₱${Number(plan.standard_price).toLocaleString('en-PH')} · ${plan.duration_days} ${plan.duration_days === 1 ? 'day' : 'days'}`;
+    }
+    updateDatesFromPlan();
+}
+void loadRegistrationPlans();
 
 async function submitRegistration(event) {
     event.preventDefault();
@@ -118,8 +141,7 @@ async function submitRegistration(event) {
     const startDate = document.getElementById('regStartDate').value || todayStr();
     let endDate = document.getElementById('regEndDate').value;
     if (!endDate) {
-        const days = planName === 'Monthly' ? 30 : planName === 'Half Month' ? 15 : 1;
-        endDate = addDays(startDate, days);
+        endDate = addDays(startDate, Number(planInput.dataset.days));
     }
 
     const healthConditions = [];

@@ -3,6 +3,7 @@ function togglePassword() {
     const icon = document.getElementById('togglePwIcon');
     if (!input || !icon) return;
     input.type = input.type === 'password' ? 'text' : 'password';
+    document.getElementById('toggleLoginPassword')?.setAttribute('aria-label', input.type === 'text' ? 'Hide password' : 'Show password');
     icon.classList.toggle('fa-eye');
     icon.classList.toggle('fa-eye-slash');
 }
@@ -42,10 +43,10 @@ const loginMode = new URLSearchParams(window.location.search).get('role') === 'a
 const REMEMBERED_LOGIN_KEY = `ig_remembered_login_identifier_${loginMode}`;
 
 if (loginMode === 'admin') {
+    document.title = 'Admin / Staff Login · IronGrind';
     document.getElementById('loginHeading').textContent = 'Admin / Staff Login';
-    const otherLogin = document.getElementById('otherLogin');
-    otherLogin.textContent = 'Member Login';
-    otherLogin.href = 'index.html';
+    document.getElementById('memberLoginLink').removeAttribute('aria-current');
+    document.getElementById('operatorLoginLink').setAttribute('aria-current', 'page');
     document.getElementById('loginIdentifierLabel').textContent = 'Username';
     const identifier = document.getElementById('loginEmail');
     identifier.type = 'text';
@@ -241,7 +242,7 @@ async function handleLogin(event) {
     const submitButton = document.querySelector('#loginForm button[type="submit"]');
     if (submitButton.disabled) return;
     submitButton.disabled = true;
-    submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing in…';
+    submitButton.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Signing in…';
 
     try {
         const supabaseClient = window.ironGrindSupabase;
@@ -393,7 +394,7 @@ async function handleLogin(event) {
         showError('Unable to connect to the login service. Please try again.');
     } finally {
         submitButton.disabled = false;
-        submitButton.innerHTML = '<i class="fas fa-sign-in-alt"></i> Sign In';
+        submitButton.innerHTML = 'Sign in <i class="fas fa-arrow-right" aria-hidden="true"></i>';
     }
 }
 

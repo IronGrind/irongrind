@@ -51,6 +51,7 @@ test('inventory card separates selling price, pounds on hand, and converted aler
         productPriceQuote: price => ({ amount: price, quantity: 1 }),
         formatPeso: value => `PHP ${value}`
     });
+    vm.runInContext(fs.readFileSync('assets/js/product-offers.js', 'utf8'), cardContext);
     vm.runInContext(source.slice(source.indexOf('const INVENTORY_UNIT_TO_BASE'), source.indexOf('function mapSupabaseProduct(') > 0 ? source.indexOf('function mapSupabaseProduct(') : source.indexOf('function formatProductStock(')), cardContext);
     const formatStart = source.indexOf('function formatProductStock(');
     const formatEnd = source.indexOf('\n}', formatStart) + 2;

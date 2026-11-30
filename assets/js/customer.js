@@ -611,7 +611,7 @@ function renderAttendanceHistory() {
 
 // ===== STORE (VIEW ONLY) =====
 function renderStore() {
-    const products = supabaseProducts || loadDB('products');
+    const products = (supabaseProducts || loadDB('products')).filter(product => !productIsExpired(product));
     const supp = products.filter(p => p.category === 'Supplement');
     const merch = products.filter(p => p.category === 'Merch');
 
@@ -646,6 +646,8 @@ function renderStore() {
 
 function productCard(p) {
     const supplement = p.category === 'Supplement';
+    const quote = productPriceQuote(productCheckoutPrice(p), p.inventoryUnit || (supplement ? 'gram' : 'item'));
+    const discount = activeProductDiscount(p);
     const out = !supplement && p.stock === 0;
     const low = !supplement && p.stock > 0 && p.stock <= 4;
     let stockLabel = `${Number(p.stock).toLocaleString('en-PH')} in stock`;
@@ -662,7 +664,8 @@ function productCard(p) {
             <span class="cat">${p.category}</span>
             <h4>${p.name}${!supplement && p.size ? ' — ' + p.size : ''}</h4>
             <div class="price-row">
-                <span class="price">${formatPeso(productPriceQuote(p.price, p.inventoryUnit || (supplement ? 'gram' : 'item')).amount)} / ${productPriceQuote(p.price, p.inventoryUnit || (supplement ? 'gram' : 'item')).quantity} ${productPriceQuote(p.price, p.inventoryUnit || (supplement ? 'gram' : 'item')).unit}</span>
+                <span class="price">${formatPeso(quote.amount)} / ${quote.quantity} ${quote.unit}</span>
+                ${discount ? `<span class="stock-tag">${discount}% off</span>` : ''}
                 ${!supplement ? `<span class="stock-tag ${stockClass}">${stockLabel}</span>` : ''}
             </div>
             <div class="view-only-note"><i class="fas fa-store"></i> Available in-store only</div>
@@ -1320,6 +1323,7 @@ async function loadSupabaseMember() {
             name: product.name,
             category: product.category === 'supplement' ? 'Supplement' : 'Merch',
             price: Number(product.price_per_unit) || 0,
+            ...mapProductOffer(product),
             inventoryUnit: product.unit || (product.category === 'supplement' ? 'gram' : 'item'),
             stock: Number(product.stock) || 0,
             size: product.size || '',

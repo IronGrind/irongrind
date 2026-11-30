@@ -246,7 +246,7 @@
                         </div>
                         <div class="inventory-toolbar">
                             <div class="form-group inventory-search-control"><label for="inventorySearch">Search inventory</label><input id="inventorySearch" type="search" placeholder="Product, type, or size" oninput="renderStore()"></div>
-                            <div class="form-group"><label for="inventoryStockFilter">Stock status</label><select id="inventoryStockFilter" onchange="renderStore()"><option value="all">All products</option><option value="low">Low stock</option><option value="out">Out of stock</option><option value="available">In stock</option></select></div>
+                            <div class="form-group"><label for="inventoryStockFilter">Stock status</label><select id="inventoryStockFilter" onchange="renderStore()"><option value="all">All products</option><option value="low">Low stock</option><option value="out">Out of stock</option><option value="available">In stock</option><option value="expired">Expired stock</option></select></div>
                             <div id="inventorySupplementFormFilterWrap" class="form-group inventory-supplement-filter" hidden>
                                 <label for="inventorySupplementFormFilter">Supplement form</label>
                                 <select id="inventorySupplementFormFilter" onchange="renderStore()">
@@ -360,7 +360,8 @@
 <script src="assets/js/signature.js"></script>
 <script src="assets/js/activity-logs.js?v=20261115-hide-report-exports"></script>
 <script src="assets/js/admin-access.js?v=20261108-reviewed"></script>
-<script src="assets/js/admin.js?v=20261130-panel-revisions"></script>
+<script src="assets/js/product-offers.js?v=20261130"></script>
+<script src="assets/js/admin.js?v=20261130-product-offers"></script>
 <script src="assets/js/staff-accounts.js?v=20261108-names-member-email"></script>
 </body>
 </html>
