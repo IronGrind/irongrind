@@ -36,12 +36,12 @@
             <form class="sign-in-form" id="loginForm" onsubmit="handleLogin(event)">
                 <div class="form-group">
                     <label for="loginEmail" id="loginIdentifierLabel">Email</label>
-                    <input type="email" id="loginEmail" placeholder="Enter your email" required autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false">
+                    <input type="email" id="loginEmail" placeholder="Enter your email" required autocomplete="username" inputmode="email" enterkeyhint="next" autocapitalize="none" spellcheck="false">
                 </div>
                 <div class="form-group">
                     <label for="loginPassword">Password</label>
                     <div class="password-wrapper">
-                        <input type="password" id="loginPassword" placeholder="Enter your password" required autocomplete="current-password">
+                        <input type="password" id="loginPassword" placeholder="Enter your password" required autocomplete="current-password" enterkeyhint="go">
                         <button type="button" class="toggle-password" onclick="togglePassword()" id="toggleLoginPassword" aria-label="Show password" aria-controls="loginPassword">
                             <i class="fas fa-eye" id="togglePwIcon" aria-hidden="true"></i>
                         </button>
@@ -73,7 +73,7 @@
         <span>© 2026 Iron Grind Fitness Gym · Dapitan City</span>
         <details class="developer-credit"><summary>About the developers</summary><p>This system was developed by the capstone project team in collaboration with Iron Grind Fitness Gym.</p></details>
     </footer>
-    <dialog class="sign-in-recovery" id="forgotPasswordModal" aria-labelledby="forgotPasswordTitle" aria-describedby="recoveryDescription">
+    <dialog class="sign-in-recovery" id="passwordResetDialog" aria-labelledby="forgotPasswordTitle" aria-describedby="recoveryDescription">
         <div class="sign-in-recovery-content">
             <h2 id="forgotPasswordTitle">Reset your password</h2>
             <p id="recoveryDescription">Enter the email address linked to your account.</p>

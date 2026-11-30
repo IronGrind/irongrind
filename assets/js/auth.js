@@ -39,50 +39,99 @@ function hideError() {
     document.getElementById('loginError').classList.add('hidden');
 }
 
-const loginMode = new URLSearchParams(window.location.search).get('role') === 'admin' ? 'admin' : 'member';
-const REMEMBERED_LOGIN_KEY = `ig_remembered_login_identifier_${loginMode}`;
+let loginMode = new URLSearchParams(window.location.search).get('role') === 'admin' ? 'admin' : 'member';
+let loginInProgress = false;
+const loginDrafts = {};
+const loginLinks = {
+    member: document.getElementById('memberLoginLink'),
+    admin: document.getElementById('operatorLoginLink')
+};
+const rememberedLoginKey = () => `ig_remembered_login_identifier_${loginMode}`;
 
-if (loginMode === 'admin') {
-    document.title = 'Admin / Staff Login · IronGrind';
-    document.getElementById('loginHeading').textContent = 'Admin / Staff Login';
-    document.getElementById('memberLoginLink').removeAttribute('aria-current');
-    document.getElementById('operatorLoginLink').setAttribute('aria-current', 'page');
-    document.getElementById('loginIdentifierLabel').textContent = 'Username';
+function renderLoginMode() {
+    const isAdmin = loginMode === 'admin';
+    const heading = isAdmin ? 'Admin / Staff Login' : 'Member Login';
+    document.title = `${heading} · IronGrind`;
+    document.getElementById('loginHeading').textContent = heading;
+    document.getElementById('loginIdentifierLabel').textContent = isAdmin ? 'Username' : 'Email';
+    document.getElementById('rememberLoginLabel').textContent = isAdmin ? 'Remember username' : 'Remember email';
+    loginLinks[isAdmin ? 'member' : 'admin'].removeAttribute('aria-current');
+    loginLinks[loginMode].setAttribute('aria-current', 'page');
     const identifier = document.getElementById('loginEmail');
-    identifier.type = 'text';
-    identifier.inputMode = 'text';
-    identifier.placeholder = 'Enter your username';
-    document.getElementById('memberRegistration').classList.add('hidden');
+    identifier.type = isAdmin ? 'text' : 'email';
+    identifier.inputMode = isAdmin ? 'text' : 'email';
+    identifier.placeholder = isAdmin ? 'Enter your username' : 'Enter your email';
+    document.getElementById('memberRegistration').classList.toggle('hidden', isAdmin);
 }
 
-(function restoreRememberedLogin() {
+function restoreRememberedLogin() {
     const identifier = document.getElementById('loginEmail');
     const remember = document.getElementById('rememberMe');
+    const key = rememberedLoginKey();
+    identifier.value = '';
+    remember.checked = false;
+    const draft = loginDrafts[loginMode];
+    if (draft) {
+        identifier.value = draft.identifier;
+        remember.checked = draft.remember;
+        return;
+    }
     try {
         const legacyIdentifier = localStorage.getItem('ig_remembered_login_identifier');
         if (legacyIdentifier && legacyIdentifier.includes('@') === (loginMode === 'member')) {
-            if (!localStorage.getItem(REMEMBERED_LOGIN_KEY)) {
-                localStorage.setItem(REMEMBERED_LOGIN_KEY, legacyIdentifier);
+            if (!localStorage.getItem(key)) {
+                localStorage.setItem(key, legacyIdentifier);
             }
             localStorage.removeItem('ig_remembered_login_identifier');
         }
-        const savedIdentifier = localStorage.getItem(REMEMBERED_LOGIN_KEY);
-        if (savedIdentifier && identifier && remember) {
+        const savedIdentifier = localStorage.getItem(key);
+        if (savedIdentifier) {
             identifier.value = savedIdentifier;
             remember.checked = true;
         }
     } catch (error) {
         console.warn('Could not restore the remembered login identifier:', error);
     }
-    remember?.addEventListener('change', () => {
-        if (!remember.checked) localStorage.removeItem(REMEMBERED_LOGIN_KEY);
+}
+
+function forgetRememberedLogin() {
+    try { localStorage.removeItem(rememberedLoginKey()); } catch {}
+}
+
+renderLoginMode();
+restoreRememberedLogin();
+
+for (const [mode, link] of Object.entries(loginLinks)) {
+    link.addEventListener('click', event => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+        event.preventDefault();
+        if (mode === loginMode || loginInProgress) return;
+
+        const identifier = document.getElementById('loginEmail');
+        const remember = document.getElementById('rememberMe');
+        const password = document.getElementById('loginPassword');
+        loginDrafts[loginMode] = { identifier: identifier.value, remember: remember.checked };
+        if (password.type === 'text') togglePassword();
+        password.value = '';
+        loginMode = mode;
+        window.history.replaceState(null, '', link.href);
+        renderLoginMode();
+        restoreRememberedLogin();
+        hideError();
     });
-})();
+}
+
+document.getElementById('rememberMe').addEventListener('change', event => {
+    if (!event.currentTarget.checked) forgetRememberedLogin();
+});
+document.getElementById('loginForm').addEventListener('input', event => {
+    if (event.target.id === 'loginEmail' || event.target.id === 'loginPassword') hideError();
+});
 
 document.getElementById('loginEmail')?.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || !event.currentTarget.value.trim()) return;
     event.preventDefault();
-    document.getElementById('loginPassword')?.focus();
+    if (event.currentTarget.reportValidity()) document.getElementById('loginPassword').focus();
 });
 
 (function showAuthRedirectMessage() {
@@ -104,43 +153,56 @@ document.getElementById('loginEmail')?.addEventListener('keydown', event => {
 })();
 
 function showForgotPassword() {
-    const modal = document.getElementById('forgotPasswordModal');
+    const modal = document.getElementById('passwordResetDialog');
+    if (modal.open) return;
     const emailInput = document.getElementById('recoveryEmail');
-    const loginEmail = document.getElementById('loginEmail');
-    if (emailInput) emailInput.value = loginEmail?.value.includes('@') ? loginEmail.value.trim() : '';
-    const status = document.getElementById('recoveryStatus');
-    if (status) {
+    const sendButton = document.getElementById('sendRecoveryButton');
+    if (!sendButton.disabled) {
+        const identifier = document.getElementById('loginEmail');
+        emailInput.value = loginMode === 'member' && identifier.validity.valid ? identifier.value.trim() : '';
+        const status = document.getElementById('recoveryStatus');
         status.textContent = '';
-        status.classList.add('hidden');
+        delete status.dataset.state;
+        document.getElementById('recoveryDescription').hidden = false;
+        document.getElementById('recoveryEmailField').hidden = false;
+        document.getElementById('closePasswordReset').textContent = 'Cancel';
+        sendButton.hidden = false;
     }
-    modal.classList.remove('hidden');
-    emailInput?.focus();
+    modal.showModal();
+    emailInput.focus();
 }
 
 function closeForgotPassword() {
-    document.getElementById('forgotPasswordModal').classList.add('hidden');
+    document.getElementById('passwordResetDialog').close();
 }
+
+document.getElementById('passwordResetDialog').addEventListener('click', event => {
+    if (event.target === event.currentTarget) closeForgotPassword();
+});
 
 async function sendPasswordReset(event) {
     event.preventDefault();
-    const client = window.ironGrindSupabase;
-    const emailInput = document.getElementById('recoveryEmail');
-    const status = document.getElementById('recoveryStatus');
     const button = document.getElementById('sendRecoveryButton');
-    const email = emailInput?.value.trim().toLowerCase();
-    if (!status || !button) return;
+    if (button.disabled || button.hidden) return;
+
+    const emailInput = document.getElementById('recoveryEmail');
+    const email = emailInput.value.trim().toLowerCase();
+    if (!email || !emailInput.reportValidity()) return;
+    const client = window.ironGrindSupabase;
+    const status = document.getElementById('recoveryStatus');
     if (!client) {
-        status.innerHTML = '<i class="fas fa-exclamation-circle"></i> <span></span>';
-        status.querySelector('span').textContent = 'The password reset service did not load. Refresh the page and try again.';
-        status.classList.remove('hidden');
-        status.style.color = '#ff7777';
+        status.dataset.state = 'error';
+        status.textContent = 'Password reset did not load. Refresh this page and try again.';
         return;
     }
-    if (!email) return;
 
-    status.classList.add('hidden');
+    const label = document.getElementById('recoveryButtonLabel');
+    status.textContent = 'Requesting a reset link…';
+    delete status.dataset.state;
     button.disabled = true;
-    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending…';
+    button.setAttribute('aria-busy', 'true');
+    label.textContent = 'Sending…';
+    emailInput.readOnly = true;
     try {
         // Supabase allows the production recovery route, but local/preview
         // origins fall back to the Site URL (the login page). Always use the
@@ -148,22 +210,25 @@ async function sendPasswordReset(event) {
         const redirectTo = 'https://irongrind.vercel.app/reset-password.html';
         const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
         if (error) throw error;
-        status.classList.remove('hidden');
-        status.innerHTML = '<i class="fas fa-check-circle"></i> <span>If an account uses that email, a password reset link will arrive shortly. Check your inbox and spam folder.</span>';
-        status.style.color = '#6ee7a8';
-        document.getElementById('forgotPasswordForm')?.reset();
+        status.dataset.state = 'success';
+        status.textContent = 'If an account uses that email, a reset link will arrive shortly. Check your inbox and spam folder.';
+        const closeButton = document.getElementById('closePasswordReset');
+        closeButton.textContent = 'Done';
+        if (document.getElementById('passwordResetDialog').open) closeButton.focus();
+        document.getElementById('recoveryDescription').hidden = true;
+        document.getElementById('recoveryEmailField').hidden = true;
+        button.hidden = true;
     } catch (error) {
         console.error('Could not send password reset email:', error);
-        status.classList.remove('hidden');
-        const message = error instanceof Error && error.message
-            ? error.message
-            : 'A network error prevented the password reset request.';
-        status.innerHTML = '<i class="fas fa-exclamation-circle"></i> <span></span>';
-        status.querySelector('span').textContent = `We could not send the reset link: ${message}`;
-        status.style.color = '#ff7777';
+        status.dataset.state = 'error';
+        status.textContent = error?.status === 429
+            ? 'Too many reset requests. Wait a moment before trying again.'
+            : 'Could not send a reset link. Check your connection and try again.';
     } finally {
+        emailInput.readOnly = false;
         button.disabled = false;
-        button.innerHTML = '<i class="fas fa-envelope"></i> Send Reset Link';
+        button.removeAttribute('aria-busy');
+        label.textContent = 'Send reset link';
     }
 }
 
@@ -226,51 +291,67 @@ async function recoverConfirmedRegistration(client, user) {
     return { recovered: true };
 }
 
+function setLoginProgress(message = '') {
+    loginInProgress = Boolean(message);
+    const button = document.querySelector('#loginForm button[type="submit"]');
+    button.disabled = loginInProgress;
+    document.getElementById('openPasswordReset').disabled = loginInProgress;
+    for (const control of [button, ...Object.values(loginLinks)]) {
+        const state = control === button ? 'aria-busy' : 'aria-disabled';
+        if (loginInProgress) control.setAttribute(state, 'true');
+        else control.removeAttribute(state);
+    }
+    document.getElementById('signInButtonLabel').textContent = message || 'Sign in';
+    document.getElementById('signInProgress').textContent = message;
+}
+
 async function handleLogin(event) {
     event.preventDefault();
+    if (loginInProgress) return;
     hideError();
 
     const email = document.getElementById('loginEmail').value.trim().toLowerCase();
     const password = document.getElementById('loginPassword').value;
     const remember = document.getElementById('rememberMe').checked;
-    if (!remember) localStorage.removeItem(REMEMBERED_LOGIN_KEY);
+    if (!remember) forgetRememberedLogin();
     if (!email || !password) {
         showError('Please fill in all fields.');
         return;
     }
 
-    const submitButton = document.querySelector('#loginForm button[type="submit"]');
-    if (submitButton.disabled) return;
-    submitButton.disabled = true;
-    submitButton.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Signing in…';
+    setLoginProgress('Signing in…');
+    let navigating = false;
 
     try {
         const supabaseClient = window.ironGrindSupabase;
-        let result;
-        if (loginMode === 'admin') {
-            const { data: response, error: loginError } = await supabaseClient.functions.invoke('admin-username-login', {
-                body: { username: email, password }
-            });
-            if (loginError || !response?.session) {
-                let message = response?.error;
-                if (loginError?.context) {
-                    try { message = (await loginError.context.json()).error; } catch { /* Network failure without a JSON response. */ }
-                }
-                showError(message || 'Username sign-in is unavailable. Contact the gym administrator.');
-                return;
-            }
-            result = await supabaseClient.auth.setSession(response.session);
-        } else {
-            const { data: response, error: loginError } = await supabaseClient.functions.invoke('member-password-login', { body: { email, password } });
-            if (loginError || !response?.session) {
-                let detail = response;
-                try { if (loginError?.context) detail = await loginError.context.json(); } catch {}
-                result = { data: {}, error: { message: detail?.error || 'Member sign-in is unavailable. Please try again.', code: detail?.code } };
-            } else result = await supabaseClient.auth.setSession(response.session);
+        if (!supabaseClient) {
+            showError('Sign-in did not load. Refresh this page and try again.');
+            return;
         }
-        const { data, error } = result;
+        const isAdmin = loginMode === 'admin';
+        const endpoint = isAdmin ? 'admin-username-login' : 'member-password-login';
+        const { data: response, error: loginError } = await supabaseClient.functions.invoke(endpoint, {
+            body: isAdmin ? { username: email, password } : { email, password }
+        });
+        if (loginError || !response?.session) {
+            const httpStatus = loginError?.context?.status;
+            let detail = response;
+            try { if (loginError?.context) detail = await loginError.context.json(); } catch {}
+            if (!isAdmin && (detail?.code === 'email_not_confirmed' || /email not confirmed/i.test(detail?.error || ''))) {
+                showError('Confirm your email using the link in your inbox, then try signing in again.');
+            } else if (httpStatus === 429) {
+                showError('Too many sign-in attempts. Wait five minutes and try again.');
+            } else if (httpStatus === 400 || httpStatus === 401) {
+                showError(isAdmin ? 'Incorrect username or password.' : 'Incorrect email or password.');
+            } else {
+                showError('Sign-in is temporarily unavailable. Check your connection and try again.');
+            }
+            return;
+        }
+        const { data, error } = await supabaseClient.auth.setSession(response.session);
 
-        if (!error && data.user) {
+        if (!error && data?.user) {
+            setLoginProgress('Verifying sign-in…');
             if (loginMode === 'member') {
                 try { await window.requireMemberDeviceApproval(supabaseClient); }
                 catch (deviceError) {
@@ -313,9 +394,7 @@ async function handleLogin(event) {
             if (profileError || !profile) {
                 await supabaseClient.auth.signOut({ scope: 'local' });
                 console.error('Could not load the signed-in account profile:', profileError);
-                showError(profileError
-                    ? `Your account profile could not be loaded (${profileError.code || 'database error'}): ${profileError.message}`
-                    : 'Your account profile could not be found. Ask the gym admin to check that this Auth user has a matching profiles row.');
+                showError('We could not load your account. Try again or contact gym staff for help.');
                 return;
             }
 
@@ -376,25 +455,20 @@ async function handleLogin(event) {
                     if (logError) console.error('Could not log member sign-in:', logError);
                 } catch (error) { console.error('Could not log member sign-in:', error); }
             }
+            setLoginProgress('Opening dashboard…');
             saveLoginSession(session, remember, email);
+            navigating = true;
             return;
         }
 
         if (error) await supabaseClient.auth.signOut({ scope: 'local' });
 
-        if (loginMode === 'member' && (error?.code === 'email_not_confirmed' || /email not confirmed/i.test(error?.message || ''))) {
-            showError('Please confirm the member account email first. Open the confirmation email, then sign in with that email and password.');
-            return;
-        }
-        showError(loginMode === 'admin'
-            ? 'Invalid admin username or password. Members must sign in with the email used for registration.'
-            : 'Invalid member email or password. Use the email used for registration and the account password. Approval does not change the password.');
+        showError('We could not finish signing in. Please try again.');
     } catch (error) {
         console.error('Login failed:', error);
         showError('Unable to connect to the login service. Please try again.');
     } finally {
-        submitButton.disabled = false;
-        submitButton.innerHTML = 'Sign in <i class="fas fa-arrow-right" aria-hidden="true"></i>';
+        if (!navigating) setLoginProgress();
     }
 }
 
@@ -406,8 +480,10 @@ function saveLoginSession(session, remember, loginIdentifier) {
     localStorage.removeItem('irongrind_session');
     sessionStorage.removeItem('irongrind_session');
     sessionStorage.setItem('irongrind_session', JSON.stringify(session));
-    if (remember && loginIdentifier) localStorage.setItem(REMEMBERED_LOGIN_KEY, loginIdentifier);
-            window.location.replace(session.role === 'admin' ? 'admin.html' : session.role === 'staff' ? 'staff.html' : 'customer.html');
+    if (remember && loginIdentifier) {
+        try { localStorage.setItem(rememberedLoginKey(), loginIdentifier); } catch {}
+    }
+    window.location.replace(session.role === 'admin' ? 'admin.html' : session.role === 'staff' ? 'staff.html' : 'customer.html');
 }
 // Remove plaintext passwords written by the retired browser-only login flow.
 try {
