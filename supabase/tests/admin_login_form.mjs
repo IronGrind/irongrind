@@ -5,7 +5,7 @@ const code = await readFile(new URL('../../assets/js/auth.js', import.meta.url),
 function setup(role, unavailable = false, activationFails = false, mode = 'admin') {
     const elements = new Map();
     const element = id => {
-        if (!elements.has(id)) elements.set(id, { value: '', disabled: false, checked: false, textContent: '', addEventListener() {}, classList: { add() {}, remove() {} }, setAttribute(name, value) { this[name] = value; }, removeAttribute(name) { delete this[name]; } });
+        if (!elements.has(id)) elements.set(id, { value: '', disabled: false, checked: false, textContent: '', addEventListener() {}, classList: { add() {}, remove() {}, toggle() {} }, setAttribute(name, value) { this[name] = value; }, removeAttribute(name) { delete this[name]; } });
         return elements.get(id);
     };
     const counters = { password: 0, endpoint: 0, session: 0, signOut: 0, logs: 0, activation: 0 };
@@ -45,7 +45,8 @@ for (const [mode, role, target] of [['admin', 'admin', 'admin.html'], ['admin', 
     assert.equal(test.counters.password, 0);
     assert.equal(test.counters.logs, 1);
     assert.equal(test.counters.activation, 1, 'Every successful login secures its session');
-    assert.equal(test.element('submit').disabled, false);
+    assert.equal(test.element('submit').disabled, true, 'Keep sign-in locked until the dashboard opens');
+    assert.equal(test.element('signInButtonLabel').textContent, 'Opening dashboard…');
 }
 for (const [role, unavailable] of [['member', false], ['admin', true]]) {
     const test = setup(role, unavailable);
