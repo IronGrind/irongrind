@@ -357,9 +357,10 @@ async function handleLogin(event) {
                 try {
                     const { data: staff, error: staffError } = await supabaseClient.from('staff_accounts')
                         .select('full_name,username,role,is_active').eq('auth_user_id', data.user.id).maybeSingle();
-                    if (staffError || !staff?.is_active) throw new Error('Active administrator or staff access is required.');
+                    if (staffError || !staff?.is_active || !['admin', 'staff'].includes(staff.role)) throw new Error('Active administrator or staff access is required.');
                     if (staff.role === 'admin') {
                         await window.verifyAdminAuthenticator(supabaseClient);
+                        setLoginProgress('Opening dashboard…');
                         saveLoginSession({
                             role: 'admin', username: staff.username, fullName: staff.full_name, loginTime: new Date().toISOString()
                         }, remember, email);

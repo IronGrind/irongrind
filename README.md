@@ -30,4 +30,4 @@ Use the V2 workspace for CLI operations. The fresh hosted database has project r
 
 ### First V2 administrator
 
-Create the administrator in the V2 Supabase Authentication Users dashboard and link its Auth ID to an active admin row in staff_accounts. Use the account email in the local Admin / Staff login and enroll a TOTP authenticator when prompted. The database grants inventory read access only after MFA.
+Create the administrator in the V2 Supabase Authentication Users dashboard and link its Auth ID to an active admin row in staff_accounts. Use the assigned username in the Admin / Staff login and enroll a TOTP authenticator when prompted. The database grants inventory read access only after MFA.
