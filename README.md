@@ -23,3 +23,6 @@ npm start
 ```
 
 Open <http://127.0.0.1:4173>. The local server serves the project files; Supabase services and deployment are managed separately.
+### Fresh V2 Supabase project
+
+Use the V2 workspace for CLI operations. The fresh hosted database has project ref wylnofhmnhjswdkumgny. Verify the linked project before running npx.cmd supabase db push --linked --dry-run. The active baseline is supabase/migrations/20261202000002_create_v2_baseline.sql. The previous migration chain is preserved in supabase/migrations_archive/v1-compatible. The baseline has been deployed and verified in the fresh V2 project. The local V2 browser client uses the same project and its publishable key. Account provisioning and V2 login, dashboard, and scanner integration are pending.

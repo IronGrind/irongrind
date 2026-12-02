@@ -1,10 +1,10 @@
-const CACHE_NAME = 'iron-grind-attendance-shell-v32';
+const CACHE_NAME = 'iron-grind-attendance-shell-v33';
 const APP_SHELL = [
     './attendance-phone.html',
     './attendance-app.webmanifest',
     './assets/js/attendance-phone.js',
     './assets/js/scanner-login-approval.js',
-    './assets/js/supabase-client.js',
+    './assets/js/supabase-client.js?v=v2-project',
     './assets/css/style.css',
     './assets/images/iron-grind-mark.png',
     './assets/images/iron-grind-mark-192.png'
