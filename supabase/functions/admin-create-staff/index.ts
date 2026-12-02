@@ -15,23 +15,34 @@ Deno.serve(async request => {
     });
     const { data: { user }, error } = await caller.auth.getUser();
     if (error || !user) return reply({ error: 'Sign in again.' }, 401);
-    const { data: profile, error: profileError } = await caller.from('profiles').select('role,is_active').eq('id', user.id).single();
+    const { data: profile, error: profileError } = await caller.from('authorized_accounts')
+      .select('role,is_active').eq('auth_user_id', user.id).single();
     if (profileError || profile?.role !== 'admin' || !profile.is_active) return reply({ error: 'Active admin access required.' }, 403);
     let body;
     try { body = await request.json(); } catch { return reply({ error: 'Invalid request.' }, 400); }
     const action = typeof body.action === 'string' ? body.action : 'create';
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
     if (action === 'list') {
-      const { data: staff, error: listError } = await admin.from('profiles')
-        .select('id,email,username,full_name,phone_number,gender,is_active,created_at').eq('role', 'staff').order('created_at', { ascending: false });
+      const { data: staffRows, error: listError } = await admin.from('authorized_accounts')
+        .select('id,auth_user_id,username,full_name,is_active,created_at').eq('role', 'staff').order('created_at', { ascending: false });
       if (listError) return reply({ error: 'Could not load staff accounts.' }, 500);
+      const staff = await Promise.all((staffRows || []).map(async account => {
+        if (!account.auth_user_id) return { ...account, email: '', phone_number: '', gender: '' };
+        const { data: authUser } = await admin.auth.admin.getUserById(account.auth_user_id);
+        return {
+          ...account,
+          email: authUser?.user?.email || '',
+          phone_number: authUser?.user?.user_metadata?.phone_number || '',
+          gender: authUser?.user?.user_metadata?.gender || '',
+        };
+      }));
       return reply({ staff: staff || [] });
     }
     if (action === 'set_active') {
       const id = typeof body.id === 'string' ? body.id : '';
       const isActive = body.isActive === true;
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return reply({ error: 'Invalid staff account.' }, 400);
-      const { data: updated, error: updateError } = await admin.from('profiles').update({ is_active: isActive })
+      const { data: updated, error: updateError } = await admin.from('authorized_accounts').update({ is_active: isActive })
         .eq('id', id).eq('role', 'staff').select('id').maybeSingle();
       if (updateError || !updated) return reply({ error: 'Could not update the staff account.' }, 500);
       return reply({ id, isActive });
@@ -49,20 +60,23 @@ Deno.serve(async request => {
     if (!/^[a-z0-9._%+-]+@gmail\.com$/.test(email)) return reply({ error: 'Enter a valid Gmail address ending in @gmail.com.' }, 400);
     if (!/^9\d{9}$/.test(phoneNumber)) return reply({ error: 'Enter a 10-digit mobile number beginning with 9 after +63.' }, 400);
     if (!['Female', 'Male', 'Prefer not to say'].includes(gender)) return reply({ error: 'Select a gender.' }, 400);
-    const { data: emailAvailable, error: emailError } = await admin.rpc('is_registration_email_available', { p_email: email });
-    if (emailError) return reply({ error: 'Could not check email availability. Please try again.' }, 503);
-    if (!emailAvailable) return reply({ error: 'This email address is already registered. Use another email for the staff account.' }, 409);
-    const { data: available, error: usernameError } = await admin.rpc('is_registration_username_available', { p_username: username });
+    const { data: existingUsername, error: usernameError } = await admin.from('authorized_accounts')
+      .select('id').ilike('username', username).maybeSingle();
     if (usernameError) return reply({ error: 'Could not check username availability. Please try again.' }, 503);
-    if (!available) return reply({ error: 'That username is already in use. Choose another username.' }, 409);
+    if (existingUsername) return reply({ error: 'That username is already in use. Choose another username.' }, 409);
+    const { data: existingUsers, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    if (usersError) return reply({ error: 'Could not check email availability. Please try again.' }, 503);
+    if (existingUsers.users.some(authUser => authUser.email?.toLowerCase() === email)) {
+      return reply({ error: 'This email address is already registered. Use another email for the staff account.' }, 409);
+    }
     const { data: created, error: createError } = await admin.auth.admin.createUser({
       email, password, email_confirm: true,
       user_metadata: { username, full_name: fullName, phone_number: `+63${phoneNumber}`, gender },
     });
     if (createError || !created.user) return reply({ error: 'Could not create staff account. The username may already be in use.' }, 400);
-    const { data: saved, error: saveError } = await admin.from('profiles').update({
-      role: 'staff', is_active: true, phone_number: `+63${phoneNumber}`, gender,
-    }).eq('id', created.user.id).select('id').single();
+    const { data: saved, error: saveError } = await admin.from('authorized_accounts').insert({
+      auth_user_id: created.user.id, role: 'staff', is_active: true, username, full_name: fullName,
+    }).select('id').single();
     if (saveError || !saved) {
       const { error: cleanupError } = await admin.auth.admin.deleteUser(created.user.id);
       if (cleanupError) console.error('Staff account cleanup failed:', created.user.id);
