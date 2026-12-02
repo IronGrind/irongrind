@@ -35,12 +35,6 @@ function composeAdminMemberName(firstName, middleInitial, lastName) {
     }
 })();
 
-function adminStoreUnlockKey() {
-    const session = JSON.parse(localStorage.getItem('irongrind_session') || sessionStorage.getItem('irongrind_session') || 'null');
-    const account = String(session?.username || '').trim().toLowerCase();
-    return account ? `ig_store_unlocked:${encodeURIComponent(account)}` : '';
-}
-
 /* ========== STATE ========== */
 let members = [];
 let products = [];
@@ -411,12 +405,7 @@ function showAdminSection(section) {
     activityButton?.classList.toggle('active', section === 'activity');
     activityButton?.setAttribute('aria-pressed', String(section === 'activity'));
 
-    if (section === 'store') {
-        const unlocked = Boolean(adminStoreUnlockKey() && localStorage.getItem(adminStoreUnlockKey()) === 'true');
-        document.getElementById('storeLocked').classList.toggle('hidden', unlocked);
-        document.getElementById('storeUnlocked').classList.toggle('hidden', !unlocked);
-        if (unlocked) renderStore();
-    }
+    if (section === 'store') renderStore();
     if (section === 'membership') switchMemberTab(currentMemberTab);
     if (section === 'attendance') { renderAttendance(); refreshAttendancePhoneSummary(); }
     if (section === 'sales') {
@@ -468,8 +457,6 @@ function logout(forgetDevice = false) {
         // Signing out stops this dashboard, but trusted phone pairings remain active.
         if (mobileAttendancePollTimer) clearInterval(mobileAttendancePollTimer);
         mobileAttendancePollTimer = null;
-        const storeUnlockKey = adminStoreUnlockKey();
-        if (storeUnlockKey) localStorage.removeItem(storeUnlockKey);
         if (activeDashboardRole === 'admin' && !forgetDevice) {
             try {
                 const result = await window.ironGrindSupabase?.rpc('admin_log_session_event', { p_event: 'sign_out_requested' });
@@ -560,8 +547,6 @@ function openLowStockInventory(productId) {
     const supplementFormFilter = document.getElementById('inventorySupplementFormFilter');
     if (supplementFormFilter) supplementFormFilter.value = 'all';
     showAdminSection('store');
-    const unlocked = Boolean(adminStoreUnlockKey() && localStorage.getItem(adminStoreUnlockKey()) === 'true');
-    if (unlocked) renderStore();
     document.getElementById('inventorySearch')?.focus({ preventScroll: true });
 }
 
@@ -2772,42 +2757,6 @@ async function checkOut(id) {
 }
 
 /* ========== STORE ========== */
-async function unlockStore() {
-    const passwordInput = document.getElementById('storeAccessPassword');
-    const status = document.getElementById('storeAccessStatus');
-    const password = passwordInput?.value || '';
-    if (!password) {
-        status.textContent = 'Enter the Store password to continue.';
-        return;
-    }
-    const client = window.ironGrindSupabase;
-    if (!client) {
-        status.textContent = 'Store password verification is unavailable. Reload and try again.';
-        return;
-    }
-
-    status.textContent = 'Checking password…';
-    const { data, error } = await client.functions.invoke('verify-store-password', {
-        body: { password },
-    });
-    if (error || !data?.authorized) {
-        status.textContent = error
-            ? 'Could not verify the password. Check that the Supabase function is deployed and STORE_ACCESS_PASSWORD is configured.'
-            : (data?.error || 'Incorrect Store password.');
-        passwordInput.value = '';
-        passwordInput.focus();
-        return;
-    }
-
-    status.textContent = '';
-    passwordInput.value = '';
-    const storeUnlockKey = adminStoreUnlockKey();
-    if (storeUnlockKey) localStorage.setItem(storeUnlockKey, 'true');
-    document.getElementById('storeLocked').classList.add('hidden');
-    document.getElementById('storeUnlocked').classList.remove('hidden');
-    renderStore();
-}
-
 function renderStore() {
     const query = (document.getElementById('inventorySearch')?.value || '').trim().toLowerCase();
     const status = document.getElementById('inventoryStockFilter')?.value || 'all';
