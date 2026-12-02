@@ -53,14 +53,14 @@ function renderLoginMode() {
     const heading = isAdmin ? 'Admin / Staff Login' : 'Member Login';
     document.title = `${heading} · IronGrind`;
     document.getElementById('loginHeading').textContent = heading;
-    document.getElementById('loginIdentifierLabel').textContent = isAdmin ? 'Admin email or staff username' : 'Email';
-    document.getElementById('rememberLoginLabel').textContent = isAdmin ? 'Remember login' : 'Remember email';
+    document.getElementById('loginIdentifierLabel').textContent = isAdmin ? 'Username' : 'Email';
+    document.getElementById('rememberLoginLabel').textContent = isAdmin ? 'Remember username' : 'Remember email';
     loginLinks[isAdmin ? 'member' : 'admin'].removeAttribute('aria-current');
     loginLinks[loginMode].setAttribute('aria-current', 'page');
     const identifier = document.getElementById('loginEmail');
     identifier.type = isAdmin ? 'text' : 'email';
     identifier.inputMode = isAdmin ? 'text' : 'email';
-    identifier.placeholder = isAdmin ? 'Enter your admin email or staff username' : 'Enter your email';
+    identifier.placeholder = isAdmin ? 'Enter your username' : 'Enter your email';
     document.getElementById('memberRegistration').classList.toggle('hidden', isAdmin);
 }
 
@@ -329,27 +329,6 @@ async function handleLogin(event) {
             return;
         }
         const isAdmin = loginMode === 'admin';
-        if (isAdmin && email.includes('@')) {
-            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-            if (error || !data?.user) {
-                showError(error?.status === 429 ? 'Too many sign-in attempts. Try again later.' : 'Incorrect email or password.');
-                return;
-            }
-            try {
-                const { data: staff, error: staffError } = await supabaseClient.from('staff_accounts')
-                    .select('full_name,username,role,is_active').eq('auth_user_id', data.user.id).maybeSingle();
-                if (staffError || staff?.role !== 'admin' || !staff.is_active) throw new Error('Administrator access is required.');
-                await window.verifyAdminAuthenticator(supabaseClient);
-                saveLoginSession({
-                    role: 'admin', username: staff.username, fullName: staff.full_name, loginTime: new Date().toISOString()
-                }, remember, email);
-                navigating = true;
-            } catch (verificationError) {
-                await supabaseClient.auth.signOut({ scope: 'local' });
-                showError(verificationError.message || 'Administrator verification failed.');
-            }
-            return;
-        }
         const endpoint = isAdmin ? 'admin-username-login' : 'member-password-login';
         const { data: response, error: loginError } = await supabaseClient.functions.invoke(endpoint, {
             body: isAdmin ? { username: email, password } : { email, password }
@@ -373,6 +352,27 @@ async function handleLogin(event) {
 
         if (!error && data?.user) {
             setLoginProgress('Verifying sign-in…');
+
+            if (isAdmin) {
+                try {
+                    const { data: staff, error: staffError } = await supabaseClient.from('staff_accounts')
+                        .select('full_name,username,role,is_active').eq('auth_user_id', data.user.id).maybeSingle();
+                    if (staffError || !staff?.is_active) throw new Error('Active administrator or staff access is required.');
+                    if (staff.role === 'admin') {
+                        await window.verifyAdminAuthenticator(supabaseClient);
+                        saveLoginSession({
+                            role: 'admin', username: staff.username, fullName: staff.full_name, loginTime: new Date().toISOString()
+                        }, remember, email);
+                        navigating = true;
+                        return;
+                    }
+                } catch (verificationError) {
+                    await supabaseClient.auth.signOut({ scope: 'local' });
+                    showError(verificationError.message || 'Administrator verification failed.');
+                    return;
+                }
+            }
+
             if (loginMode === 'member') {
                 try { await window.requireMemberDeviceApproval(supabaseClient); }
                 catch (deviceError) {
