@@ -42,6 +42,25 @@
         }
         return actions[log.action] || String(log.action || 'Unknown action').replaceAll('_', ' ');
     }
+    function mapV2ActivityLog(log) {
+        const legacy = log.details && typeof log.details === 'object' ? log.details : {};
+        const changed = legacy.legacy_changed_fields;
+        const changedFields = Array.isArray(changed)
+            ? changed
+            : typeof changed === 'string'
+                ? changed.replace(/^\{/, '').replace(/\}$/, '').split(',').map(value => value.trim()).filter(Boolean)
+                : [];
+        return {
+            ...log,
+            actor_id: legacy.legacy_actor_id || log.actor_auth_user_id || null,
+            actor_name: legacy.legacy_actor_name || 'System',
+            actor_role: legacy.legacy_actor_role || '',
+            record_label: legacy.legacy_record_label || '',
+            changed_fields: changedFields,
+            details: legacy.legacy_details || '',
+            legacy_event_id: legacy.legacy_activity_log_id || null
+        };
+    }
     function renderLog(log) {
         const [categoryKey, category] = Object.entries(categories).find(([, category]) => category.types.includes(log.entity_type)) || ['other', { label: areas[log.entity_type] || 'Other' }];
         const date = new Date(log.occurred_at);
@@ -95,8 +114,8 @@
             const actor = document.getElementById('activityActor').value.trim();
             const role = document.getElementById('activityRole').value;
             const area = document.getElementById('activityArea').value;
-            if (actor) query = query.ilike('actor_name', `%${actor.replace(/[\\%_]/g, '\\$&')}%`);
-            if (role) query = query.eq('actor_role', role);
+            if (actor) query = query.ilike('details->>legacy_actor_name', `%${actor.replace(/[\\%_]/g, '\\$&')}%`);
+            if (role) query = query.eq('details->>legacy_actor_role', role);
             if (area) query = categories[area] ? query.in('entity_type', categories[area].types) : query.eq('entity_type', area);
             const action = document.getElementById('activityAction')?.value;
             if (action) query = query.eq('action', action);
@@ -114,7 +133,8 @@
                     ? 'Activity logging needs setup. Apply the activity_logs migration in Supabase, then refresh.'
                     : 'Could not load activity logs. Check your admin session and connection, then refresh.');
             }
-            table.innerHTML = data.length ? `<table class="attendance-table" role="table"><thead role="rowgroup"><tr role="row"><th scope="col">Time (Philippine)</th><th scope="col">Account</th><th scope="col">Action</th><th scope="col">Category</th><th scope="col">Record</th><th scope="col">Details</th></tr></thead><tbody role="rowgroup">${data.map(renderLog).join('')}</tbody></table>` : '<div class="empty-state">No activity matches these filters.</div>';
+            const logs = data.map(mapV2ActivityLog);
+            table.innerHTML = logs.length ? `<table class="attendance-table" role="table"><thead role="rowgroup"><tr role="row"><th scope="col">Time (Philippine)</th><th scope="col">Account</th><th scope="col">Action</th><th scope="col">Category</th><th scope="col">Record</th><th scope="col">Details</th></tr></thead><tbody role="rowgroup">${logs.map(renderLog).join('')}</tbody></table>` : '<div class="empty-state">No activity matches these filters.</div>';
             status.textContent = `${count || 0} events found.`;
             document.getElementById('activityPage').textContent = `Page ${page + 1} of ${Math.max(1, Math.ceil((count || 0) / pageSize))}`;
             previous.disabled = page === 0;
