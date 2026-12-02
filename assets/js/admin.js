@@ -205,12 +205,12 @@ function formatProductStock(product) {
 
 function mapSupabaseProduct(row) {
     return {
-        id: row.id,
+        id: row.product_id ?? row.id,
         name: row.name,
         category: row.category === 'supplement' ? 'Supplement' : 'Merch',
-        price: Number(row.price_per_unit) || 0,
+        price: Number(row.selling_price ?? row.price_per_unit) || 0,
         ...mapProductOffer(row),
-        stock: Number(row.stock) || 0,
+        stock: Number(row.stock_quantity ?? row.stock) || 0,
         stockUnit: row.stock_unit || (row.category === 'supplement' ? 'gram' : 'item'),
         size: row.size || '',
         merchType: row.merch_type || (row.category === 'merchandise' ? (row.size ? 'apparel' : 'other') : ''),
@@ -1262,27 +1262,28 @@ async function initializeSupabaseAdminData() {
         return false;
     }
 
-    const { data: profile, error: profileError } = await client
-        .from('profiles')
-        .select('role,full_name,username')
-        .eq('id', user.id)
-        .maybeSingle();
-    if (profileError || profile?.role !== 'admin') {
-        console.error('Could not verify the Supabase dashboard profile:', profileError || 'Profile is not an admin.');
-        toast(profileError
-            ? `Could not verify your account: ${profileError.message}`
-            : 'This account is not an admin account.', 'error');
-        if (!profileError) window.location.replace(profile?.role === 'staff' ? 'staff.html' : profile?.role === 'member' ? 'customer.html' : 'index.html');
+    let profile;
+    try {
+        ({ profile } = await window.requireVerifiedAdmin(client));
+    } catch (error) {
+        console.error('Could not verify the V2 admin session:', error);
+        await window.redirectExpiredAdminSession(client);
         return false;
     }
 
     document.getElementById('currentUserName').textContent = profile.full_name || profile.username;
     activeDashboardRole = 'admin';
-    subscribeAdminRealtimeUpdates();
-    await loadSupabaseMembershipData();
-    await loadSupabaseOperationalData();
-    await restoreMobileAttendancePairing();
-    startAdminMembershipRefresh();
+    const { data: inventory, error: inventoryError } = await client.from('products').select('*').order('name');
+    if (inventoryError) {
+        console.error('Could not load V2 inventory:', inventoryError);
+        toast('Could not load inventory. Refresh the dashboard to try again.', 'error');
+    } else {
+        const mapped = inventory.map(mapSupabaseProduct);
+        products = mapped.filter(product => product.isActive);
+        archivedProducts = mapped.filter(product => !product.isActive);
+    }
+    renderStore();
+    renderDashboard();
     document.body.classList.remove('admin-auth-pending');
     document.body.classList.add('admin-auth-verified');
     document.getElementById('page-loader')?.classList.add('hidden-loader');
