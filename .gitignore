@@ -4,3 +4,4 @@ node_modules/
 Documentations/
 
 .tmp-edge-context*/
+/supabase/.temp/
