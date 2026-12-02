@@ -978,17 +978,18 @@ function mapSupabaseMember(row, username = '', email = '') {
         age: row.age,
         sex: row.sex,
         plan: row.plan,
-        planPrice: Number(row.plan_price) || (typeof paidValue === 'number' ? paidValue : 0),
+        planPrice: Number(row.plan_price ?? row.plan?.price) || (typeof paidValue === 'number' ? paidValue : 0),
         startDate: row.start_date,
         expiry: row.expiry_date || row.end_date,
-        status: row.status,
+        applicationStatus: row.application_status || 'approved',
+        status: row.membership_status || row.status,
         paid: typeof paidValue === 'boolean' ? paidValue : Number(paidValue) > 0,
         goal: (row.fitness_goals || [])[0] || 'General Fitness',
         goals: row.fitness_goals || [],
         contact: row.mobile,
         email: row.email || email,
         username: row.username || username,
-        registeredAt: row.created_at || '',
+        registeredAt: row.applied_at || row.created_at || '',
         height: row.height,
         heightUnit: row.height_unit,
         weight: row.weight_kg ?? row.weight,
@@ -1004,79 +1005,24 @@ function mapSupabaseMember(row, username = '', email = '') {
 }
 
 async function loadSupabaseMembershipData() {
-    const supabaseClient = window.ironGrindSupabase;
-    if (!supabaseClient) return;
-    const [applicationsResult, membersResult, identitiesResult] = await Promise.all([
-        supabaseClient.from('membership_applications').select('*').eq('status', 'pending'),
-        supabaseClient.from('members').select('*'),
-        supabaseClient.from('member_identity').select('member_id, full_name, email, username')
-    ]);
-
-    if (applicationsResult.error) {
-        console.error('Could not load Supabase applications:', applicationsResult.error);
-        toast(`Could not load online applications: ${applicationsResult.error.message}`, 'error');
-    } else {
-        const remoteApps = applicationsResult.data.map(row => ({
-            id: row.id,
-            fullName: row.full_name,
-            dob: row.date_of_birth,
-            age: row.age,
-            sex: row.sex,
-            mobile: row.mobile,
-            height: row.height,
-            heightUnit: row.height_unit,
-            weight: row.weight_kg ?? row.weight,
-            emergencyContact: row.emergency_contact_data && typeof row.emergency_contact_data === 'object'
-                ? row.emergency_contact_data
-                : row.emergency_contact && typeof row.emergency_contact === 'object'
-                    ? row.emergency_contact
-                : { name: row.emergency_name, relationship: row.emergency_relationship, contact: row.emergency_contact },
-            plan: row.plan,
-            planPrice: Number(row.plan_price) || 0,
-            startDate: row.start_date,
-            endDate: row.end_date,
-            healthConditions: row.health_conditions || [],
-            otherMedicalConditions: row.other_medical_conditions || '',
-            goals: row.fitness_goals || [],
-            signature: row.signature_path || row.signature_data || null,
-            email: row.email,
-            username: row.username,
-            submittedAt: row.submitted_at || row.created_at,
-            status: row.status,
-            source: row.application_type === 'renewal' ? 'dashboard-renewal' : row.application_type === 'plan_change' ? 'dashboard-plan-change' : 'supabase-registration',
-            memberId: row.member_id || null,
-            supabaseRecord: row
-        }));
-        pendingApprovals = remoteApps;
-        saveDB('pendingApprovals', []);
+    const client = window.ironGrindSupabase;
+    if (!client) return;
+    const { data, error } = await client.from('members')
+        .select('*, membership_plans(id,name,price,duration_days)')
+        .order('applied_at', { ascending: false });
+    if (error) {
+        console.error('Could not load V2 members:', error);
+        toast(`Could not load members: ${error.message}`, 'error');
+        return;
     }
-
-    if (membersResult.error) {
-        console.error('Could not load Supabase members:', membersResult.error);
-        toast(`Could not load online members: ${membersResult.error.message}`, 'error');
-    } else {
-        if (identitiesResult.error && !['PGRST205', '42P01'].includes(identitiesResult.error.code)) {
-            console.error('Could not load canonical member identities:', identitiesResult.error);
-        }
-        const identities = new Map((identitiesResult.data || []).map(row => [row.member_id, row]));
-        const remoteMembers = membersResult.data.map(row => {
-            const identity = identities.get(row.id);
-            return mapSupabaseMember(identity ? {
-                ...row,
-                full_name: identity.full_name,
-                email: identity.email,
-                username: identity.username
-            } : row);
-        });
-        // Connected mode uses the database as the source of truth. An unlinked
-        // cached member must not resurrect a row deleted from public.members.
-        members = remoteMembers;
-        saveDB('members', members);
-    }
-
-    renderDashboard();
-    renderMembers();
-    renderApprovals();
+    members = data.map(row => mapSupabaseMember({ ...row, plan: row.membership_plans?.name, plan_price: row.membership_plans?.price }));
+    pendingApprovals = members.filter(member => member.applicationStatus === 'pending').map(member => ({
+        id: member.id, fullName: member.name, email: member.email, username: member.username,
+        plan: member.plan, startDate: member.startDate, endDate: member.expiry,
+        submittedAt: member.registeredAt, status: 'pending', source: 'v2-member-application', memberId: null
+    }));
+    saveDB('members', members);
+    saveDB('pendingApprovals', []);
 }
 
 async function loadSupabaseOperationalData(options = {}) {
