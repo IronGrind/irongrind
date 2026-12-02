@@ -56,6 +56,9 @@ begin
     select id into account_id from public.authorized_accounts
     where auth_user_id = auth.uid() and role = 'admin' and is_active;
     perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('v2_attendance_phone_pairing_capacity'));
+    update public.attendance_phone_pairings
+       set revoked_at = now()
+     where revoked_at is null and expires_at <= now();
     if (select count(*) from public.attendance_phone_pairings
         where revoked_at is null and expires_at > now()) >= 2 then
         raise exception 'Phone pairing limit reached. End a pending QR or paired phone first.';

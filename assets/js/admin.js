@@ -2030,7 +2030,7 @@ async function refreshPairedAttendancePhones(force = false) {
     if (error) {
         const count = document.getElementById('pairedPhonesCount');
         if (count) count.textContent = '—';
-        list.innerHTML = `<p class="paired-phone-empty">Could not load paired phones: ${escapeHTML(error.message)}. Apply migration 20261104000012.</p>`;
+        list.innerHTML = `<p class="paired-phone-empty">Could not load paired phones from V2: ${escapeHTML(error.message)}.</p>`;
         return;
     }
     const phones = (Array.isArray(data) ? data : []).filter(phone => phone.paired === true || Boolean(phone.paired_at));
@@ -2063,7 +2063,7 @@ async function refreshPairedAttendancePhones(force = false) {
     }
     if (!phones.length) {
         list.innerHTML = listOutOfSync
-            ? `<p class="paired-phone-empty">Supabase reports ${actualPairedCount} paired phones, but this list returned none. Apply migration 20261104000019_list_only_paired_attendance_phones.sql, then reload the admin page.</p>`
+            ? `<p class="paired-phone-empty">V2 reports ${actualPairedCount} paired phones, but the device list returned none. Refresh the page and check the pairing workflow.</p>`
             : '<p class="paired-phone-empty">No phones have paired yet.</p>';
     } else {
         list.innerHTML = phones.map(phone => {
@@ -2078,7 +2078,7 @@ async function refreshPairedAttendancePhones(force = false) {
                 <button class="btn-danger" onclick="endMobileAttendanceSession('${phone.session_id}', true)">End pairing</button>
             </div>`;
         }).join('') + (listOutOfSync
-            ? `<p class="paired-phone-empty">Supabase counts ${actualPairedCount} paired phones, but the device list returned ${pairedPhones.length}. Apply migration 20261104000019_list_only_paired_attendance_phones.sql and refresh the page.</p>`
+            ? `<p class="paired-phone-empty">V2 counts ${actualPairedCount} paired phones, but the device list returned ${pairedPhones.length}. Refresh the page and check the pairing workflow.</p>`
             : '');
     }
 
@@ -2095,7 +2095,7 @@ async function refreshPairedAttendancePhones(force = false) {
         }
         if (pendingCount) pendingCount.textContent = pendingError ? '--' : String(pending.length);
         pendingList.innerHTML = pendingError
-            ? `<p class="paired-phone-empty">Could not load pending QR codes: ${escapeHTML(pendingError.message)}. Apply migration 20261104000021_pending_attendance_pairings.sql.</p>`
+            ? `<p class="paired-phone-empty">Could not load pending V2 QR codes: ${escapeHTML(pendingError.message)}.</p>`
             : pending.length
                 ? pending.map(session => {
                     const createdAt = session.created_at
