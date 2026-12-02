@@ -1032,17 +1032,15 @@ async function loadSupabaseOperationalData(options = {}) {
         const { error: archiveError } = await client.rpc('admin_capture_expired_memberships');
         if (archiveError) console.error('Could not archive expired memberships:', archiveError);
     }
-    const [productsResult, salesResult, attendanceResult, renewalsResult, historyResult, reportApplicationsResult] = await Promise.all([
+    const [productsResult, salesResult, attendanceResult, historyResult] = await Promise.all([
         client.from('products').select('*').order('name'),
         client.from('sales')
             .select('*, sale_items!sale_items_sale_id_fkey(*)')
             .order('sold_at', { ascending: false }),
         client.from('attendance').select('*, members(full_name)').order('time_in', { ascending: false }),
-        client.from('membership_applications').select('*')
-            .eq('application_type', 'renewal').eq('status', 'approved')
-            .order('reviewed_at', { ascending: false }),
-        client.from('membership_history').select('*').order('recorded_at', { ascending: false }),
-        client.from('membership_applications').select('*').order('submitted_at', { ascending: false })
+        client.from('membership_history')
+            .select('*, membership_plans(name, price)')
+            .order('recorded_at', { ascending: false })
     ]);
 
     if (productsResult.error) {
@@ -1065,13 +1063,6 @@ async function loadSupabaseOperationalData(options = {}) {
     } else {
         attendance = attendanceResult.data.map(mapSupabaseAttendance);
     }
-    if (renewalsResult.error) {
-        console.error('Could not load approved renewal applications:', renewalsResult.error);
-        approvedRenewalApplications = [];
-        toast(`Could not load approved renewals for the report: ${renewalsResult.error.message}`, 'error');
-    } else {
-        approvedRenewalApplications = renewalsResult.data.map(mapApprovedRenewalApplication);
-    }
     if (historyResult.error) {
         console.error('Could not load membership history:', historyResult.error);
         reportMembershipHistory = [];
@@ -1089,21 +1080,21 @@ async function loadSupabaseOperationalData(options = {}) {
                 memberId: row.member_id,
                 memberName: member?.name || 'Member',
                 username: member?.username || '',
-                plan: row.previous_plan || row.new_plan || '—',
-                startDate: row.previous_start_date || '',
-                expiry: row.previous_expiry_date || '',
-                price: Number(row.previous_price) || 0,
+                plan: row.membership_plans?.name || '—',
+                startDate: row.start_date || '',
+                expiry: row.expiry_date || '',
+                price: Number(row.amount ?? row.membership_plans?.price) || 0,
                 archivedAt: row.recorded_at,
                 renewedAt: row.notes?.includes('Archived when renewed') ? row.recorded_at : null,
                 eventType: row.event_type,
-                previousPlan: row.previous_plan,
-                previousStartDate: row.previous_start_date,
-                previousExpiry: row.previous_expiry_date,
-                previousPrice: Number(row.previous_price) || 0,
-                newPlan: row.new_plan,
-                newStartDate: row.new_start_date,
-                newExpiry: row.new_expiry_date,
-                newPrice: Number(row.new_price) || 0,
+                previousPlan: row.membership_plans?.name,
+                previousStartDate: row.start_date,
+                previousExpiry: row.expiry_date,
+                previousPrice: Number(row.amount ?? row.membership_plans?.price) || 0,
+                newPlan: row.membership_plans?.name,
+                newStartDate: row.start_date,
+                newExpiry: row.expiry_date,
+                newPrice: Number(row.amount ?? row.membership_plans?.price) || 0,
                 changedAt: row.recorded_at,
                 changedBy: row.event_type
             };
@@ -1111,14 +1102,22 @@ async function loadSupabaseOperationalData(options = {}) {
         reportMembershipHistory = remoteHistory;
         membershipArchives = remoteHistory.filter(row => row.eventType === 'expired');
         planArchives = remoteHistory.filter(row => row.eventType === 'plan_change');
+        approvedRenewalApplications = remoteHistory.filter(row => row.eventType === 'renewal').map(row => ({
+            id: row.id, expectedSaleReference: '', saleRecorded: false,
+            customer: row.memberName, memberId: row.memberId, source: 'membership-history',
+            items: `${row.plan || 'Membership'} Membership Renewal`, total: row.price,
+            date: row.changedAt ? localDateStr(new Date(row.changedAt)) : '', status: 'Paid'
+        }));
     }
-    if (reportApplicationsResult.error) {
-        console.error('Could not load membership applications for reports:', reportApplicationsResult.error);
-        reportApplications = [];
-        toast(`Could not load membership applications for reports: ${reportApplicationsResult.error.message}`, 'error');
-    } else {
-        reportApplications = reportApplicationsResult.data;
-    }
+    // In V2 an application is a member record with application_status.  There
+    // is intentionally no separate membership_applications table.
+    reportApplications = members.map(member => ({
+        id: member.id, full_name: member.name, email: member.email, username: member.username,
+        plan: member.plan, plan_price: member.planPrice, status: member.applicationStatus,
+        application_type: 'registration', submitted_at: member.registeredAt,
+        reviewed_at: member.applicationStatus === 'pending' ? null : member.registeredAt,
+        member_id: member.applicationStatus === 'approved' ? member.id : null
+    }));
     renderStore();
     renderSales();
     renderAttendance();
@@ -1156,9 +1155,9 @@ function subscribeAdminRealtimeUpdates() {
 
     adminRealtimeChannel = client.channel('admin-live-application-and-attendance-updates')
         .on('postgres_changes', {
-            event: '*', schema: 'public', table: 'membership_applications'
+            event: '*', schema: 'public', table: 'members'
         }, payload => {
-            console.info('Membership application changed in Supabase:', payload.eventType);
+            console.info('Member application changed in Supabase:', payload.eventType);
             scheduleAdminRealtimeRefresh(true);
         })
         .on('postgres_changes', {
@@ -1213,8 +1212,17 @@ async function initializeSupabaseAdminData() {
         products = mapped.filter(product => product.isActive);
         archivedProducts = mapped.filter(product => !product.isActive);
     }
+    // V2 stores registrations and member records in public.members.  Load it
+    // before rendering so the dashboard and Membership page use Supabase data,
+    // rather than an empty browser cache from a previous session.
+    await loadSupabaseMembershipData();
+    await loadSupabaseOperationalData({ captureExpiry: false });
+    subscribeAdminRealtimeUpdates();
+    startAdminMembershipRefresh();
     renderStore();
     renderDashboard();
+    renderMembers();
+    renderApprovals();
     document.body.classList.remove('admin-auth-pending');
     document.body.classList.add('admin-auth-verified');
     document.getElementById('page-loader')?.classList.add('hidden-loader');
