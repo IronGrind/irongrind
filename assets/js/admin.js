@@ -76,10 +76,8 @@ let mobileAttendanceSessionPersistence = new Map();
 let activeMobileAttendancePairingUrl = null;
 let pairedPhoneListRefreshBusy = false;
 let pairedPhoneListLastRefreshAt = 0;
-let pairingPasswordPromptResolver = null;
 let pairingRemovalPinPromptResolver = null;
 let pendingPairingLimitPin = null;
-let phoneCameraAuthorization = null;
 let phoneCameraRememberPreference = true;
 let phonePairQrManuallyHidden = false;
 let phonePairingWasAtDeviceLimit = false;
@@ -317,19 +315,13 @@ async function runWithButtonLoading(button, action, loadingLabel = 'Working…')
         button.style.width = originalWidth;
     }
 }
-function closeModal(preservePhoneCameraAuthorization = false) {
-    if (pairingPasswordPromptResolver) {
-        const resolve = pairingPasswordPromptResolver;
-        pairingPasswordPromptResolver = null;
-        resolve(null);
-    }
+function closeModal() {
     if (pairingRemovalPinPromptResolver) {
         const resolve = pairingRemovalPinPromptResolver;
         pairingRemovalPinPromptResolver = null;
         resolve(null);
     }
     pendingPairingLimitPin = null;
-    if (!preservePhoneCameraAuthorization) phoneCameraAuthorization = null;
     document.getElementById('modalOverlay').classList.add('hidden');
     document.getElementById('modalContent').classList.remove('report-pdf-modal', 'admin-add-member-modal');
     stopQRScanner();
@@ -1811,25 +1803,18 @@ function startQRScanner() {
 async function startPhoneQRPairing(rememberPhone = true) {
     try { await window.requireVerifiedAdmin(); }
     catch (error) { toast(error.message, 'error'); return; }
-    const pairingPassword = await requestPairingPassword('Phone camera access', 'Enter the admin-only phone-pairing password to create a secure QR.');
-    if (!pairingPassword) return;
-    phoneCameraAuthorization = pairingPassword;
     phoneCameraRememberPreference = rememberPhone;
     const { data: settings, error } = await window.ironGrindSupabase.rpc('get_mobile_attendance_pairing_settings');
     if (error) { toast(`Could not check phone pairing setup: ${error.message}`, 'error'); return; }
-    if (!settings?.password_configured) {
-        toast('The phone-camera password has not been set in Supabase yet. Ask the database administrator to configure it.', 'error');
-        return;
-    }
     if (Number(settings?.active_count) >= Number(settings?.max_pairs)) {
         showMobileAttendancePairingModal(null, null, false, true);
         applyPhonePairingCapacityState(settings);
         return;
     }
-    await createPhonePairingSession(rememberPhone, pairingPassword);
+    await createPhonePairingSession(rememberPhone);
 }
 
-async function createPhonePairingSession(rememberPhone = true, pairingPassword) {
+async function createPhonePairingSession(rememberPhone = true) {
     if (!window.ironGrindSupabase) {
         toast('Phone scanning needs an active Supabase connection.', 'error');
         return;
@@ -1837,8 +1822,7 @@ async function createPhonePairingSession(rememberPhone = true, pairingPassword) 
     try { await window.requireVerifiedAdmin(); }
     catch (error) { toast(error.message, 'error'); return; }
     const { data, error } = await window.ironGrindSupabase.rpc('create_mobile_attendance_scan_session', {
-        p_remember_phone: rememberPhone,
-        p_pairing_password: pairingPassword
+        p_remember_phone: rememberPhone
     });
     if (error || !data?.session_id || !data?.token) {
         toast(`Could not connect a phone scanner${error?.message ? `: ${error.message}` : '.'}`, 'error');
@@ -1860,7 +1844,6 @@ async function createPhonePairingSession(rememberPhone = true, pairingPassword) 
         return;
     }
     activeMobileAttendanceSessionId = data.session_id;
-    phoneCameraAuthorization = pairingPassword;
     phoneCameraRememberPreference = rememberPhone;
     activeMobileAttendancePersistent = Boolean(data.remember_phone);
     mobileAttendanceSessionPersistence.set(data.session_id, activeMobileAttendancePersistent);
@@ -1965,55 +1948,6 @@ function applyPhonePairingCapacityState(settings) {
     else if (status && qrUsable && qrHidden) status.textContent = 'QR hidden. Select Show QR when ready.';
     else if (status && qrUsable) status.textContent = 'Waiting for this phone to scan its reserved QR.';
     else if (status && slotsFull) status.textContent = 'No free pairing slots.';
-}
-
-function requestPairingPassword(title, description) {
-    if (pairingPasswordPromptResolver) pairingPasswordPromptResolver(null);
-    return new Promise(resolve => {
-        pairingPasswordPromptResolver = resolve;
-        openModal(`<form class="qr-camera-modal" onsubmit="submitPairingPassword(event)">
-            <h3><i class="fas fa-lock"></i> ${escapeDialogText(title)}</h3>
-            <p class="modal-sub">${escapeDialogText(description)} This is separate from your account password.</p>
-            <label for="phonePairingPassword">Phone-pairing password</label>
-            <input id="phonePairingPassword" type="password" maxlength="72" autocomplete="current-password" required autofocus>
-            <p id="phonePairingPasswordError" class="qr-camera-status hidden" role="alert"></p>
-            <div class="modal-actions"><button class="btn-primary" type="submit">Continue</button><button class="btn-sm" type="button" onclick="cancelPairingPasswordPrompt()">Cancel</button></div>
-        </form>`);
-        document.getElementById('phonePairingPassword')?.focus();
-    });
-}
-
-async function submitPairingPassword(event) {
-    event.preventDefault();
-    const value = document.getElementById('phonePairingPassword')?.value || '';
-    if (!value) return;
-    const errorEl = document.getElementById('phonePairingPasswordError');
-    try { await window.requireVerifiedAdmin(); }
-    catch (error) {
-        if (errorEl) { errorEl.textContent = error.message; errorEl.classList.remove('hidden'); }
-        return;
-    }
-    const { data, error } = await window.ironGrindSupabase.rpc('verify_mobile_attendance_pairing_password', { p_password: value });
-    if (error || data !== true) {
-        if (errorEl) {
-            errorEl.textContent = error?.message || 'That phone-pairing password is incorrect. Try again.';
-            errorEl.classList.remove('hidden');
-        }
-        const input = document.getElementById('phonePairingPassword');
-        if (input) { input.value = ''; input.focus(); }
-        return;
-    }
-    const resolve = pairingPasswordPromptResolver;
-    pairingPasswordPromptResolver = null;
-    closeModal(true);
-    resolve?.(value);
-}
-
-function cancelPairingPasswordPrompt() {
-    const resolve = pairingPasswordPromptResolver;
-    pairingPasswordPromptResolver = null;
-    closeModal();
-    resolve?.(null);
 }
 
 function requestPairingRemovalPin(title, description) {
@@ -2128,8 +2062,8 @@ async function authorizePhonePairingLimit(event) {
     const { data: settings } = await window.ironGrindSupabase.rpc('get_mobile_attendance_pairing_settings');
     if (activeMobileAttendanceSessionId && activeMobileAttendancePairingUrl) {
         showMobileAttendancePairingModal(activeMobileAttendanceSessionId, activeMobileAttendancePairingUrl, activeMobileAttendancePersistent);
-    } else if (settings && Number(settings.paired_count) < Number(settings.max_pairs) && phoneCameraAuthorization) {
-        await createPhonePairingSession(phoneCameraRememberPreference, phoneCameraAuthorization);
+    } else if (settings && Number(settings.paired_count) < Number(settings.max_pairs)) {
+        await createPhonePairingSession(phoneCameraRememberPreference);
     } else {
         showMobileAttendancePairingModal(null, null, false, settings ? Number(settings.paired_count) >= Number(settings.max_pairs) : false);
     }
@@ -2403,8 +2337,8 @@ async function restorePhonePairingModal(autoCreateQrWhenSlotFree = true) {
     const hasCurrentSession = activeSessionId && mobileAttendanceSessionIds.has(activeSessionId) && activeUrl;
     const hasDeviceSlot = settings && Number(settings.active_count) < Number(settings.max_pairs)
         && Number(settings.paired_count) < Number(settings.max_pairs);
-    if (!hasCurrentSession && autoCreateQrWhenSlotFree && hasDeviceSlot && phoneCameraAuthorization) {
-        await createPhonePairingSession(phoneCameraRememberPreference, phoneCameraAuthorization);
+    if (!hasCurrentSession && autoCreateQrWhenSlotFree && hasDeviceSlot) {
+        await createPhonePairingSession(phoneCameraRememberPreference);
         return;
     }
     showMobileAttendancePairingModal(
