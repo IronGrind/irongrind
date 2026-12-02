@@ -3,7 +3,7 @@ window.requireVerifiedAdmin = async function (client = window.ironGrindSupabase)
     if (!client) throw new Error('The login service is unavailable. Reload and sign in again.');
     const { data: { user } = {}, error } = await client.auth.getUser();
     if (error || !user) throw new Error('Your admin login has expired. Sign in again with an admin account. The pairing password cannot sign you in.');
-    const { data: profile, error: profileError } = await client.from('staff_accounts')
+    const { data: profile, error: profileError } = await client.from('authorized_accounts')
         .select('role,username,full_name,is_active').eq('auth_user_id', user.id).maybeSingle();
     if (profileError) throw new Error(`Could not verify your account: ${profileError.message}`);
     if (profile?.role !== 'admin') {

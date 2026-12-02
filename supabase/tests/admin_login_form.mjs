@@ -21,7 +21,7 @@ function setup(role, unavailable = false, activationFails = false, mode = 'admin
             const query = {
                 select() { return query; }, eq() { return query; },
                 async single() { return { data: { role, username: 'staff', full_name: 'Name' }, error: null }; },
-                async maybeSingle() { return { data: table === 'members' ? { id: 'member-id' } : table === 'staff_accounts' ? { role, is_active: true, username: 'staff', full_name: 'Name' } : null, error: null }; }
+                async maybeSingle() { return { data: table === 'members' ? { id: 'member-id' } : table === 'authorized_accounts' ? { role, is_active: true, username: 'staff', full_name: 'Name' } : null, error: null }; }
             }; return query;
         },
         async rpc(name) { if (name === 'activate_account_session') counters.activation++; else counters.logs++; return { error: name === 'activate_account_session' && activationFails ? { message: 'Session activation failed' } : null }; }
