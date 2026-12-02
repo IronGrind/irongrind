@@ -76,8 +76,6 @@ let mobileAttendanceSessionPersistence = new Map();
 let activeMobileAttendancePairingUrl = null;
 let pairedPhoneListRefreshBusy = false;
 let pairedPhoneListLastRefreshAt = 0;
-let pairingRemovalPinPromptResolver = null;
-let pendingPairingLimitPin = null;
 let phoneCameraRememberPreference = true;
 let phonePairQrManuallyHidden = false;
 let phonePairingWasAtDeviceLimit = false;
@@ -316,12 +314,6 @@ async function runWithButtonLoading(button, action, loadingLabel = 'Working…')
     }
 }
 function closeModal() {
-    if (pairingRemovalPinPromptResolver) {
-        const resolve = pairingRemovalPinPromptResolver;
-        pairingRemovalPinPromptResolver = null;
-        resolve(null);
-    }
-    pendingPairingLimitPin = null;
     document.getElementById('modalOverlay').classList.add('hidden');
     document.getElementById('modalContent').classList.remove('report-pdf-modal', 'admin-add-member-modal');
     stopQRScanner();
@@ -1834,13 +1826,10 @@ async function createPhonePairingSession(rememberPhone = true) {
         p_token: data.token
     });
     if (validationError || pairingValid !== true) {
-        const removalPin = await requestPairingRemovalPin('Remove incomplete pairing', 'The new QR did not validate. Enter the four-digit admin PIN to remove its reserved slot.');
-        if (removalPin) {
-            await window.ironGrindSupabase.rpc('close_mobile_attendance_scan_session', { p_session_id: data.session_id, p_pairing_pin: removalPin });
-        }
+        await window.ironGrindSupabase.rpc('close_mobile_attendance_scan_session', { p_session_id: data.session_id });
         toast(validationError
-            ? `Supabase could not validate the new phone pairing: ${validationError.message}. Apply migrations 20261104000009 and 20261104000010.`
-            : 'Supabase rejected the new phone pairing. Apply migrations 20261104000009 and 20261104000010, then try again.', 'error');
+            ? `V2 could not validate the new phone pairing: ${validationError.message}`
+            : 'V2 rejected the new phone pairing. Create a fresh QR and try again.', 'error');
         return;
     }
     activeMobileAttendanceSessionId = data.session_id;
@@ -1872,7 +1861,6 @@ function showMobileAttendancePairingModal(sessionId, pairingUrl, persistent, cap
         </div>
         <div class="phone-pairing-limit-controls">
             <p id="phonePairingLimitSummary" class="qr-camera-status">Loading…</p>
-            <button class="btn-sm" onclick="changePhonePairingLimit()">Change phone limit</button>
         </div>
         <section class="paired-phones-section" aria-labelledby="pairedPhonesHeading">
             <h4 id="pairedPhonesHeading">Paired phones <span id="pairedPhonesCount" class="paired-phone-count">0</span></h4>
@@ -1950,49 +1938,6 @@ function applyPhonePairingCapacityState(settings) {
     else if (status && slotsFull) status.textContent = 'No free pairing slots.';
 }
 
-function requestPairingRemovalPin(title, description) {
-    if (pairingRemovalPinPromptResolver) pairingRemovalPinPromptResolver(null);
-    return new Promise(resolve => {
-        pairingRemovalPinPromptResolver = resolve;
-        openModal(`<form class="qr-camera-modal" onsubmit="submitPairingRemovalPin(event)">
-            <h3><i class="fas fa-lock"></i> ${escapeDialogText(title)}</h3>
-            <p class="modal-sub">${escapeDialogText(description)}</p>
-            <label for="phonePairingRemovalPin">Four-digit admin PIN</label>
-            <input id="phonePairingRemovalPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required autofocus>
-            <p id="phonePairingRemovalPinError" class="qr-camera-status hidden" role="alert"></p>
-            <div class="modal-actions"><button class="btn-danger" type="submit">Confirm</button><button class="btn-sm" type="button" onclick="cancelPairingRemovalPin()">Cancel</button></div>
-        </form>`);
-        document.getElementById('phonePairingRemovalPin')?.focus();
-    });
-}
-
-async function submitPairingRemovalPin(event) {
-    event.preventDefault();
-    const pin = document.getElementById('phonePairingRemovalPin')?.value || '';
-    const errorEl = document.getElementById('phonePairingRemovalPinError');
-    const { data, error } = await window.ironGrindSupabase.rpc('verify_mobile_attendance_removal_pin', { p_pin: pin });
-    if (error || data?.valid !== true) {
-        if (errorEl) { errorEl.textContent = error?.message || 'Incorrect PIN. Enter the four-digit admin PIN.'; errorEl.classList.remove('hidden'); }
-        if (!error && data?.configured === false && errorEl) {
-            errorEl.textContent = 'The four-digit removal PIN has not been set in the database yet.';
-        }
-        const input = document.getElementById('phonePairingRemovalPin');
-        if (input) { input.value = ''; input.focus(); }
-        return;
-    }
-    const resolve = pairingRemovalPinPromptResolver;
-    pairingRemovalPinPromptResolver = null;
-    closeModal(true);
-    resolve?.(pin);
-}
-
-function cancelPairingRemovalPin() {
-    const resolve = pairingRemovalPinPromptResolver;
-    pairingRemovalPinPromptResolver = null;
-    closeModal(true);
-    resolve?.(null);
-}
-
 function renderPhonePairingSettings(data) {
     if (!data) return;
     window.currentPhonePairingSettings = data;
@@ -2015,58 +1960,6 @@ async function refreshPhonePairingLimitSummary() {
     if (!document.getElementById('phonePairingLimitSummary')) return;
     if (error || !data) { target.textContent = 'Could not load pairing limit.'; return; }
     renderPhonePairingSettings(data);
-}
-
-async function changePhonePairingLimit() {
-    const removalPin = await requestPairingRemovalPin('Authorize limit change', 'Enter the same four-digit PIN used to remove a paired device.');
-    if (!removalPin) {
-        await restorePhonePairingModal(false);
-        return;
-    }
-    pendingPairingLimitPin = removalPin;
-    openModal(`<form class="qr-camera-modal" onsubmit="authorizePhonePairingLimit(event)">
-        <h3><i class="fas fa-mobile-screen-button"></i> Phone pairing limit</h3>
-        <p class="modal-sub">Choose the maximum number of active phone pairings. The default is two.</p>
-        <label for="phonePairingLimitInput">Maximum slots (paired phones + pending QRs)</label>
-        <input id="phonePairingLimitInput" type="number" min="2" max="50" step="1" value="2" required>
-        <div class="modal-actions"><button class="btn-primary" type="submit">Save limit</button><button class="btn-sm" type="button" onclick="cancelPhonePairingLimit()">Cancel</button></div>
-    </form>`);
-    const { data } = await window.ironGrindSupabase.rpc('get_mobile_attendance_pairing_settings');
-    const input = document.getElementById('phonePairingLimitInput');
-    if (input && Number.isInteger(data?.max_pairs)) input.value = data.max_pairs;
-}
-
-async function cancelPhonePairingLimit() {
-    pendingPairingLimitPin = null;
-    closeModal(true);
-    await restorePhonePairingModal(false);
-}
-
-async function authorizePhonePairingLimit(event) {
-    event.preventDefault();
-    const desired = Number(document.getElementById('phonePairingLimitInput')?.value);
-    if (!Number.isInteger(desired) || desired < 2 || desired > 50) {
-        toast('Choose a whole number from 2 to 50.', 'error');
-        return;
-    }
-    const removalPin = pendingPairingLimitPin;
-    if (!removalPin) return;
-    const { error } = await window.ironGrindSupabase.rpc('set_mobile_attendance_pairing_limit', { p_max_pairs: desired, p_removal_pin: removalPin });
-    pendingPairingLimitPin = null;
-    if (error) {
-        toast(`Could not change phone limit: ${error.message}`, 'error');
-        await restorePhonePairingModal(false);
-        return;
-    }
-    toast(`Phone pairing limit set to ${desired}.`, 'success');
-    const { data: settings } = await window.ironGrindSupabase.rpc('get_mobile_attendance_pairing_settings');
-    if (activeMobileAttendanceSessionId && activeMobileAttendancePairingUrl) {
-        showMobileAttendancePairingModal(activeMobileAttendanceSessionId, activeMobileAttendancePairingUrl, activeMobileAttendancePersistent);
-    } else if (settings && Number(settings.paired_count) < Number(settings.max_pairs)) {
-        await createPhonePairingSession(phoneCameraRememberPreference);
-    } else {
-        showMobileAttendancePairingModal(null, null, false, settings ? Number(settings.paired_count) >= Number(settings.max_pairs) : false);
-    }
 }
 
 function startMobileAttendancePolling(sessionId) {
@@ -2294,14 +2187,11 @@ async function restoreMobileAttendancePairing() {
     }
 }
 
-async function endMobileAttendanceSession(sessionId = activeMobileAttendanceSessionId, keepModalOpen = false, removalPin = null, autoCreateQrWhenSlotFree = true) {
+async function endMobileAttendanceSession(sessionId = activeMobileAttendanceSessionId, keepModalOpen = false, autoCreateQrWhenSlotFree = true) {
     if (!sessionId || !window.ironGrindSupabase) return;
-    if (!removalPin) removalPin = await requestPairingRemovalPin('End phone pairing', 'Enter the four-digit admin PIN to remove this paired phone.');
-    if (!removalPin) {
-        if (keepModalOpen) restorePhonePairingModal(autoCreateQrWhenSlotFree);
-        return;
-    }
-    const { error } = await window.ironGrindSupabase.rpc('close_mobile_attendance_scan_session', { p_session_id: sessionId, p_pairing_pin: removalPin });
+    try { await window.requireVerifiedAdmin(); }
+    catch (error) { toast(error.message, 'error'); return; }
+    const { error } = await window.ironGrindSupabase.rpc('close_mobile_attendance_scan_session', { p_session_id: sessionId });
     if (error) {
         toast(`Could not end phone pairing: ${error.message}`, 'error');
         if (keepModalOpen) restorePhonePairingModal(autoCreateQrWhenSlotFree);
