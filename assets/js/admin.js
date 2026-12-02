@@ -220,28 +220,29 @@ function mapSupabaseProduct(row) {
 function mapSupabaseSale(row) {
     const items = (row.sale_items || []).map(item => ({
         databaseId: item.id,
-        name: item.item_name,
+        name: item.products?.name || item.membership_plans?.name || item.legacy_details?.legacy_item_name || 'Sale item',
         productId: item.product_id,
-        category: item.category === 'supplement' ? 'Supplement' : item.category === 'merchandise' ? 'Merch' : 'Membership',
+        category: item.legacy_details?.legacy_category === 'supplement' ? 'Supplement' : item.legacy_details?.legacy_category === 'merchandise' ? 'Merch' : item.plan_id ? 'Membership' : 'Product',
         quantity: Number(item.quantity),
-        quantityUnit: saleUnitLabel(item.unit),
+        quantityUnit: item.legacy_details?.legacy_unit || (item.plan_id ? 'membership' : 'item'),
         unitPrice: Number(item.unit_price),
-        discountPercent: Number(item.discount_percent) || 0,
-        total: Number(item.line_total)
+        discountPercent: Number(item.legacy_details?.legacy_discount_percent) || 0,
+        total: Number(item.legacy_details?.legacy_line_total ?? (Number(item.quantity) * Number(item.unit_price) - Number(item.discount_amount || 0)))
     }));
     const soldAt = new Date(row.sold_at);
+    const legacy = row.legacy_details || {};
     return {
-        id: row.receipt_number,
+        id: legacy.legacy_transaction_reference || row.id,
         databaseId: row.id,
-        customer: row.customer_name,
-        source: row.customer_type === 'walk_in' ? 'walk-in' : 'member',
+        customer: legacy.legacy_customer_name || members.find(member => String(member.id) === String(row.member_id))?.name || 'Name not recorded',
+        source: legacy.legacy_customer_type === 'walk_in' ? 'walk-in' : 'member',
         memberId: row.member_id,
         items: items.map(item => `${item.name} x${item.quantity} ${item.quantityUnit}`).join(', '),
         lineItems: items,
-        total: Number(row.total),
+        total: Number(legacy.legacy_total ?? items.reduce((sum, item) => sum + Number(item.total || 0), 0)),
         date: Number.isNaN(soldAt.getTime()) ? todayStr() : localDateStr(soldAt),
         createdAt: row.sold_at,
-        status: row.status === 'voided' ? 'Voided' : 'Paid'
+        status: String(legacy.legacy_status || 'paid').toLowerCase() === 'voided' ? 'Voided' : 'Paid'
     };
 }
 
@@ -1035,7 +1036,7 @@ async function loadSupabaseOperationalData(options = {}) {
     const [productsResult, salesResult, attendanceResult, historyResult] = await Promise.all([
         client.from('products').select('*').order('name'),
         client.from('sales')
-            .select('*, sale_items!sale_items_sale_id_fkey(*)')
+            .select('*, sale_items!sale_items_sale_id_fkey(*, products(name), membership_plans(name))')
             .order('sold_at', { ascending: false }),
         client.from('attendance').select('*, members(full_name)').order('time_in', { ascending: false }),
         client.from('membership_history')
