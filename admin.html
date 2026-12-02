@@ -7,9 +7,10 @@
     <title>IronGrind · Admin Dashboard</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="assets/css/style.css?v=20261118-live-member-search">
+    <link rel="stylesheet" href="assets/css/dashboard.css?v=20261130">
     <script src="assets/js/theme.js?v=20261105-login-toggle"></script>
 </head>
-<body class="dashboard-body admin-dashboard admin-auth-pending">
+<body class="dashboard-body portal-dashboard admin-dashboard admin-auth-pending">
 <div id="page-loader" class="page-loader" aria-label="Loading dashboard" role="status"><div class="loader-content"><img class="loader-full-logo" src="assets/images/iron-grind-logo.jpg" alt="Iron Grind Fitness Gym"><img class="loader-mark" src="assets/images/iron-grind-mark.png" alt=""><div class="loader-brand">Iron<span>Grind</span></div><div class="loader-track"><span></span></div></div></div>
 <div class="app">
     <header class="app-header">
@@ -17,6 +18,7 @@
             <img class="logo-icon logo-image" src="assets/images/iron-grind-mark.png" alt="Iron Grind Fitness Gym logo">
             <div class="logo-text">
                 <h1>Iron<span>Grind</span></h1>
+                <p>Admin Portal</p>
             </div>
         </div>
         <div class="header-actions">
@@ -42,27 +44,30 @@
         
 
     <div class="dashboard">
-        <aside class="sidebar">
-            <button class="nav-item active" data-section="dashboard" onclick="showAdminSection('dashboard', event)">
+        <nav class="sidebar" aria-label="Admin sections">
+            <button class="nav-item active" type="button" data-section="dashboard" aria-controls="section-dashboard" aria-current="page" onclick="showAdminSection('dashboard', event)">
                 <i class="fas fa-th-large"></i> Dashboard
             </button>
             <div class="nav-section-label">Management</div>
-            <button class="nav-item" data-section="membership" onclick="showAdminSection('membership', event)">
-                <i class="fas fa-users"></i> Membership <span class="badge" id="pendingBadge">0</span>
+            <button class="nav-item" type="button" data-section="membership" aria-controls="section-membership" onclick="showAdminSection('membership', event)">
+                <i class="fas fa-users"></i> Membership <span class="badge" id="pendingBadge" hidden>0</span>
             </button>
-            <button class="nav-item" data-section="attendance" onclick="showAdminSection('attendance', event)">
+            <button class="nav-item" type="button" data-section="attendance" aria-controls="section-attendance" onclick="showAdminSection('attendance', event)">
                 <i class="fas fa-qrcode"></i> Attendance &amp; QR
             </button>
-            <button class="nav-item" data-section="store" onclick="showAdminSection('store', event)">
+            <button class="nav-item" type="button" data-section="store" aria-controls="section-store" onclick="showAdminSection('store', event)">
                 <i class="fas fa-boxes-stacked"></i> Inventory
             </button>
-            <button class="nav-item" data-section="sales" onclick="showAdminSection('sales', event)">
+            <button class="nav-item" type="button" data-section="sales" aria-controls="section-sales" onclick="showAdminSection('sales', event)">
                 <i class="fas fa-coins"></i> Sales
             </button>
-            <button class="nav-item" data-section="reports" onclick="showAdminSection('reports', event)">
+            <button class="nav-item" type="button" data-section="reports" aria-controls="section-reports" onclick="showAdminSection('reports', event)">
                 <i class="fas fa-chart-bar"></i> Reports
             </button>
-        <button class="nav-item" data-section="staff" onclick="showAdminSection('staff', event)">Staff Accounts</button></aside>
+            <button class="nav-item" type="button" data-section="staff" aria-controls="section-staff" onclick="showAdminSection('staff', event)">
+                <i class="fas fa-user-gear" aria-hidden="true"></i> Staff Accounts
+            </button>
+        </nav>
 
         <main class="main-content">
 <div id="section-staff" class="admin-section hidden">
@@ -93,6 +98,10 @@
     </div>
 </div>
             <div id="section-dashboard" class="admin-section">
+                <div class="portal-section-heading">
+                    <h2>Operations overview</h2>
+                    <time id="dashboardOverviewDate"></time>
+                </div>
                 <div id="dashboardRegistrationNotice" class="registration-notice hidden" role="status" aria-live="polite">
                     <i class="fas fa-user-plus" aria-hidden="true"></i>
                     <div><strong>Registration requests</strong><p id="dashboardRegistrationNoticeText"></p></div>
@@ -100,34 +109,39 @@
                 </div>
                 <div class="stats-grid dashboard-overview-stats">
                     <div class="stat-card">
+                        <span class="portal-metric-icon" aria-hidden="true"><i class="fas fa-users"></i></span>
                         <div class="stat-label">Current Members</div>
                         <div class="stat-value" id="statTotalMembers">0</div>
-                        <div class="stat-sub"><i class="fas fa-users"></i> Active memberships</div>
+                        <div class="stat-sub">Active memberships</div>
                     </div>
                     <div class="stat-card">
+                        <span class="portal-metric-icon" aria-hidden="true"><i class="fas fa-calendar-check"></i></span>
                         <div class="stat-label">Today's Check-ins</div>
                         <div class="stat-value" id="statCheckins">0</div>
-                        <div class="stat-sub"><i class="fas fa-clock"></i> <span id="statInside">0</span> currently inside</div>
+                        <div class="stat-sub"><span id="statInside">0</span> currently inside</div>
                     </div>
-                    <div class="stat-card">
+                    <div class="stat-card portal-stock-metric">
+                        <span class="portal-metric-icon" aria-hidden="true"><i class="fas fa-boxes-stacked"></i></span>
                         <div class="stat-label">Low Stock Items</div>
-                        <div class="stat-value" id="statLowStock" style="color:#e74c3c;">0</div>
-                        <div class="stat-sub danger"><i class="fas fa-exclamation-triangle"></i> Needs restocking</div>
+                        <div class="stat-value" id="statLowStock">0</div>
+                        <div class="stat-sub" id="dashboardStockStatus">No low-stock items</div>
                     </div>
                 </div>
-                <section class="panel dashboard-sales-panel" aria-labelledby="dashboardSalesTitle">
-                    <div class="panel-header">
-                        <div><h2 id="dashboardSalesTitle"><i class="fas fa-chart-line"></i> Sales Trend</h2><p class="dashboard-sales-subtitle">Paid sales over time</p></div>
-                        <button class="btn-sm" type="button" onclick="showAdminSection('sales')">View Sales</button>
-                    </div>
-                    <div id="dashboardSalesTrend"></div>
-                </section>
-                <div class="panel">
-                    <div class="panel-header">
-                        <h2><i class="fas fa-exclamation-triangle" style="color:#e74c3c;"></i> Low Stock Items</h2>
-                        <button class="btn-sm" onclick="showAdminSection('store', {target: document.querySelector('[data-section=store]')})">Manage Inventory</button>
-                    </div>
-                    <div class="low-stock-list" id="lowStockList"></div>
+                <div class="dashboard-overview-panels">
+                    <section class="panel dashboard-sales-panel" aria-labelledby="dashboardSalesTitle">
+                        <div class="panel-header">
+                            <div><h2 id="dashboardSalesTitle"><i class="fas fa-chart-line" aria-hidden="true"></i> Sales Trend</h2><p class="dashboard-sales-subtitle">Paid sales over time</p></div>
+                            <button class="btn-sm" type="button" onclick="showAdminSection('sales')">View Sales</button>
+                        </div>
+                        <div id="dashboardSalesTrend"></div>
+                    </section>
+                    <section class="panel" aria-labelledby="dashboardStockTitle">
+                        <div class="panel-header">
+                            <h2 id="dashboardStockTitle"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Low Stock Items</h2>
+                            <button class="btn-sm" type="button" onclick="showAdminSection('store')">Manage Inventory</button>
+                        </div>
+                        <div class="low-stock-list" id="lowStockList"></div>
+                    </section>
                 </div>
                 <div class="panel">
                     <div class="panel-header">
@@ -361,7 +375,7 @@
 <script src="assets/js/activity-logs.js?v=20261115-hide-report-exports"></script>
 <script src="assets/js/admin-access.js?v=20261108-reviewed"></script>
 <script src="assets/js/product-offers.js?v=20261130"></script>
-<script src="assets/js/admin.js?v=20261130-product-offers"></script>
+<script src="assets/js/admin.js?v=20261202-member-identity"></script>
 <script src="assets/js/staff-accounts.js?v=20261108-names-member-email"></script>
 </body>
 </html>

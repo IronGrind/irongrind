@@ -396,17 +396,20 @@ function openActivityLogsFromMenu() {
     closeAdminAccountMenu();
     showAdminSection('activity');
 }
-function showAdminSection(section, event) {
+function showAdminSection(section) {
     document.querySelectorAll('.admin-section').forEach(el => el.classList.add('hidden'));
     const target = document.getElementById('section-' + section);
     if (target) target.classList.remove('hidden');
 
-    document.querySelectorAll('.sidebar .nav-item').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.sidebar .nav-item').forEach(button => {
+        const active = button.dataset.section === section;
+        button.classList.toggle('active', active);
+        if (active) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+    });
     const activityButton = document.getElementById('activityLogsButton');
     activityButton?.classList.toggle('active', section === 'activity');
     activityButton?.setAttribute('aria-pressed', String(section === 'activity'));
-    const clicked = event?.target?.closest('.nav-item') || document.querySelector(`.sidebar .nav-item[data-section="${section}"]`);
-    if (clicked) clicked.classList.add('active');
 
     if (section === 'store') {
         const unlocked = Boolean(adminStoreUnlockKey() && localStorage.getItem(adminStoreUnlockKey()) === 'true');
@@ -488,6 +491,11 @@ function renderDashboard() {
     document.getElementById('statTotalMembers').textContent = currentMemberships.length;
 
     const today = todayStr();
+    const overviewDate = document.getElementById('dashboardOverviewDate');
+    overviewDate.dateTime = today;
+    overviewDate.textContent = new Date(`${today}T12:00:00`).toLocaleDateString('en-PH', {
+        weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
+    });
     const todayAtt = attendance.filter(a => a.date === today);
     const inside = todayAtt.filter(a => !a.timeOut).length;
     document.getElementById('statCheckins').textContent = todayAtt.length;
@@ -499,6 +507,9 @@ function renderDashboard() {
 
     const low = products.filter(productIsLowStock);
     document.getElementById('statLowStock').textContent = low.length;
+    const stockStatus = document.getElementById('dashboardStockStatus');
+    stockStatus.textContent = low.length ? 'Needs restocking' : 'No low-stock items';
+    stockStatus.closest('.stat-card').classList.toggle('needs-restock', low.length > 0);
 
     const attTable = document.getElementById('dashboardAttendanceTable');
     if (todayAtt.length === 0) attTable.innerHTML = '<div class="empty-state">No check-ins yet today.</div>';
@@ -513,10 +524,20 @@ function renderDashboard() {
 
     const lowList = document.getElementById('lowStockList');
     if (low.length === 0) lowList.innerHTML = '<div class="empty-state">All items are well-stocked.</div>';
-    else lowList.innerHTML = low.map(p => `<div class="low-stock-item" aria-label="Low stock: ${escapeHTML(p.name)}, ${escapeHTML(formatProductStock(p))} remaining"><div class="low-stock-info"><span class="name">${escapeHTML(p.name)}${p.category === 'Merch' && p.size ? ' — ' + escapeHTML(p.size) : ''}</span><span class="low-stock-badge"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> LOW STOCK</span></div><span class="qty"><strong>${escapeHTML(formatProductStock(p))}</strong><small>remaining</small></span><button class="btn-sm low-stock-manage" type="button" onclick="openLowStockInventory('${escapeHTML(p.id)}')"><i class="fas fa-pen-to-square" aria-hidden="true"></i> Manage</button></div>`).join('');
+    else lowList.innerHTML = low.map(product => {
+        const name = escapeHTML(product.category === 'Merch' && product.size ? `${product.name} — ${product.size}` : product.name);
+        return `<div class="low-stock-item">
+            <strong class="name">${name}</strong>
+            <span class="qty"><strong>${escapeHTML(formatProductStock(product))}</strong><small>remaining</small></span>
+            <button class="btn-sm low-stock-manage" type="button" aria-label="Manage ${name}" onclick="openLowStockInventory('${escapeHTML(product.id)}')">Manage</button>
+        </div>`;
+    }).join('');
 
     const pending = pendingApprovals.filter(p => p.status === 'pending');
-    document.getElementById('pendingBadge').textContent = pending.length;
+    const pendingBadge = document.getElementById('pendingBadge');
+    pendingBadge.textContent = pending.length;
+    pendingBadge.hidden = pending.length === 0;
+    pendingBadge.setAttribute('aria-label', `${pending.length} pending requests`);
     document.getElementById('approvalsCount').textContent = pending.length;
     document.getElementById('registrationApprovalsCount').textContent = pending.filter(p => p.source === 'supabase-registration').length;
     document.getElementById('renewalApprovalsCount').textContent = pending.filter(p => p.source === 'dashboard-renewal').length;
@@ -1000,9 +1021,10 @@ function mapSupabaseMember(row, username = '', email = '') {
 async function loadSupabaseMembershipData() {
     const supabaseClient = window.ironGrindSupabase;
     if (!supabaseClient) return;
-    const [applicationsResult, membersResult] = await Promise.all([
+    const [applicationsResult, membersResult, identitiesResult] = await Promise.all([
         supabaseClient.from('membership_applications').select('*').eq('status', 'pending'),
-        supabaseClient.from('members').select('*')
+        supabaseClient.from('members').select('*'),
+        supabaseClient.from('member_identity').select('member_id, full_name, email, username')
     ]);
 
     if (applicationsResult.error) {
@@ -1048,7 +1070,19 @@ async function loadSupabaseMembershipData() {
         console.error('Could not load Supabase members:', membersResult.error);
         toast(`Could not load online members: ${membersResult.error.message}`, 'error');
     } else {
-        const remoteMembers = membersResult.data.map(row => mapSupabaseMember(row));
+        if (identitiesResult.error && !['PGRST205', '42P01'].includes(identitiesResult.error.code)) {
+            console.error('Could not load canonical member identities:', identitiesResult.error);
+        }
+        const identities = new Map((identitiesResult.data || []).map(row => [row.member_id, row]));
+        const remoteMembers = membersResult.data.map(row => {
+            const identity = identities.get(row.id);
+            return mapSupabaseMember(identity ? {
+                ...row,
+                full_name: identity.full_name,
+                email: identity.email,
+                username: identity.username
+            } : row);
+        });
         // Connected mode uses the database as the source of truth. An unlinked
         // cached member must not resurrect a row deleted from public.members.
         members = remoteMembers;
@@ -2629,16 +2663,17 @@ function findMemberFromQR(value) {
     if (parts[0]?.toUpperCase() !== 'IRONGRIND' || !parts[1]) return null;
     const identifier = parts[1].trim();
     const normalizedIdentifier = identifier.toLowerCase();
-    return members.find(member =>
-        String(member.id).toLowerCase() === normalizedIdentifier
-        || String(member.authUserId || '').toLowerCase() === normalizedIdentifier
-        || String(member.username || '').toLowerCase() === normalizedIdentifier
-    ) || null;
+    const idMatch = members.find(member => String(member.id).toLowerCase() === normalizedIdentifier)
+        || members.find(member => String(member.authUserId || '').toLowerCase() === normalizedIdentifier);
+    if (idMatch) return idMatch;
+    const matches = members.filter(member => String(member.username || '').toLowerCase() === normalizedIdentifier);
+    return matches.length === 1 ? matches[0] : null;
 }
 
 async function resolveMemberFromQR(value) {
     const cachedMember = findMemberFromQR(value);
-    if (cachedMember) return cachedMember;
+    const cachedIdentifier = value.split('|')[1]?.trim();
+    if (cachedMember && (!window.ironGrindSupabase || (cachedIdentifier && isUUID(cachedIdentifier)))) return cachedMember;
 
     const [prefix, ...identifierParts] = value.split('|');
     const identifier = identifierParts.join('|').trim();
