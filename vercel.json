@@ -5,7 +5,7 @@
   "outputDirectory": ".vercel-static",
   "git": {
     "deploymentEnabled": {
-      "v2-revisions": false
+      "v2-revisions": true
     }
   }
 }
