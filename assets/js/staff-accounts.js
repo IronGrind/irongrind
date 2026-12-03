@@ -85,7 +85,6 @@ async function loadStaffAccounts() {
                 ['Email', account.email],
                 ['Mobile number', account.phone_number],
                 ['Gender', account.gender],
-                ['Password', 'Hidden. Admin can set a new password here.'],
                 ['Created', created && !Number.isNaN(created.getTime()) ? created.toLocaleDateString('en-PH', { timeZone: 'Asia/Manila' }) : ''],
             ]) {
                 const field = document.createElement('div');

@@ -98,9 +98,17 @@ Deno.serve(async request => {
       if (error) return respond({ error: 'Registration service is unavailable.' }, 503);
       if (data !== true) return respond({ error: 'Too many registration attempts. Wait five minutes and try again.' }, 429);
     }
-    const { data: available, error: availabilityError } = await admin.rpc('is_registration_email_available', { p_email: email });
+    const { data: existingMembers, error: availabilityError } = await admin.from('members')
+      .select('id').ilike('email', email.replace(/[\\%_]/g, '\\$&')).limit(1);
     if (availabilityError) return respond({ error: 'Could not verify this email. Please try again.' }, 503);
-    if (!available) return respond({ code: 'EMAIL_IN_USE', error: 'This email is already associated with an account. Sign in or use Forgot Password to continue.' }, 409);
+    if (existingMembers?.length) return respond({ code: 'EMAIL_IN_USE', error: 'This email is already associated with an account. Sign in or use Forgot Password to continue.' }, 409);
+    const { data: plan, error: planError } = await admin.from('membership_plans')
+      .select('id,price,duration_days').eq('name', app.plan).eq('is_active', true).maybeSingle();
+    if (planError) return respond({ error: 'Could not load the membership plan.' }, 503);
+    if (!plan || Number(plan.price) !== Number(app.planPrice)
+      || app.endDate !== addDays(String(app.startDate), plan.duration_days)) {
+      return respond({ error: 'The membership plan has changed. Refresh the form and try again.' }, 409);
+    }
 
     const mailClient = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: signup, error: signupError } = await mailClient.auth.signUp({
@@ -117,14 +125,17 @@ Deno.serve(async request => {
     }
     const userId = signup.user.id;
     const row = {
-      auth_user_id: userId, member_id: null, application_type: 'registration',
-      full_name: app.fullName, email, mobile: app.mobile, date_of_birth: app.dob, age: app.age, sex: app.sex,
-      height, height_unit: heightUnit, weight_kg: weight, emergency_contact_data: emergency,
-      plan: app.plan, plan_price: app.planPrice, start_date: app.startDate, end_date: app.endDate,
-      fitness_goals: goals, health_conditions: conditions, other_medical_conditions: other,
-      signature_path: signature, status: 'pending', submitted_at: new Date().toISOString(), reviewed_at: null, reviewed_by: null,
+      auth_user_id: userId,
+      full_name: app.fullName, email, mobile: app.mobile, date_of_birth: app.dob, sex: app.sex,
+      emergency_contact: emergency, plan_id: plan.id, application_status: 'pending',
+      profile_details: {
+        age: app.age, height, height_unit: heightUnit, weight_kg: weight,
+        fitness_goals: goals, health_conditions: conditions, other_medical_conditions: other,
+        signature_path: signature, requested_start_date: app.startDate, requested_expiry_date: app.endDate,
+        requested_price: Number(app.planPrice),
+      },
     };
-    const { data: saved, error: saveError } = await admin.from('membership_applications').insert(row).select('id').single();
+    const { data: saved, error: saveError } = await admin.from('members').insert(row).select('id').single();
     if (saveError || !saved?.id) {
       const { error: cleanupError } = await admin.auth.admin.deleteUser(userId);
       console.error('Member application insert failed:', saveError?.code || 'unknown', 'Auth rollback:', cleanupError?.code || 'ok');
