@@ -371,6 +371,49 @@ function toggleAdminAccountMenu(event) {
     if (opening) window.loadAdminTrustedDeviceInfo?.();
 }
 function closeAdminAccountMenu() { setAdminAccountMenu(false); }
+function openAdminPasswordChange() {
+    closeAdminAccountMenu();
+    openModal(`<form id="adminPasswordChangeForm">
+        <h3>Change Password</h3>
+        <div class="form-group"><label for="adminNewPassword">New password</label>
+            <input id="adminNewPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></div>
+        <div class="form-group"><label for="adminConfirmPassword">Confirm new password</label>
+            <input id="adminConfirmPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></div>
+        <p role="status"></p>
+        <div class="modal-actions"><button type="button" class="btn-sm" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn-primary">Save password</button></div>
+    </form>`);
+    const form = document.getElementById('adminPasswordChangeForm');
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const password = form.querySelector('#adminNewPassword').value;
+        const confirmation = form.querySelector('#adminConfirmPassword').value;
+        const status = form.querySelector('[role="status"]');
+        if (!newPasswordValid(password)) {
+            status.textContent = newPasswordMessage();
+            return;
+        }
+        if (password !== confirmation) {
+            status.textContent = 'The passwords do not match.';
+            return;
+        }
+        const submit = form.querySelector('[type="submit"]');
+        submit.disabled = true;
+        status.textContent = 'Saving password…';
+        try {
+            await window.requireVerifiedAdmin();
+            const { error } = await window.ironGrindSupabase.auth.updateUser({ password });
+            if (error) throw error;
+            form.reset();
+            if (form.isConnected) closeModal();
+            toast('Your password was updated.', 'success');
+        } catch (error) {
+            status.textContent = error.message || 'Could not update your password.';
+        } finally {
+            submit.disabled = false;
+        }
+    });
+}
 function openActivityLogsFromMenu() {
     closeAdminAccountMenu();
     showAdminSection('activity');

@@ -31,6 +31,7 @@
                 <div class="member-account-menu" id="adminAccountMenu" role="menu" aria-label="Admin account options" hidden>
                     <button id="activityLogsButton" class="member-account-menu-item" type="button" role="menuitem" onclick="openActivityLogsFromMenu()" aria-controls="section-activity" aria-pressed="false"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i><span>Activity Logs</span></button>
                     <div class="member-account-menu-separator" role="separator"></div>
+                    <button class="member-account-menu-item" type="button" role="menuitem" onclick="openAdminPasswordChange()"><i class="fas fa-key" aria-hidden="true"></i><span>Change Password</span></button>
                     <div class="member-account-menu-label">Appearance</div>
                     <button id="adminThemeLight" class="member-account-menu-item admin-theme-option" type="button" role="menuitemradio" data-dashboard-theme-option="light" aria-checked="false" onclick="setAdminTheme('light')"><i class="fas fa-sun" aria-hidden="true"></i><span>Light mode</span><i class="fas fa-check admin-theme-check" aria-hidden="true"></i></button>
                     <button id="adminThemeDark" class="member-account-menu-item admin-theme-option" type="button" role="menuitemradio" data-dashboard-theme-option="dark" aria-checked="true" onclick="setAdminTheme('dark')"><i class="fas fa-moon" aria-hidden="true"></i><span>Dark mode</span><i class="fas fa-check admin-theme-check" aria-hidden="true"></i></button>
@@ -365,7 +366,7 @@
 <script src="assets/js/activity-logs.js?v=v2-legacy-log-migration"></script>
 <script src="assets/js/admin-access.js?v=v2-authorized-accounts"></script>
 <script src="assets/js/product-offers.js?v=20261130"></script>
-<script src="assets/js/admin.js?v=v2-members"></script>
+<script src="assets/js/admin.js?v=v2-admin-password"></script>
 <script src="assets/js/staff-accounts.js?v=v2-staff-details"></script>
 </body>
 </html>
