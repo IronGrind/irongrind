@@ -887,7 +887,36 @@ function renderApprovals(type = currentApprovalType) {
         return;
     }
 
-    el.innerHTML = pending.map(p => `
+    const pendingWithMemberDetails = pending.map(request => {
+        const requestEmail = String(request.email || '').trim().toLowerCase();
+        const requestUsername = String(request.username || '').trim().toLowerCase();
+        const member = members.find(item =>
+            (request.memberId || request.member_id) && String(item.id) === String(request.memberId || request.member_id)
+        ) || members.find(item => requestEmail && String(item.email || '').trim().toLowerCase() === requestEmail)
+            || members.find(item => requestUsername && String(item.username || '').trim().toLowerCase() === requestUsername);
+        if (!member) return request;
+        const use = (value, fallback) => value !== null && value !== undefined && value !== '' ? value : fallback;
+        return {
+            ...request,
+            fullName: request.fullName || member.name,
+            email: request.email || member.email,
+            age: use(request.age, member.age),
+            sex: request.sex || member.sex,
+            dateOfBirth: request.dateOfBirth || request.date_of_birth || member.dob,
+            mobile: request.mobile || request.contact || member.contact,
+            height: use(request.height, member.height),
+            heightUnit: request.heightUnit || member.heightUnit,
+            plan: request.plan || member.plan,
+            planPrice: Number(request.planPrice) > 0 ? request.planPrice : member.planPrice,
+            startDate: request.startDate || member.startDate,
+            endDate: request.endDate || member.expiry,
+            emergencyContact: request.emergencyContact || member.emergencyContact,
+            otherMedicalConditions: request.otherMedicalConditions || member.otherMedicalConditions,
+            signature: request.signature || member.signature,
+        };
+    });
+
+    el.innerHTML = pendingWithMemberDetails.map(p => `
         <article class="approval-card">
             <div class="approval-card-header">
                 <div class="member-info">
@@ -902,19 +931,19 @@ function renderApprovals(type = currentApprovalType) {
             <div class="approval-detail-grid">
                     <div class="approval-detail">
                         <span class="approval-detail-label">Age · Sex</span>
-                        <span>${p.age || '—'} · ${p.sex || '—'}</span>
+                        <span>${escapeHTML(p.age ?? '—')} · ${escapeHTML(p.sex || '—')}</span>
                     </div>
                     <div class="approval-detail">
                         <span class="approval-detail-label">Date of birth</span>
-                        <span>${p.dateOfBirth || '—'}</span>
+                        <span>${escapeHTML(p.dateOfBirth || '—')}</span>
                     </div>
                     <div class="approval-detail">
                         <span class="approval-detail-label">Mobile</span>
-                        <span>${p.mobile || p.contact || '—'}</span>
+                        <span>${escapeHTML(p.mobile || p.contact || '—')}</span>
                     </div>
                     <div class="approval-detail">
                         <span class="approval-detail-label">Height</span>
-                        <span>${p.height !== null && p.height !== undefined && p.height !== '' ? `${p.height} ${p.heightUnit || 'cm'}` : 'Not provided'}</span>
+                        <span>${p.height !== null && p.height !== undefined && p.height !== '' ? `${escapeHTML(p.height)} ${escapeHTML(p.heightUnit || 'cm')}` : 'Not provided'}</span>
                     </div>
                     <div class="approval-detail">
                         <span class="approval-detail-label">Plan</span>

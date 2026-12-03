@@ -28,10 +28,10 @@ Deno.serve(async request => {
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
     if (action === 'list') {
       const { data: staffRows, error: listError } = await admin.from('authorized_accounts')
-        .select('id,auth_user_id,username,full_name,is_active,created_at').eq('role', 'staff').order('created_at', { ascending: false });
+        .select('id,auth_user_id,username,full_name,phone_number,gender,is_active,created_at').eq('role', 'staff').order('created_at', { ascending: false });
       if (listError) return reply({ error: 'Could not load staff accounts.' }, 500);
       const staff = await Promise.all((staffRows || []).map(async account => {
-        if (!account.auth_user_id) return { ...account, email: '', phone_number: '', gender: '' };
+        if (!account.auth_user_id) return { ...account, email: '' };
         const { data: authUser } = await admin.auth.admin.getUserById(account.auth_user_id);
         const { data: reset, error: resetError } = await admin.from('activity_logs')
           .select('occurred_at').eq('entity_type', 'staff_account').eq('entity_id', account.id)
@@ -41,8 +41,8 @@ Deno.serve(async request => {
           password_reset_at: reset?.occurred_at || null,
           password_reset_history_unavailable: Boolean(resetError),
           email: authUser?.user?.email || '',
-          phone_number: authUser?.user?.user_metadata?.phone_number || '',
-          gender: authUser?.user?.user_metadata?.gender || '',
+          phone_number: account.phone_number || authUser?.user?.user_metadata?.phone_number || '',
+          gender: account.gender || authUser?.user?.user_metadata?.gender || '',
         };
       }));
       return reply({ staff: staff || [] });
@@ -104,6 +104,7 @@ Deno.serve(async request => {
     if (createError || !created.user) return reply({ error: 'Could not create staff account. The username may already be in use.' }, 400);
     const { data: saved, error: saveError } = await admin.from('authorized_accounts').insert({
       auth_user_id: created.user.id, role: 'staff', is_active: true, username, full_name: fullName,
+      phone_number: `+63${phoneNumber}`, gender,
     }).select('id').single();
     if (saveError || !saved) {
       const { error: cleanupError } = await admin.auth.admin.deleteUser(created.user.id);

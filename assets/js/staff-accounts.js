@@ -84,10 +84,11 @@ async function loadStaffAccounts() {
             detailsPanel.hidden = true;
             const fields = document.createElement('dl');
             const created = account.created_at ? new Date(account.created_at) : null;
-            for (const [label, value] of [
-                ['Email', account.email],
-                ['Mobile number', account.phone_number],
-                ['Gender', account.gender],
+            const unavailableDetails = account.auth_user_id ? 'Not provided' : 'Not migrated from V1 profile';
+            for (const [label, value, unavailable] of [
+                ['Email', account.email, unavailableDetails],
+                ['Mobile number', account.phone_number, unavailableDetails],
+                ['Gender', account.gender, unavailableDetails],
                 ['Created at', created && !Number.isNaN(created.getTime()) ? staffTimestamp.format(created) : ''],
                 ['Password reset at', account.password_reset_history_unavailable ? 'Unavailable' :
                     account.password_reset_at ? staffTimestamp.format(new Date(account.password_reset_at)) : 'No reset recorded'],
@@ -96,7 +97,7 @@ async function loadStaffAccounts() {
                 const title = document.createElement('dt');
                 title.textContent = label;
                 const content = document.createElement('dd');
-                content.textContent = value || 'Not provided';
+                content.textContent = value || unavailable || 'Not provided';
                 field.append(title, content);
                 fields.append(field);
             }
