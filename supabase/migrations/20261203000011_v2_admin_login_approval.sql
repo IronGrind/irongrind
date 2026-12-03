@@ -34,7 +34,7 @@ $$;
 create function public.list_admin_login_approvals()
 returns setof jsonb language sql stable security definer set search_path = '' as $$
     select jsonb_build_object('id', id, 'device_label', details ->> 'device_label',
-        'expires_at', occurred_at + interval '5 minutes', 'scope', 'dashboard')
+        'expires_at', occurred_at + interval '5 minutes', 'session_scope', 'dashboard', 'requested_at', occurred_at)
     from public.activity_logs
     where entity_type = 'admin_login_approval' and actor_auth_user_id = auth.uid()
       and details ->> 'approver' = auth.jwt() ->> 'session_id'
