@@ -449,6 +449,73 @@ function showAdminSection(section) {
     if (content) content.scrollTop = 0;
 }
 
+async function openMembershipPromos() {
+    const client = window.ironGrindSupabase;
+    try {
+        await window.requireVerifiedAdmin(client);
+        const { data: plans, error } = await client.from('membership_plans')
+            .select('id,name,price,promo_price,promo_starts_at,promo_ends_at').eq('is_active', true).order('name');
+        if (error) throw error;
+        if (!plans.length) { toast('No active plans found.', 'error'); return; }
+        openModal(`<form id="planPromoForm">
+            <h3>Membership Plan Promos</h3>
+            <div class="form-group"><label for="promoPlan">Membership plan</label><select id="promoPlan"></select></div>
+            <div class="form-group"><label for="planPromoPrice">Promo price (₱)</label><input id="planPromoPrice" type="number" min="0" step="0.01" required></div>
+            <div class="form-group"><label for="planPromoStart">Starts (Philippine time)</label><input id="planPromoStart" type="datetime-local" required></div>
+            <div class="form-group"><label for="planPromoEnd">Ends (Philippine time)</label><input id="planPromoEnd" type="datetime-local" required></div>
+            <p role="status"></p>
+            <div class="modal-actions"><button type="button" class="btn-sm" onclick="closeModal()">Close</button>
+                <button type="button" class="btn-sm" id="removePlanPromo">Remove promo</button>
+                <button type="submit" class="btn-primary">Save promo</button></div>
+        </form>`);
+        const form = document.getElementById('planPromoForm');
+        const planSelect = form.querySelector('#promoPlan');
+        const price = form.querySelector('#planPromoPrice');
+        const start = form.querySelector('#planPromoStart');
+        const end = form.querySelector('#planPromoEnd');
+        const status = form.querySelector('[role="status"]');
+        const remove = form.querySelector('#removePlanPromo');
+        const saveButton = form.querySelector('[type="submit"]');
+        const manilaInput = value => value ? new Date(Date.parse(value) + 8 * 3600000).toISOString().slice(0, 16) : '';
+        for (const plan of plans) planSelect.add(new Option(`${plan.name} · ${formatPeso(plan.price)}`, plan.id));
+        function loadSelected() {
+            const plan = plans.find(item => item.id === planSelect.value);
+            price.value = plan.promo_price ?? '';
+            start.value = manilaInput(plan.promo_starts_at);
+            end.value = manilaInput(plan.promo_ends_at);
+            remove.disabled = plan.promo_price == null;
+            status.textContent = '';
+        }
+        async function savePromo(clear) {
+            planSelect.disabled = saveButton.disabled = remove.disabled = true;
+            status.textContent = 'Saving…';
+            try {
+                const { error: saveError } = await client.rpc('set_membership_plan_promo', {
+                    p_plan_id: planSelect.value,
+                    p_promo_price: clear ? null : Number(price.value),
+                    p_starts_at: clear ? null : `${start.value}:00+08:00`,
+                    p_ends_at: clear ? null : `${end.value}:00+08:00`
+                });
+                if (saveError) throw saveError;
+                if (form.isConnected) closeModal();
+                toast(clear ? 'Plan promo removed.' : 'Plan promo saved.', 'success');
+            } catch (saveError) {
+                status.textContent = saveError.message || 'Could not save the promo.';
+                planSelect.disabled = saveButton.disabled = false;
+                remove.disabled = plans.find(item => item.id === planSelect.value).promo_price == null;
+            }
+        }
+        planSelect.onchange = loadSelected;
+        form.onsubmit = event => { event.preventDefault(); void savePromo(false); };
+        remove.onclick = () => {
+            if (window.confirm('Remove the promo for this membership plan?')) void savePromo(true);
+        };
+        loadSelected();
+    } catch (error) {
+        toast(error.message || 'Could not load membership plans.', 'error');
+    }
+}
+
 function switchMemberTab(tab) {
     currentMemberTab = tab;
     document.querySelectorAll('.admin-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
