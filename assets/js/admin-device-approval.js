@@ -22,10 +22,17 @@ window.waitForAdminDeviceApproval = async (client, scope) => {
         }
         async function leave(useMfa) {
             try {
-                const { error } = await client.rpc('cancel_admin_login_approval', { p_scope: scope });
+                const { error } = useMfa
+                    ? await client.rpc('request_admin_authenticator_recovery')
+                    : await client.rpc('cancel_admin_login_approval', { p_scope: scope });
                 if (error) throw error;
                 finish(useMfa ? null : new Error('Sign-in cancelled.'), false);
-            } catch { status.textContent = 'Could not cancel the pending request. Check your connection and try again.'; }
+            } catch (error) {
+                status.textContent = error?.message === 'ADMIN_BROWSER_STILL_ACTIVE'
+                    ? 'The other browser is still active. Approve there, or close it and wait two minutes.'
+                    : useMfa ? 'Recovery could not start. Try again or request a new sign-in.'
+                        : 'Could not cancel the pending request. Check your connection and try again.';
+            }
         }
         dialog.querySelector('[data-action="cancel"]').onclick = () => leave(false);
         dialog.querySelector('[data-action="mfa"]').onclick = () => leave(true);
@@ -38,6 +45,7 @@ window.waitForAdminDeviceApproval = async (client, scope) => {
                 if (done) return;
                 if (error) { status.textContent = 'Connection interrupted. Waiting to confirm approval…'; return; }
                 if (data?.status === 'approved') finish(null, true);
+                else if (data?.status === 'recovery_requested' || data?.status === 'mfa_required') finish(null, false);
                 else if (data?.status !== 'pending') finish(new Error('Sign-in was denied, cancelled, or expired.'));
             } catch { if (!done) status.textContent = 'Connection interrupted. Waiting to confirm approval…'; }
             finally { busy = false; }

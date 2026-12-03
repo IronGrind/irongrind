@@ -362,6 +362,9 @@ async function handleLogin(event) {
                         await window.waitForAdminDeviceApproval(supabaseClient, 'dashboard');
                         await window.verifyAdminAuthenticator(supabaseClient);
                         const { error: activationError } = await supabaseClient.rpc('activate_account_session');
+                        if (activationError?.message === 'ADMIN_BROWSER_STILL_ACTIVE') {
+                            throw new Error('The other admin browser became active again. Sign in again and approve the request there.');
+                        }
                         if (activationError) throw new Error('Could not secure your administrator session. Please sign in again.');
                         try {
                             const { error: auditError } = await supabaseClient.rpc('admin_log_session_event', { p_event: 'signed_in' });
