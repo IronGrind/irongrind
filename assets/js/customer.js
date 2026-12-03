@@ -1201,32 +1201,34 @@ async function loadSupabaseMember() {
         console.error('Could not load Supabase membership:', error);
         return;
     }
+    const details = row.profile_details && typeof row.profile_details === 'object' && !Array.isArray(row.profile_details)
+        ? row.profile_details : {};
     supabaseMember = {
         id: row.id,
         authUserId: row.auth_user_id,
         name: row.full_name,
-        dateOfBirth: row.date_of_birth,
-        sex: row.sex,
+        dateOfBirth: row.date_of_birth || details.date_of_birth || details.dob || '',
+        sex: row.sex || details.sex || details.gender || '',
         plan: row.membership_plans?.name || row.plan,
         planPrice: Number(row.membership_plans?.price ?? row.plan_price) || 0,
         startDate: row.start_date,
         expiry: row.expiry_date || row.end_date,
         status: row.membership_status || row.status,
         paid: row.application_status === 'approved' || (typeof row.paid === 'boolean' ? row.paid : Number(row.paid) > 0),
-        goal: (row.fitness_goals || [])[0] || 'General Fitness',
-        contact: row.mobile,
+        goal: (row.fitness_goals || details.fitness_goals || [])[0] || 'General Fitness',
+        contact: row.mobile || details.mobile || details.contact || details.phone || '',
         email: user.email || row.email,
         username: row.username || session.username,
-        height: row.height,
-        heightUnit: row.height_unit,
-        weight: row.weight_kg ?? row.weight,
-        healthConditions: row.health_conditions || [],
-        otherMedicalConditions: row.other_medical_conditions || '',
-        fitnessGoals: row.fitness_goals || [],
+        height: row.height ?? details.height,
+        heightUnit: row.height_unit || details.height_unit || 'cm',
+        weight: row.weight_kg ?? row.weight ?? details.weight_kg ?? details.weight,
+        healthConditions: row.health_conditions || details.health_conditions || [],
+        otherMedicalConditions: row.other_medical_conditions || details.other_medical_conditions || '',
+        fitnessGoals: row.fitness_goals || details.fitness_goals || [],
         emergencyContact: row.emergency_contact && typeof row.emergency_contact === 'object'
             ? row.emergency_contact
             : { name: row.emergency_name || '', relationship: row.emergency_relationship || '', contact: row.emergency_contact || '' },
-        signature: row.signature_path || row.signature_data || null,
+        signature: row.signature_path || row.signature_data || details.signature_path || details.signature_data || null,
         qrCode: `IRONGRIND|${row.id}`
     };
     updateCustomerName(supabaseMember.name, true);

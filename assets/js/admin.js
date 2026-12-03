@@ -905,6 +905,10 @@ function renderApprovals(type = currentApprovalType) {
                         <span>${p.age || '—'} · ${p.sex || '—'}</span>
                     </div>
                     <div class="approval-detail">
+                        <span class="approval-detail-label">Date of birth</span>
+                        <span>${p.dateOfBirth || '—'}</span>
+                    </div>
+                    <div class="approval-detail">
                         <span class="approval-detail-label">Mobile</span>
                         <span>${p.mobile || p.contact || '—'}</span>
                     </div>
@@ -1066,14 +1070,26 @@ async function completeSupabaseRequestApproval(application) {
 }
 
 function mapSupabaseMember(row, username = '', email = '') {
+    const details = row.profile_details && typeof row.profile_details === 'object' && !Array.isArray(row.profile_details)
+        ? row.profile_details : {};
+    const dob = row.date_of_birth || details.date_of_birth || details.dob || '';
+    const birthDate = dob ? new Date(`${dob}T00:00:00`) : null;
+    const today = new Date();
+    let calculatedAge = null;
+    if (birthDate && Number.isFinite(birthDate.getTime())) {
+        calculatedAge = today.getFullYear() - birthDate.getFullYear();
+        if (today.getMonth() < birthDate.getMonth() ||
+            (today.getMonth() === birthDate.getMonth() && today.getDate() < birthDate.getDate())) calculatedAge--;
+        if (calculatedAge < 0) calculatedAge = null;
+    }
     const paidValue = row.paid;
     return {
         id: row.id,
         authUserId: row.auth_user_id,
         name: row.full_name,
-        dob: row.date_of_birth,
-        age: row.age,
-        sex: row.sex,
+        dob,
+        age: calculatedAge ?? row.age ?? details.age ?? null,
+        sex: row.sex || details.sex || details.gender || '',
         plan: row.plan,
         planPrice: Number(row.plan_price ?? row.plan?.price) || (typeof paidValue === 'number' ? paidValue : 0),
         startDate: row.start_date,
@@ -1082,20 +1098,20 @@ function mapSupabaseMember(row, username = '', email = '') {
         status: row.membership_status || row.status,
         paid: typeof paidValue === 'boolean' ? paidValue : Number(paidValue) > 0,
         goal: (row.fitness_goals || [])[0] || 'General Fitness',
-        goals: row.fitness_goals || [],
-        contact: row.mobile,
+        goals: row.fitness_goals || details.fitness_goals || [],
+        contact: row.mobile || details.mobile || details.contact || details.phone || '',
         email: row.email || email,
         username: row.username || username,
         registeredAt: row.applied_at || row.created_at || '',
-        height: row.height,
-        heightUnit: row.height_unit,
-        weight: row.weight_kg ?? row.weight,
+        height: row.height ?? details.height,
+        heightUnit: row.height_unit || details.height_unit || 'cm',
+        weight: row.weight_kg ?? row.weight ?? details.weight_kg ?? details.weight,
         emergencyContact: row.emergency_contact && typeof row.emergency_contact === 'object'
             ? row.emergency_contact
             : { name: row.emergency_name, relationship: row.emergency_relationship, contact: row.emergency_contact },
-        healthConditions: row.health_conditions || [],
-        otherMedicalConditions: row.other_medical_conditions || '',
-        signature: row.signature_path || row.signature_data || null,
+        healthConditions: row.health_conditions || details.health_conditions || [],
+        otherMedicalConditions: row.other_medical_conditions || details.other_medical_conditions || '',
+        signature: row.signature_path || row.signature_data || details.signature_path || details.signature_data || null,
         qrCode: `IRONGRIND|${row.id}`,
         registrationSource: row.registration_source || 'Online application'
     };
@@ -1116,6 +1132,8 @@ async function loadSupabaseMembershipData() {
     const rowsById = new Map(data.map(row => [row.id, row]));
     pendingApprovals = members.filter(member => member.applicationStatus === 'pending').map(member => ({
         id: member.id, fullName: member.name, email: member.email, username: member.username,
+        age: member.age, sex: member.sex, mobile: member.contact, dateOfBirth: member.dob,
+        height: member.height, heightUnit: member.heightUnit,
         plan: member.plan, planPrice: rowsById.get(member.id)?.profile_details?.requested_price ?? member.planPrice,
         supabaseRecord: { id: member.id }, startDate: member.startDate, endDate: member.expiry,
         submittedAt: member.registeredAt, status: 'pending', source: 'v2-member-application', memberId: null
