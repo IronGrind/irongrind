@@ -37,8 +37,8 @@
                     <button id="adminThemeLight" class="member-account-menu-item admin-theme-option" type="button" role="menuitemradio" data-dashboard-theme-option="light" aria-checked="false" onclick="setAdminTheme('light')"><i class="fas fa-sun" aria-hidden="true"></i><span>Light mode</span><i class="fas fa-check admin-theme-check" aria-hidden="true"></i></button>
                     <button id="adminThemeDark" class="member-account-menu-item admin-theme-option" type="button" role="menuitemradio" data-dashboard-theme-option="dark" aria-checked="true" onclick="setAdminTheme('dark')"><i class="fas fa-moon" aria-hidden="true"></i><span>Dark mode</span><i class="fas fa-check admin-theme-check" aria-hidden="true"></i></button>
                     <div class="admin-trusted-device-info" id="adminTrustedDeviceInfo" role="status" aria-live="polite"><i class="fas fa-shield-halved" aria-hidden="true"></i><span><strong>Trusted browser</strong><small>Loading registered device…</small></span></div>
-                    <button class="member-account-menu-item member-account-menu-logout" type="button" role="menuitem" onclick="closeAdminAccountMenu(); logout()"><i class="fas fa-sign-out-alt" aria-hidden="true"></i><span><strong>Log out</strong><small>Keep this browser trusted</small></span></button>
-                    <button class="member-account-menu-item member-account-menu-logout admin-forget-device-action" type="button" role="menuitem" onclick="closeAdminAccountMenu(); logout(true)"><i class="fas fa-shield-halved" aria-hidden="true"></i><span><strong>Forget this trusted browser</strong><small>Revoke trust and log out. Verification is required next time.</small></span></button>
+                    <button class="member-account-menu-item member-account-menu-logout" type="button" role="menuitem" onclick="closeAdminAccountMenu(); logout()"><i class="fas fa-sign-out-alt" aria-hidden="true"></i><span><strong>Log out</strong></span></button>
+                    <button class="member-account-menu-item member-account-menu-logout admin-forget-device-action hidden" type="button" role="menuitem" onclick="closeAdminAccountMenu(); logout(true)"><i class="fas fa-shield-halved" aria-hidden="true"></i><span><strong>Forget this trusted browser</strong><small>Revoke trust and log out. Verification is required next time.</small></span></button>
                 </div>
             </div>
         </div>
@@ -360,7 +360,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/js/supabase-client.js?v=v2-project"></script>
 <script src="assets/js/admin-device-approval.js?v=20261110-device-approval"></script>
-<script src="assets/js/admin-device-trust.js?v=20261111-approval-recheck"></script>
+<script src="assets/js/admin-device-trust.js?v=v2-trust-status"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
@@ -370,7 +370,7 @@
 <script src="assets/js/activity-logs.js?v=v2-legacy-log-migration"></script>
 <script src="assets/js/admin-access.js?v=v2-admin-session"></script>
 <script src="assets/js/product-offers.js?v=20261130"></script>
-<script src="assets/js/admin.js?v=v2-promo-layout"></script>
+<script src="assets/js/admin.js?v=v2-trust-status"></script>
 <script src="assets/js/staff-accounts.js?v=v2-staff-details"></script>
 </body>
 </html>

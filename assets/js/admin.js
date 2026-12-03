@@ -543,7 +543,7 @@ function switchApprovalType(type) {
 }
 
 function logout(forgetDevice = false) {
-    askConfirmation(forgetDevice ? 'Forget this trusted browser?' : 'Log out?', forgetDevice ? 'This revokes this browser’s administrator trust and ends its dashboard and scanner sessions. You will need to verify again the next time you sign in here.' : 'Your browser will stay trusted, so the next sign-in here will not need a new verification code.', forgetDevice ? 'Forget browser and log out' : 'Log out', async () => {
+    askConfirmation(forgetDevice ? 'Forget this trusted browser?' : 'Log out?', forgetDevice ? 'This revokes this browser’s administrator trust and ends its dashboard and scanner sessions. You will need to verify again the next time you sign in here.' : 'End this administrator session?', forgetDevice ? 'Forget browser and log out' : 'Log out', async () => {
         window.stopAccountSessionMonitor?.(window.ironGrindSupabase);
         if (forgetDevice) {
             try { await window.forgetAdminDevice(window.ironGrindSupabase); }
