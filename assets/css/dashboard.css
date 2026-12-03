@@ -253,3 +253,133 @@ html[data-dashboard-theme="light"] .portal-dashboard.staff-dashboard .staff-tab[
     .portal-dashboard .dashboard-overview-stats .portal-stock-metric { grid-column: 1 / -1; min-height: 80px; }
     .portal-metric-icon { width: 28px; height: 28px; font-size: .78rem; }
 }
+
+/* Admin workspace polish: align legacy sections with the V2 portal shell. */
+body.portal-dashboard.admin-dashboard {
+    --portal-background: #111216;
+    --portal-surface: #191b20;
+    --portal-inset: #13151a;
+    --portal-border: #2b2e36;
+    --portal-muted: #aeb5c3;
+    --portal-accent: #ef7c88;
+    --portal-accent-surface: #302126;
+    --portal-button: #b9182d;
+    --portal-button-hover: #a31528;
+    --portal-gap: clamp(14px, 1.45vw, 20px);
+    background-image: radial-gradient(ellipse at 86% 0%, rgb(111 24 38 / 10%), transparent 34rem);
+}
+html[data-dashboard-theme="light"] body.portal-dashboard.admin-dashboard {
+    --portal-background: #f3f5f8;
+    --portal-surface: #fff;
+    --portal-inset: #f7f8fa;
+    --portal-border: #dfe3ea;
+    --portal-muted: #626d7e;
+    --portal-accent: #a4152a;
+    --portal-accent-surface: #fae9ed;
+    background-image: radial-gradient(ellipse at 88% 0%, rgb(164 21 42 / 5%), transparent 34rem);
+}
+body.portal-dashboard.admin-dashboard .app { max-width: 1560px; }
+body.portal-dashboard.admin-dashboard .app-header { border-radius: 14px; }
+body.portal-dashboard.admin-dashboard .dashboard { align-items: stretch; }
+body.portal-dashboard.admin-dashboard .sidebar {
+    border-radius: 14px;
+    padding: 10px;
+    gap: 4px;
+}
+body.portal-dashboard.admin-dashboard .sidebar .nav-item {
+    min-height: 43px;
+    border-radius: 9px;
+    font-size: .84rem;
+    transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+}
+body.portal-dashboard.admin-dashboard .sidebar .nav-item.active {
+    border-color: color-mix(in srgb, var(--portal-accent) 22%, transparent);
+    font-weight: 700;
+}
+body.portal-dashboard.admin-dashboard .sidebar .nav-section-label {
+    padding: 13px 10px 5px;
+    font-size: .64rem;
+    letter-spacing: .09em;
+}
+body.portal-dashboard.admin-dashboard .main-content { gap: var(--portal-gap); }
+body.portal-dashboard.admin-dashboard .admin-section { gap: var(--portal-gap); }
+body.portal-dashboard.admin-dashboard .admin-section > .section-heading-block { margin: 0; }
+body.portal-dashboard.admin-dashboard .section-heading-block h1,
+body.portal-dashboard.admin-dashboard .portal-section-heading h2 {
+    color: var(--portal-text);
+    font-size: clamp(1.45rem, 2vw, 1.85rem);
+    font-weight: 750;
+    letter-spacing: -.035em;
+    line-height: 1.2;
+}
+body.portal-dashboard.admin-dashboard .section-heading-block p,
+body.portal-dashboard.admin-dashboard .portal-section-heading time { color: var(--portal-muted); }
+body.portal-dashboard.admin-dashboard .panel {
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 10%);
+}
+html[data-dashboard-theme="light"] body.portal-dashboard.admin-dashboard .panel {
+    box-shadow: 0 6px 20px rgb(31 42 60 / 5%);
+}
+body.portal-dashboard.admin-dashboard .panel-header { align-items: center; margin-bottom: 15px; }
+body.portal-dashboard.admin-dashboard .panel-header h2 { font-size: 1.02rem; }
+body.portal-dashboard.admin-dashboard :is(.form-group input, .form-group select, .form-group textarea, .activity-filters input, .activity-filters select) {
+    min-height: 42px;
+    border-color: var(--portal-border);
+    border-radius: 9px;
+    background: var(--portal-inset);
+    color: var(--portal-text);
+}
+body.portal-dashboard.admin-dashboard :is(.form-group input, .form-group select, .form-group textarea, .activity-filters input, .activity-filters select):focus {
+    border-color: var(--portal-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--portal-accent) 15%, transparent);
+}
+body.portal-dashboard.admin-dashboard .admin-tabs {
+    gap: 6px;
+    padding: 5px;
+    border: 1px solid var(--portal-border);
+    border-radius: 11px;
+    background: var(--portal-inset);
+}
+body.portal-dashboard.admin-dashboard .admin-tab {
+    min-height: 39px;
+    border-radius: 8px;
+    color: var(--portal-muted);
+    font-weight: 650;
+}
+body.portal-dashboard.admin-dashboard .admin-tab.active {
+    background: var(--portal-button);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+}
+body.portal-dashboard.admin-dashboard :is(.table-scroll, .activity-table, #attendanceLogTable, #dashboardAttendanceTable, #salesTable) {
+    border-color: var(--portal-border);
+    border-radius: 11px;
+}
+body.portal-dashboard.admin-dashboard :is(.table-scroll, .activity-table) table { border-collapse: separate; border-spacing: 0; }
+body.portal-dashboard.admin-dashboard :is(.table-scroll, .activity-table) th {
+    background: var(--portal-inset);
+    color: var(--portal-muted);
+    font-size: .72rem;
+    letter-spacing: .035em;
+}
+body.portal-dashboard.admin-dashboard .admin-trusted-device-info {
+    border-color: var(--portal-border);
+    border-radius: 10px;
+    background: var(--portal-inset);
+}
+body.portal-dashboard.admin-dashboard :is(.btn-sm, .btn-logout, .btn-settings) { border-radius: 9px; }
+body.portal-dashboard.admin-dashboard .registration-notice { border-radius: 12px; }
+@media (max-width: 1024px) {
+    body.portal-dashboard.admin-dashboard .sidebar { max-height: none; }
+    body.portal-dashboard.admin-dashboard .dashboard { gap: 12px; }
+}
+@media (max-width: 640px) {
+    body.portal-dashboard.admin-dashboard { padding: 10px; }
+    body.portal-dashboard.admin-dashboard .app-header { flex-wrap: nowrap; }
+    body.portal-dashboard.admin-dashboard .sidebar { gap: 6px; }
+    body.portal-dashboard.admin-dashboard .sidebar .nav-item { min-height: 42px; padding: 8px; font-size: .76rem; }
+    body.portal-dashboard.admin-dashboard .admin-section > .panel { padding: 16px 13px; }
+    body.portal-dashboard.admin-dashboard .panel-header { gap: 10px; }
+    body.portal-dashboard.admin-dashboard .membership-header-actions { width: 100%; flex-wrap: wrap; }
+    body.portal-dashboard.admin-dashboard .membership-header-actions > button { flex: 1 1 145px; }
+}
