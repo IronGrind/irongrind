@@ -1780,98 +1780,52 @@ async function submitMemberPlanChange(encodedId) {
     toast(`${member.name}'s plan changed to ${newPlan}. Previous plan archived.`, 'success');
 }
 
-function renewMember(id) {
+async function renewMember(id) {
     const member = members.find(item => item.id === id);
     if (!member) return;
-    const selectedPlan = ['Monthly', 'Half Month', 'Walk-in'].includes(member.plan) ? member.plan : 'Monthly';
+    const client = window.ironGrindSupabase;
+    const { data: planRows, error } = await client.from('membership_plans')
+        .select('id,name,price,promo_price,promo_starts_at,promo_ends_at').eq('is_active', true).order('name');
+    if (error || !planRows?.length) { toast('Could not load active membership plans.', 'error'); return; }
+    const now = Date.now();
+    const options = planRows.map(plan => {
+        const activePromo = plan.promo_price != null && Date.parse(plan.promo_starts_at) <= now && now < Date.parse(plan.promo_ends_at);
+        const price = activePromo ? plan.promo_price : plan.price;
+        return `<option value="${plan.id}|${Number(price)}"${plan.name === member.plan ? ' selected' : ''}>${escapeHTML(plan.name)} · ${formatPeso(price)}${activePromo ? ' promo' : ''}</option>`;
+    }).join('');
     openModal(`
         <h3><i class="fas fa-sync-alt"></i> Counter Membership Renewal</h3>
         <p class="modal-sub">Choose the renewal plan and record the counter payment.</p>
         <div class="form-row">
-            <div class="form-group"><label for="crName">Full Name *</label><input type="text" id="crName" data-capitalize-name value="${escapeHTML(member.name || '')}" required></div>
+            <div class="form-group"><label for="crName">Full Name *</label><input type="text" id="crName" readonly value="${escapeHTML(member.name || '')}" required></div>
             <div class="form-group"><label for="crContact">Contact Number *</label><div class="ph-phone-input"><span id="crContactPrefix">+63</span><input type="tel" id="crContact" value="${escapeHTML(phMobileLocalDigits(member.contact || ''))}" inputmode="numeric" pattern="9[0-9]{9}" placeholder="9171234567" autocomplete="tel-national" aria-describedby="crContactPrefix" required></div></div>
         </div>
-        <div class="form-group"><label for="crPlan">Membership Plan</label><select id="crPlan">
-            <option value="Monthly|800" ${selectedPlan === 'Monthly' ? 'selected' : ''}>Monthly — ₱800</option>
-            <option value="Half Month|400" ${selectedPlan === 'Half Month' ? 'selected' : ''}>Half Month — ₱400</option>
-            <option value="Walk-in|80" ${selectedPlan === 'Walk-in' ? 'selected' : ''}>Walk-in — ₱80</option>
-        </select></div>
+        <div class="form-group"><label for="crPlan">Membership Plan</label><select id="crPlan" data-request-id="${crypto.randomUUID()}">${options}</select></div>
         <div class="modal-actions"><button class="btn-sm" onclick="closeModal()">Cancel</button><button class="btn-primary" onclick="runWithButtonLoading(this, () => completeMemberRenewal('${member.id}'), 'Saving renewal…')"><i class="fas fa-coins"></i> Complete Renewal</button></div>
     `);
 }
 
 async function completeMemberRenewal(id) {
     const member = members.find(item => item.id === id);
-    if (!member) return;
-    const name = document.getElementById('crName').value.trim();
+    if (!member || !isUUID(id)) return;
     const contact = '0' + document.getElementById('crContact').value;
-    const [plan, priceText] = document.getElementById('crPlan').value.split('|');
-    const price = Number(priceText);
-    if (!name || !contact) { toast('Enter the member name and contact number.', 'error'); return; }
-    if (!/^\d+$/.test(contact) || !/^09\d{9}$/.test(contact)) { toast('Enter a valid PH mobile number with 10 digits after +63 (e.g. 9171234567).', 'error'); return; }
-
-    const changedAt = new Date().toISOString();
-    const startDate = todayStr();
-    const expiry = addDays(startDate, getPlanDurationDays(plan));
-    if (window.ironGrindSupabase) {
-        if (!isUUID(member.id)) { toast('This member is not linked to a Supabase member record.', 'error'); return; }
-        const transactionReference = `IG-CR-${crypto.randomUUID().toUpperCase()}`;
-        const { error } = await window.ironGrindSupabase.rpc('admin_record_membership_change', {
-            p_member_id: member.id,
-            p_event_type: 'renewal',
-            p_new_plan: plan,
-            p_new_price: price,
-            p_new_start_date: startDate,
-            p_new_expiry_date: expiry,
-            p_customer_name: name,
-            p_mobile: contact,
-            p_receipt_number: transactionReference
-        });
-        if (error) { toast(`Could not save renewal to Supabase: ${error.message}`, 'error'); return; }
-        closeModal();
-        await loadSupabaseMembershipData();
-        await loadSupabaseOperationalData();
-        toast(`${name}'s membership renewed until ${expiry}.`, 'success');
-        return;
-    }
-    const previous = {
-        plan: member.plan || '—', startDate: member.startDate || null, expiry: member.expiry || null,
-        planPrice: Number(member.planPrice || getPlanPrice(member.plan, member)) || 0
-    };
-    archiveExpiredMembership(member, true);
-    if (plan !== previous.plan) {
-        planArchives.unshift({
-            id: 'PA-' + Date.now().toString().slice(-8), memberId: member.id, memberName: member.name,
-            previousPlan: previous.plan, previousStartDate: previous.startDate, previousExpiry: previous.expiry,
-            previousPrice: previous.planPrice, newPlan: plan, newStartDate: startDate, newExpiry: expiry,
-            newPrice: price, refundIssued: false, refundAmount: 0,
-            refundPolicy: 'No refund for the previous plan, including unused days.', changedAt, changedBy: 'admin-counter-renewal'
-        });
-    }
-    member.name = name;
-    member.contact = contact;
-    member.plan = plan;
-    member.planPrice = price;
-    member.startDate = startDate;
-    member.expiry = expiry;
-    member.paid = true;
-    member.status = 'active';
-    const saleId = nextSaleReference();
-    sales.unshift({
-        id: saleId, customer: name, source: 'counter-renewal', items: `${plan} Membership Renewal`,
-        lineItems: [{ name: `${plan} Membership Renewal`, quantity: 1, unitPrice: price, total: price }],
-        total: price, date: todayStr(), createdAt: changedAt, status: 'Paid'
+    if (!/^09\d{9}$/.test(contact)) { toast('Enter a valid PH mobile number.', 'error'); return; }
+    const select = document.getElementById('crPlan');
+    const [planId, price] = select.value.split('|');
+    const { data, error } = await window.ironGrindSupabase.rpc('record_counter_renewal', {
+        p_member_id: id,
+        p_plan_id: planId,
+        p_expected_price: Number(price),
+        p_mobile: contact,
+        p_request_id: select.dataset.requestId
     });
-    saveDB('members', members);
-    saveDB('membershipArchives', membershipArchives);
-    saveDB('planArchives', planArchives);
-    saveDB('sales', sales);
+    if (error) { toast(error.message || 'Could not save renewal.', 'error'); return; }
     closeModal();
+    await loadSupabaseMembershipData();
+    await loadSupabaseOperationalData();
     renderMembers();
     renderDashboard();
-    renderSales();
-    renderReports();
-    toast(`${name}'s membership renewed until ${expiry}.`, 'success');
+    toast(`Membership renewed until ${data.expiry_date}. Recorded ${formatPeso(data.total)}.`, 'success');
 }
 
 /* ========== ATTENDANCE ========== */
