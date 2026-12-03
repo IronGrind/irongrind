@@ -12,6 +12,8 @@ window.requireVerifiedAdmin = async function (client = window.ironGrindSupabase)
     if (profile.is_active !== true) throw new Error('This admin account is inactive. Contact the gym administrator.');
     const assurance = await client.auth.mfa.getAuthenticatorAssuranceLevel();
     if (assurance.error || assurance.data?.currentLevel !== 'aal2') throw new Error('Verify your administrator authenticator first.');
+    const { data: activeSession, error: sessionError } = await client.rpc('current_account_session_is_active');
+    if (sessionError || activeSession !== true) throw new Error('Your administrator session is no longer active. Sign in again.');
     return { user, profile };
 };
 

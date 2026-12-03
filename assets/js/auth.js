@@ -359,6 +359,7 @@ async function handleLogin(event) {
                         .select('full_name,username,role,is_active').eq('auth_user_id', data.user.id).maybeSingle();
                     if (staffError || !staff?.is_active || !['admin', 'staff'].includes(staff.role)) throw new Error('Active administrator or staff access is required.');
                     if (staff.role === 'admin') {
+                        await window.waitForAdminDeviceApproval(supabaseClient, 'dashboard');
                         await window.verifyAdminAuthenticator(supabaseClient);
                         const { error: activationError } = await supabaseClient.rpc('activate_account_session');
                         if (activationError) throw new Error('Could not secure your administrator session. Please sign in again.');
