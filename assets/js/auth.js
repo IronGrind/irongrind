@@ -365,7 +365,16 @@ async function handleLogin(event) {
                         if (activationError?.message === 'ADMIN_BROWSER_STILL_ACTIVE') {
                             throw new Error('The other admin browser became active again. Sign in again and approve the request there.');
                         }
-                        if (activationError) throw new Error('Could not secure your administrator session. Please sign in again.');
+                        if (activationError?.message === 'ADMIN_APPROVAL_REQUIRED') {
+                            throw new Error('This browser has no active approval. Close this login page, reopen IronGrind, and start a new sign-in request.');
+                        }
+                        if (activationError?.message === 'ACCOUNT_SESSION_REPLACED') {
+                            throw new Error('This sign-in session has ended. Open a fresh login page and sign in again.');
+                        }
+                        if (activationError) {
+                            console.warn('Administrator session activation failed:', activationError.code, activationError.message);
+                            throw new Error(`Could not secure your administrator session (${activationError.code || 'unknown'}). Please sign in again.`);
+                        }
                         try {
                             const { error: auditError } = await supabaseClient.rpc('admin_log_session_event', { p_event: 'signed_in' });
                             if (auditError) console.warn('Could not record administrator sign-in:', auditError.code);
