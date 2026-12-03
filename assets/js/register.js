@@ -124,7 +124,7 @@ async function loadRegistrationPlans() {
             `₱${price.toLocaleString('en-PH')}${promoActive ? ` promo (regular ₱${Number(plan.price).toLocaleString('en-PH')})` : ''} · ${plan.duration_days} ${plan.duration_days === 1 ? 'day' : 'days'}`;
         if (promoActive || (plan.promo_price != null && now < promoStart && promoStart < promoEnd)) {
             const note = document.createElement('small');
-            note.style.display = 'block';
+            note.className = 'registration-promo-note';
             note.textContent = promoActive
                 ? `Promo ends ${promoDate.format(promoEnd)} (PH time)`
                 : `Upcoming promo: ₱${Number(plan.promo_price).toLocaleString('en-PH')}, ${promoDate.format(promoStart)} to ${promoDate.format(promoEnd)} (PH time)`;

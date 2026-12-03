@@ -461,10 +461,12 @@ async function openMembershipPromos() {
             <h3>Membership Plan Promos</h3>
             <div class="form-group"><label for="promoPlan">Membership plan</label><select id="promoPlan"></select></div>
             <div class="form-group"><label for="planPromoPrice">Promo price (₱)</label><input id="planPromoPrice" type="number" min="0" step="0.01" required></div>
-            <div class="form-group"><label for="planPromoStart">Starts (Philippine time)</label><input id="planPromoStart" type="datetime-local" required></div>
-            <div class="form-group"><label for="planPromoEnd">Ends (Philippine time)</label><input id="planPromoEnd" type="datetime-local" required></div>
-            <p role="status"></p>
-            <div class="modal-actions"><button type="button" class="btn-sm" onclick="closeModal()">Close</button>
+            <div class="plan-promo-dates">
+                <div class="form-group"><label for="planPromoStart">Starts (PH time)</label><input id="planPromoStart" type="datetime-local" required></div>
+                <div class="form-group"><label for="planPromoEnd">Ends (PH time)</label><input id="planPromoEnd" type="datetime-local" required></div>
+            </div>
+            <p class="plan-promo-status" role="status"></p>
+            <div class="modal-actions plan-promo-actions"><button type="button" class="btn-sm" onclick="closeModal()">Close</button>
                 <button type="button" class="btn-sm" id="removePlanPromo">Remove promo</button>
                 <button type="submit" class="btn-primary">Save promo</button></div>
         </form>`);
