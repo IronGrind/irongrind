@@ -40,6 +40,10 @@ begin
         and saved.details->'public_key'=candidate.details->'public_key'
         and (saved.details->>'expires_at')::timestamptz > now();
     select * into tracker from public.activity_logs where entity_type='website_session_state' and entity_id=p_user for update;
+    if matches_key and tracker.details->>'session_id' <> p_session::text
+       and tracker.details->>'session_id' is distinct from saved.details->>'verified_session'
+       and exists (select from auth.sessions where user_id=p_user and id::text=tracker.details->>'session_id'
+                   and (not_after is null or not_after > now())) then raise exception 'ADMIN_APPROVAL_REQUIRED'; end if;
     if matches_key is not true then
         if p_mfa is not true or incoming.aal::text is distinct from 'aal2'
             then raise exception 'ADMIN_MFA_REQUIRED'; end if;
@@ -77,6 +81,12 @@ returns boolean language sql stable security definer set search_path = '' as $$
           and c.action='browser_proof_requested' and c.occurred_at > now()-interval '10 minutes'
           and c.details->>'device_id'=t.details->>'device_id' and c.details->'public_key'=t.details->'public_key'
           and (t.details->>'expires_at')::timestamptz > now()
+          and not exists (
+              select from public.activity_logs w join auth.sessions s on s.id::text=w.details->>'session_id'
+              where w.entity_type='website_session_state' and w.entity_id=p_user and s.user_id=p_user
+                and (s.not_after is null or s.not_after > now()) and s.id <> p_session
+                and s.id::text is distinct from t.details->>'verified_session'
+          )
     );
 $$;
 
@@ -128,6 +138,30 @@ begin
         return true;
     end if;
     return public.v2_account_session_status();
+end;
+$$;
+
+create or replace function public.list_admin_login_approvals()
+returns setof jsonb language sql stable security definer set search_path = '' as $$
+    select jsonb_build_object('id', id, 'device_label', details ->> 'device_label',
+        'expires_at', occurred_at + interval '5 minutes', 'session_scope', 'dashboard', 'requested_at', occurred_at)
+    from public.activity_logs
+    where entity_type = 'admin_login_approval' and actor_auth_user_id = auth.uid()
+      and details ->> 'approver' = auth.jwt() ->> 'session_id'
+      and action = 'pending' and occurred_at > now() - interval '5 minutes'
+      and public.admin_dashboard_verified();
+$$;
+
+create or replace function public.decide_admin_login_approval(p_request_id uuid, p_approve boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(auth.uid()::text,817));
+    if not public.admin_dashboard_verified() then raise exception 'Verified active administrator required'; end if;
+    update public.activity_logs set action = case when p_approve then 'approved' else 'denied' end
+    where id=p_request_id and entity_type='admin_login_approval' and actor_auth_user_id=auth.uid()
+      and details->>'approver'=auth.jwt()->>'session_id' and action='pending'
+      and occurred_at > now()-interval '5 minutes';
+    if not found then raise exception 'Approval request is no longer active'; end if;
 end;
 $$;
 notify pgrst, 'reload schema';
