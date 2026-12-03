@@ -952,9 +952,7 @@ function completeApproval(id) {
     const p = pendingApprovals[idx];
 
     if (p.supabaseRecord) {
-        if (p.source === 'dashboard-renewal') completeSupabaseRenewalApproval(p);
-        completeSupabaseRequestApproval(p);
-        return;
+        return p.source === 'dashboard-renewal' ? completeSupabaseRenewalApproval(p) : completeSupabaseRequestApproval(p);
     }
 
     // Member portal renewal requests update the existing member account.
@@ -1113,9 +1111,11 @@ async function loadSupabaseMembershipData() {
         return;
     }
     members = data.map(row => mapSupabaseMember({ ...row, plan: row.membership_plans?.name, plan_price: row.membership_plans?.price }));
+    const rowsById = new Map(data.map(row => [row.id, row]));
     pendingApprovals = members.filter(member => member.applicationStatus === 'pending').map(member => ({
         id: member.id, fullName: member.name, email: member.email, username: member.username,
-        plan: member.plan, startDate: member.startDate, endDate: member.expiry,
+        plan: member.plan, planPrice: rowsById.get(member.id)?.profile_details?.requested_price ?? member.planPrice,
+        supabaseRecord: { id: member.id }, startDate: member.startDate, endDate: member.expiry,
         submittedAt: member.registeredAt, status: 'pending', source: 'v2-member-application', memberId: null
     }));
     saveDB('members', members);
