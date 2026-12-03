@@ -393,7 +393,7 @@ async function refreshStaffProductSales() {
         const total = document.createElement('strong'); total.textContent = formatStaffPeso(sale.total);
         heading.append(name, total);
         const detail = document.createElement('p'); detail.textContent = (sale.items || []).map(item => `${item.item_name} · ${item.quantity} ${item.unit}`).join(', ');
-        const meta = document.createElement('small'); meta.textContent = `${sale.receipt_number} · ${new Date(sale.sold_at).toLocaleString('en-PH', { timeZone: 'Asia/Manila' })}`;
+        const meta = document.createElement('small'); meta.textContent = new Date(sale.sold_at).toLocaleString('en-PH', { timeZone: 'Asia/Manila' });
         card.append(heading, detail, meta); target.append(card);
     });
 }
