@@ -99,5 +99,5 @@ window.loadAdminTrustedDeviceInfo = async () => {
     const ua = device.device_label;
     const browser = /Edg\//.test(ua) ? 'Microsoft Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
     const platform = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iPhone/iPad' : /Windows/i.test(ua) ? 'Windows' : /Macintosh|Mac OS/i.test(ua) ? 'Mac' : /Linux/i.test(ua) ? 'Linux' : 'device';
-    if (detail) detail.textContent = `${browser} on ${platform} · registered browser`;
+    if (detail) detail.textContent = `${browser} on ${platform} · trusted browser`;
 };

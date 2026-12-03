@@ -10,9 +10,7 @@ window.requireVerifiedAdmin = async function (client = window.ironGrindSupabase)
         throw new Error(`Your current account has ${profile?.role || 'no assigned'} access. Sign in with an admin account to create a pairing QR. Staff can scan attendance on an already paired phone.`);
     }
     if (profile.is_active !== true) throw new Error('This admin account is inactive. Contact the gym administrator.');
-    const assurance = await client.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assurance.error || assurance.data?.currentLevel !== 'aal2') throw new Error('Verify your administrator authenticator first.');
-    const { data: activeSession, error: sessionError } = await client.rpc('current_account_session_is_active');
+    const { data: activeSession, error: sessionError } = await client.rpc('admin_dashboard_verified');
     if (sessionError || activeSession !== true) throw new Error('Your administrator session is no longer active. Sign in again.');
     return { user, profile };
 };

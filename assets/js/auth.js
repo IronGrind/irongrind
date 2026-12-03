@@ -359,8 +359,14 @@ async function handleLogin(event) {
                         .select('full_name,username,role,is_active').eq('auth_user_id', data.user.id).maybeSingle();
                     if (staffError || !staff?.is_active || !['admin', 'staff'].includes(staff.role)) throw new Error('Active administrator or staff access is required.');
                     if (staff.role === 'admin') {
+                        let browserTrust;
+                        try { browserTrust = await window.prepareAdminDeviceTrust(supabaseClient, 'dashboard'); }
+                        catch (error) { console.warn('Trusted browser could not be prepared:', error.message); }
+                        if (browserTrust?.reusable) {
+                            await browserTrust.complete();
+                        } else {
                         await window.waitForAdminDeviceApproval(supabaseClient, 'dashboard');
-                        await window.verifyAdminAuthenticator(supabaseClient);
+                        await window.verifyAdminAuthenticator(supabaseClient, Boolean(browserTrust));
                         const { error: activationError } = await supabaseClient.rpc('activate_account_session');
                         if (activationError?.message === 'ADMIN_BROWSER_STILL_ACTIVE') {
                             throw new Error('The other admin browser became active again. Sign in again and approve the request there.');
@@ -374,6 +380,11 @@ async function handleLogin(event) {
                         if (activationError) {
                             console.warn('Administrator session activation failed:', activationError.code, activationError.message);
                             throw new Error(`Could not secure your administrator session (${activationError.code || 'unknown'}). Please sign in again.`);
+                        }
+                            if (browserTrust) {
+                                try { await browserTrust.complete(); }
+                                catch (error) { console.warn('Browser could not be registered as trusted:', error.message); }
+                            }
                         }
                         try {
                             const { error: auditError } = await supabaseClient.rpc('admin_log_session_event', { p_event: 'signed_in' });
