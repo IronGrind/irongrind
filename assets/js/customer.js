@@ -1194,7 +1194,7 @@ async function loadSupabaseMember() {
     if (authError || !user) return;
     const { data: row, error } = await client
         .from('members')
-        .select('*')
+        .select('*, membership_plans(name, price)')
         .eq('auth_user_id', user.id)
         .maybeSingle();
     if (error || !row) {
@@ -1207,12 +1207,12 @@ async function loadSupabaseMember() {
         name: row.full_name,
         dateOfBirth: row.date_of_birth,
         sex: row.sex,
-        plan: row.plan,
-        planPrice: Number(row.plan_price) || (typeof row.paid === 'number' ? row.paid : 0),
+        plan: row.membership_plans?.name || row.plan,
+        planPrice: Number(row.membership_plans?.price ?? row.plan_price) || 0,
         startDate: row.start_date,
         expiry: row.expiry_date || row.end_date,
-        status: row.status,
-        paid: typeof row.paid === 'boolean' ? row.paid : Number(row.paid) > 0,
+        status: row.membership_status || row.status,
+        paid: row.application_status === 'approved' || (typeof row.paid === 'boolean' ? row.paid : Number(row.paid) > 0),
         goal: (row.fitness_goals || [])[0] || 'General Fitness',
         contact: row.mobile,
         email: user.email || row.email,
