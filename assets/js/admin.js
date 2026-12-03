@@ -201,6 +201,8 @@ function mapSupabaseProduct(row) {
         price: Number(row.selling_price ?? row.price_per_unit) || 0,
         ...mapProductOffer(row),
         stock: Number(row.stock_quantity ?? row.stock) || 0,
+        batchCode: row.batch_code || '',
+        batchGroupId: row.batch_group_id || row.product_id,
         stockUnit: row.stock_unit || (row.category === 'supplement' ? 'gram' : 'item'),
         size: row.size || '',
         merchType: row.merch_type || (row.category === 'merchandise' ? (row.size ? 'apparel' : 'other') : ''),
@@ -2666,7 +2668,8 @@ function restockProduct(id) {
             : [['gram', 'g'], ['kilogram', 'kg'], ['ounce', 'oz'], ['pound', 'lb']];
     openModal(`
         <h3><i class="fas fa-boxes-stacked"></i> Restock ${escapeHTML(product.name)}</h3>
-        <p class="modal-sub">Current stock: ${escapeHTML(formatProductStock(product))}.${product.expiryDate ? ` Only add stock with the same expiry date (${escapeHTML(product.expiryDate)}).` : ' Add dated stock as a separate product record.'}</p>
+        <p class="modal-sub">Current stock: ${escapeHTML(formatProductStock(product))}. Supabase restocks create a new batch.</p>
+        <div class="form-group"><label for="rsExpiryDate">New batch expiry date</label><input id="rsExpiryDate" type="date" min="${todayStr()}"></div>
         <div class="form-row" style="margin-bottom:14px;"><div class="form-group"><label for="rsQuantity">Quantity to add</label><input type="number" id="rsQuantity" min="0.001" step="${isDiscreteUnit(currentUnit) ? '1' : '0.001'}" placeholder="Enter quantity"></div><div class="form-group"><label for="rsUnit">Unit</label><select id="rsUnit" onchange="updateRestockQuantityInput()">${compatibleUnits.map(([value, label]) => `<option value="${value}"${value === currentUnit ? ' selected' : ''}>${label}</option>`).join('')}</select></div></div>
         <div class="modal-actions"><button class="btn-sm" onclick="closeModal()">Cancel</button><button class="btn-primary" onclick="runWithButtonLoading(this, () => submitRestock('${product.id}'), 'Adding stock…')">Add stock</button></div>
     `);
@@ -2685,20 +2688,29 @@ async function submitRestock(id) {
     const quantity = Number(document.getElementById('rsQuantity')?.value);
     const quantityUnit = document.getElementById('rsUnit')?.value || product?.stockUnit || 'item';
     const unit = product?.stockUnit || 'item';
-    if (product && productIsExpired(product)) { toast('Add fresh stock as a separate product record.', 'error'); return; }
     if (!product || !Number.isFinite(quantity) || quantity <= 0 || (isDiscreteUnit(quantityUnit) && !Number.isInteger(quantity))) {
         toast(isDiscreteUnit(quantityUnit) ? `Enter a positive whole number of ${stockUnitLabel(quantityUnit)}.` : 'Enter a positive stock quantity.', 'error');
         return;
     }
     if (window.ironGrindSupabase) {
         if (!isUUID(id)) { toast('This product is not stored in Supabase and cannot be restocked yet.', 'error'); return; }
-        const { data, error } = await window.ironGrindSupabase.rpc('restock_product', {
+        const expiry = document.getElementById('rsExpiryDate')?.value || null;
+        if ((!expiry && (product.category === 'Supplement' || product.expiryDate)) || (expiry && expiry < todayStr())) {
+            toast('Enter an expiry date of today or later.', 'error');
+            return;
+        }
+        const stockQuantity = stockDeductionForSale({ ...product, inventoryUnit: quantityUnit, stockUnit: unit }, quantity);
+        if (!Number.isInteger(stockQuantity) || stockQuantity <= 0) {
+            toast(`Enter a quantity that converts to a whole number of ${stockUnitLabel(unit)}.`, 'error');
+            return;
+        }
+        const { data, error } = await window.ironGrindSupabase.rpc('create_product_batch', {
             p_product_id: id,
-            p_quantity: quantity,
-            p_quantity_unit: quantityUnit
+            p_stock_quantity: stockQuantity,
+            p_expiry_date: expiry
         });
         if (error) { toast(`Could not restock in Supabase: ${error.message}`, 'error'); return; }
-        product.stock = Number(data);
+        products.push(mapSupabaseProduct(data));
     } else {
         product.stock = Number(product.stock || 0) + stockDeductionForSale({ ...product, inventoryUnit: quantityUnit, stockUnit: unit }, quantity);
         try { saveDB('products', products); }
