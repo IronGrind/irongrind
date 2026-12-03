@@ -207,7 +207,7 @@ async function sendPasswordReset(event) {
         // Supabase allows the production recovery route, but local/preview
         // origins fall back to the Site URL (the login page). Always use the
         // allowlisted recovery page so the email works from every app origin.
-        const redirectTo = 'https://irongrind.vercel.app/reset-password.html';
+        const redirectTo = new URL('reset-password.html', window.location.href).href;
         const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
         if (error) throw error;
         status.dataset.state = 'success';
@@ -352,6 +352,49 @@ async function handleLogin(event) {
 
         if (!error && data?.user) {
             setLoginProgress('Verifying sign-in…');
+
+            if (isAdmin) {
+                try {
+                    const { data: staff, error: staffError } = await supabaseClient.from('authorized_accounts')
+                        .select('full_name,username,role,is_active').eq('auth_user_id', data.user.id).maybeSingle();
+                    if (staffError || !staff?.is_active || !['admin', 'staff'].includes(staff.role)) throw new Error('Active administrator or staff access is required.');
+                    if (staff.role === 'admin') {
+                        await window.waitForAdminDeviceApproval(supabaseClient, 'dashboard');
+                        await window.verifyAdminAuthenticator(supabaseClient);
+                        const { error: activationError } = await supabaseClient.rpc('activate_account_session');
+                        if (activationError?.message === 'ADMIN_BROWSER_STILL_ACTIVE') {
+                            throw new Error('The other admin browser became active again. Sign in again and approve the request there.');
+                        }
+                        if (activationError?.message === 'ADMIN_APPROVAL_REQUIRED') {
+                            throw new Error('This browser has no active approval. Close this login page, reopen IronGrind, and start a new sign-in request.');
+                        }
+                        if (activationError?.message === 'ACCOUNT_SESSION_REPLACED') {
+                            throw new Error('This sign-in session has ended. Open a fresh login page and sign in again.');
+                        }
+                        if (activationError) {
+                            console.warn('Administrator session activation failed:', activationError.code, activationError.message);
+                            throw new Error(`Could not secure your administrator session (${activationError.code || 'unknown'}). Please sign in again.`);
+                        }
+                        try {
+                            const { error: auditError } = await supabaseClient.rpc('admin_log_session_event', { p_event: 'signed_in' });
+                            if (auditError) console.warn('Could not record administrator sign-in:', auditError.code);
+                        } catch (auditError) {
+                            console.warn('Could not record administrator sign-in:', auditError);
+                        }
+                        setLoginProgress('Opening dashboard…');
+                        saveLoginSession({
+                            role: 'admin', username: staff.username, fullName: staff.full_name, loginTime: new Date().toISOString()
+                        }, remember, email);
+                        navigating = true;
+                        return;
+                    }
+                } catch (verificationError) {
+                    await supabaseClient.auth.signOut({ scope: 'local' });
+                    showError(verificationError.message || 'Administrator verification failed.');
+                    return;
+                }
+            }
+
             if (loginMode === 'member') {
                 try { await window.requireMemberDeviceApproval(supabaseClient); }
                 catch (deviceError) {
@@ -386,9 +429,9 @@ async function handleLogin(event) {
             }
 
             const { data: profile, error: profileError } = await supabaseClient
-                .from('profiles')
+                .from(isAdmin ? 'authorized_accounts' : 'profiles')
                 .select('role, username, full_name')
-                .eq('id', data.user.id)
+                .eq(isAdmin ? 'auth_user_id' : 'id', data.user.id)
                 .single();
 
             if (profileError || !profile) {

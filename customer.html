@@ -7,13 +7,14 @@
     <title>IronGrind · Member Dashboard</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="assets/css/style.css?v=20261111-member-attendance-scroll">
+    <link rel="stylesheet" href="assets/css/dashboard.css?v=20261130">
     <script src="assets/js/theme.js?v=20261105-login-toggle"></script>
 </head>
-<body class="dashboard-body member-dashboard">
+<body class="dashboard-body portal-dashboard member-dashboard">
 <div id="page-loader" class="page-loader" aria-label="Loading dashboard" role="status"><div class="loader-content"><img class="loader-full-logo" src="assets/images/iron-grind-logo.jpg" alt="Iron Grind Fitness Gym"><img class="loader-mark" src="assets/images/iron-grind-mark.png" alt=""><div class="loader-brand">Iron<span>Grind</span></div><div class="loader-track"><span></span></div></div></div>
 <div class="app">
     <header class="app-header">
-        <div class="logo-area"><img class="logo-icon logo-image" src="assets/images/iron-grind-mark.png" alt="Iron Grind Fitness Gym logo"><div class="logo-text"><h1>Iron<span>Grind</span></h1></div></div>
+        <div class="logo-area"><img class="logo-icon logo-image" src="assets/images/iron-grind-mark.png" alt="Iron Grind Fitness Gym logo"><div class="logo-text"><h1>Iron<span>Grind</span></h1><p>Member Portal</p></div></div>
         <div class="header-actions">
             <div class="user-chip"><i class="fas fa-user"></i><span id="currentUserName">Member</span></div>
             <div class="member-account-menu-wrap">
@@ -33,11 +34,11 @@
     <main class="customer-view active customer-main">
         <!-- HERO -->
         <div class="customer-hero" id="member-overview">
-            <div>
+            <div class="member-hero-copy">
                 <h2>Welcome, <span id="heroName">Member!</span></h2>
                 <p id="memberStatus">Membership active.</p>
             </div>
-            <button class="btn-primary" onclick="showQRCode()"><i class="fas fa-qrcode"></i> Show QR Code</button>
+            <button class="btn-primary member-qr-button" type="button" onclick="showQRCode()"><i class="fas fa-qrcode" aria-hidden="true"></i> Show Attendance QR</button>
         </div>
 
         <!-- MEMBERSHIP PROGRESS -->
@@ -205,10 +206,10 @@
 <div id="toast" class="toast hidden"></div>
 <script src="assets/js/ui-improvements.js?v=20261118-ph-contact"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/js/supabase-client.js?v=20261108-remember-identifier"></script>
+<script src="assets/js/supabase-client.js?v=v2-project"></script>
 <script src="assets/js/member-device-approval.js?v=20261110-member-device-approval"></script>
 <script src="assets/js/button-feedback.js?v=20261102-navigation-paint"></script>
     <script src="assets/js/product-offers.js?v=20261130"></script>
-    <script src="assets/js/customer.js?v=20261130-product-offers"></script>
+    <script src="assets/js/customer.js?v=v2-dashboard-data-20261130-dashboard-layout"></script>
 </body>
 </html>

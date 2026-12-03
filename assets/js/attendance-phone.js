@@ -1,5 +1,4 @@
 let phoneAttendanceScanner = null;
-const phonePairingClient = window.supabase?.createClient(IRON_GRIND_SUPABASE_URL, IRON_GRIND_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'ig_phone_pairing_transport' } });
 let phoneOperator = null;
 let phoneOperatorClient = null;
 let pendingPhoneScan = null;
@@ -232,13 +231,20 @@ async function getPhoneDeviceLabel() {
 async function registerPhoneAttendanceDevice(sessionId, token) {
     const deviceLabel = await getPhoneDeviceLabel();
     if (!deviceLabel) return { error: null, deviceLabel: '' };
-    const result = await phonePairingClient.rpc('register_mobile_attendance_device', {
-        p_session_id: sessionId,
-        p_token: token,
-        p_device_label: deviceLabel,
-        p_device_id: getAttendancePhoneIdentity()
-    });
+    const result = await invokePhonePairing({ action: 'register', sessionId, token, deviceLabel, deviceId: getAttendancePhoneIdentity() });
     return { ...result, deviceLabel };
+}
+
+async function invokePhonePairing(body) {
+    const result = await getPhoneOperatorClient().functions.invoke('attendance-phone-pairing', { body });
+    if (!result.error) return result;
+    let detail = null;
+    try { detail = await result.error.context?.json?.(); } catch {}
+    return { data: null, error: new Error(detail?.error || result.error.message) };
+}
+
+function validatePhonePairing(sessionId, token) {
+    return invokePhonePairing({ action: 'validate', sessionId, token });
 }
 
 function getAttendancePhoneIdentity() {
@@ -279,13 +285,9 @@ async function savePhoneModelAndContinue() {
     if (button) button.disabled = true;
     localStorage.setItem(PHONE_MODEL_STORAGE_KEY, model);
     try {
-        const { error } = await phonePairingClient.rpc('register_mobile_attendance_device', {
-            p_session_id: activePhoneSession.sessionId,
-            p_token: activePhoneSession.token,
-            p_device_label: model,
-            p_device_id: getAttendancePhoneIdentity()
-        });
-        if (error) throw error;
+        const { data, error } = await invokePhonePairing({ action: 'register', sessionId: activePhoneSession.sessionId,
+            token: activePhoneSession.token, deviceLabel: model, deviceId: getAttendancePhoneIdentity() });
+        if (error || !data?.registered) throw new Error(error?.message || 'Could not save the phone pairing.');
         const setup = document.getElementById('phoneModelSetup');
         if (setup) setup.hidden = true;
         document.body.classList.remove('phone-model-pending');
@@ -352,7 +354,7 @@ function acceptPhonePairingLink(sessionId, token, expiresAt = '') {
 
 function phonePairingRecoveryMessage(error) {
     if (/this phone already has an active pairing/i.test(error?.message || '')) {
-        return 'This phone is still paired, but its saved connection does not match this QR. Ask the administrator to end this phone’s old pairing under Attendance → Phone Camera using the removal PIN, then scan a fresh pairing QR. To reinstall later, open the attendance page directly and choose Install attendance app; a new pairing QR is not needed.';
+        return 'This phone is still paired, but its saved connection does not match this QR. Ask an administrator to end the old pairing under Attendance → Phone Camera, then scan a fresh pairing QR. To reinstall later, open the attendance page directly and choose Install attendance app; a new pairing QR is not needed.';
     }
     return error?.message || 'Check your connection and try again.';
 }
@@ -396,15 +398,12 @@ async function startPhonePairingScanner(statusMessage = '') {
                     return;
                 }
                 try {
-                    const { data: sessionValid, error } = await phonePairingClient.rpc('validate_mobile_attendance_scan_session', {
-                        p_session_id: sessionId,
-                        p_token: token
-                    });
-                    if (error || sessionValid !== true) {
+                    const { data, error } = await validatePhonePairing(sessionId, token);
+                    if (error || data?.valid !== true) {
                         if (!error) clearPhonePairing();
                         setPhoneAttendanceStatus(error
                             ? `Could not validate pairing: ${error.message}`
-                            : 'Supabase rejected this pairing. It may have expired, or the pairing migrations may not be applied. Create a fresh QR on the admin page.', true);
+                            : 'V2 rejected this pairing. It may have expired; create a fresh QR from the admin page.', true);
                     } else {
                         const { error: deviceError, deviceLabel } = await registerPhoneAttendanceDevice(sessionId, token);
                         if (deviceError) {
@@ -470,15 +469,12 @@ async function startPhoneMemberScanner(sessionId, token, openCamera = true) {
         setPhoneAttendanceStatus('Camera access requires the hosted HTTPS website.', true);
         return;
     }
-    const { data: sessionValid, error: sessionError } = await phonePairingClient.rpc('validate_mobile_attendance_scan_session', {
-        p_session_id: sessionId,
-        p_token: token
-    });
+    const { data, error: sessionError } = await validatePhonePairing(sessionId, token);
     if (sessionError) {
         setPhoneAttendanceStatus('Could not check pairing. Your saved connection was kept. Check your internet and tap Open camera to retry.', true);
         return;
     }
-    if (sessionValid !== true) {
+    if (data?.valid !== true) {
         clearPhonePairing();
         await startPhonePairingScanner(sessionError
             ? `Could not validate pairing: ${sessionError.message}`

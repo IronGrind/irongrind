@@ -1,6 +1,9 @@
 node_modules/
+.vercel/
+.vercel-static/
 .agile-visual-check/
 .edge-*/
 Documentations/
 
 .tmp-edge-context*/
+/supabase/.temp/

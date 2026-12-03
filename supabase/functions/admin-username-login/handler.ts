@@ -40,21 +40,21 @@ export async function handleAdminLogin(request: Request) {
       const { data, error } = await admin.rpc('consume_admin_login_attempt', { p_bucket: bucket, p_limit: limit });
       if (error) return respond({ error: 'Admin sign-in is unavailable. Contact the gym administrator.' }, 503);
       if (data !== true) {
-        await admin.rpc('record_security_failure', { p_event: 'sign_in_throttled' });
+        await admin.from('activity_logs').insert({ action: 'sign_in_throttled', entity_type: 'security' });
         return respond({ error: 'Too many sign-in attempts. Please wait five minutes and try again.' }, 429);
       }
     }
     // Escape LIKE wildcards: this is an exact, case-insensitive username match.
     const pattern = username.replace(/[\\%_]/g, '\\$&');
-    const { data: profile, error: profileError } = await admin.from('profiles')
-      .select('id').in('role', ['admin', 'staff']).eq('is_active', true).ilike('username', pattern).maybeSingle();
+    const { data: profile, error: profileError } = await admin.from('authorized_accounts')
+      .select('auth_user_id').not('auth_user_id', 'is', null).in('role', ['admin', 'staff']).eq('is_active', true).ilike('username', pattern).maybeSingle();
     if (profileError) {
       console.error('Admin username lookup failed:', profileError.code);
       return respond({ error: 'Username sign-in is unavailable. Contact the gym administrator.' }, 503);
     }
     // Unknown usernames use the same Auth password check and failure response.
     const { data: account, error: accountError } = profile
-      ? await admin.auth.admin.getUserById(profile.id)
+      ? await admin.auth.admin.getUserById(profile.auth_user_id)
       : { data: { user: null }, error: null };
     if (accountError) {
       console.error('Admin Auth account lookup failed:', accountError.code);
@@ -62,14 +62,14 @@ export async function handleAdminLogin(request: Request) {
     }
     const email = account?.user?.email || 'invalid-admin-login@example.invalid';
     const { data, error } = await login.auth.signInWithPassword({ email, password });
-    if (error || !data.session || !profile || data.user?.id !== profile.id) {
-      const audit = await admin.rpc('record_security_failure', { p_event: 'username_sign_in_failed' });
+    if (error || !data.session || !profile || data.user?.id !== profile.auth_user_id) {
+      const audit = await admin.from('activity_logs').insert({ action: 'username_sign_in_failed', entity_type: 'security' });
       if (audit.error) console.error('Username failure audit unavailable:', audit.error.code);
       if (data.session) await login.auth.signOut({ scope: 'local' });
       return respond({ error: invalidCredentials }, 401);
     }
-    const { data: verified, error: roleError } = await admin.from('profiles')
-      .select('role,is_active').eq('id', data.user.id).single();
+    const { data: verified, error: roleError } = await admin.from('authorized_accounts')
+      .select('role,is_active').eq('auth_user_id', data.user.id).single();
     if (roleError || !['admin', 'staff'].includes(verified?.role) || verified?.is_active !== true) {
       await login.auth.signOut({ scope: 'local' });
       if (roleError) {

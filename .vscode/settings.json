@@ -5,7 +5,7 @@
     "vscode-autoGit.syncAfterCommit": false,
     "vscode-autoGit.syncOnStartup": false,
     "vscode-autoGit.syncInterval": 10,
-    "vscode-autoGit.debounceIntervalSeconds": 30,
+    "vscode-autoGit.debounceIntervalSeconds": 5,
     "explorer.fileNesting.enabled": true,
     "explorer.fileNesting.expand": false,
     "explorer.fileNesting.patterns": {

@@ -96,7 +96,8 @@ document.querySelectorAll('input[name="regPlan"]').forEach(r => r.addEventListen
 async function loadRegistrationPlans() {
     const client = window.ironGrindSupabase;
     if (!client) return;
-    const { data, error } = await client.from('membership_plans').select('name,standard_price,duration_days');
+    const { data, error } = await client.from('membership_plans')
+        .select('name,price,duration_days,promo_price,promo_starts_at,promo_ends_at').eq('is_active', true);
     if (error) {
         console.error('Could not load the membership plan catalogue:', error);
         return;
@@ -108,10 +109,14 @@ async function loadRegistrationPlans() {
             input.checked = false;
             continue;
         }
-        input.value = `${plan.name}|${plan.standard_price}`;
+        const now = Date.now();
+        const promoActive = plan.promo_price != null && Date.parse(plan.promo_starts_at) <= now
+            && now < Date.parse(plan.promo_ends_at);
+        const price = Number(promoActive ? plan.promo_price : plan.price);
+        input.value = `${plan.name}|${price}`;
         input.dataset.days = plan.duration_days;
         input.closest('label').querySelector('[data-plan-terms]').textContent =
-            `₱${Number(plan.standard_price).toLocaleString('en-PH')} · ${plan.duration_days} ${plan.duration_days === 1 ? 'day' : 'days'}`;
+            `₱${price.toLocaleString('en-PH')}${promoActive ? ` promo (regular ₱${Number(plan.price).toLocaleString('en-PH')})` : ''} · ${plan.duration_days} ${plan.duration_days === 1 ? 'day' : 'days'}`;
     }
     updateDatesFromPlan();
 }
@@ -198,12 +203,6 @@ async function submitRegistration(event) {
     submitButton.disabled = true;
     submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account…';
     try {
-        const { data: emailAvailable, error: emailCheckError } = await window.ironGrindSupabase.rpc('is_registration_email_available', { p_email: email });
-        if (emailCheckError) { showError('Could not check this email address. Please try again.'); return; }
-        if (!emailAvailable) {
-            await resumeExistingAccountRegistration(email, password, application);
-            return;
-        }
         const { data, error } = await window.ironGrindSupabase.functions.invoke('member-registration', {
             body: { email, password, application, acceptedRules: true, acceptedWaiver: true }
         });
@@ -242,7 +241,7 @@ async function resumeExistingAccountRegistration(email, password, application) {
             const { error: resendError } = await client.auth.resend({
                 type: 'signup',
                 email,
-                options: { emailRedirectTo: 'https://irongrind.vercel.app/register.html?completeApplication=1' }
+                options: { emailRedirectTo: new URL('register.html?completeApplication=1', window.location.href).href }
             });
             if (resendError) {
                 console.error('Could not resend registration confirmation:', resendError);

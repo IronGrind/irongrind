@@ -35,12 +35,6 @@ function composeAdminMemberName(firstName, middleInitial, lastName) {
     }
 })();
 
-function adminStoreUnlockKey() {
-    const session = JSON.parse(localStorage.getItem('irongrind_session') || sessionStorage.getItem('irongrind_session') || 'null');
-    const account = String(session?.username || '').trim().toLowerCase();
-    return account ? `ig_store_unlocked:${encodeURIComponent(account)}` : '';
-}
-
 /* ========== STATE ========== */
 let members = [];
 let products = [];
@@ -82,10 +76,6 @@ let mobileAttendanceSessionPersistence = new Map();
 let activeMobileAttendancePairingUrl = null;
 let pairedPhoneListRefreshBusy = false;
 let pairedPhoneListLastRefreshAt = 0;
-let pairingPasswordPromptResolver = null;
-let pairingRemovalPinPromptResolver = null;
-let pendingPairingLimitPin = null;
-let phoneCameraAuthorization = null;
 let phoneCameraRememberPreference = true;
 let phonePairQrManuallyHidden = false;
 let phonePairingWasAtDeviceLimit = false;
@@ -205,12 +195,14 @@ function formatProductStock(product) {
 
 function mapSupabaseProduct(row) {
     return {
-        id: row.id,
+        id: row.product_id ?? row.id,
         name: row.name,
         category: row.category === 'supplement' ? 'Supplement' : 'Merch',
-        price: Number(row.price_per_unit) || 0,
+        price: Number(row.selling_price ?? row.price_per_unit) || 0,
         ...mapProductOffer(row),
-        stock: Number(row.stock) || 0,
+        stock: Number(row.stock_quantity ?? row.stock) || 0,
+        batchCode: row.batch_code || '',
+        batchGroupId: row.batch_group_id || row.product_id,
         stockUnit: row.stock_unit || (row.category === 'supplement' ? 'gram' : 'item'),
         size: row.size || '',
         merchType: row.merch_type || (row.category === 'merchandise' ? (row.size ? 'apparel' : 'other') : ''),
@@ -226,28 +218,29 @@ function mapSupabaseProduct(row) {
 function mapSupabaseSale(row) {
     const items = (row.sale_items || []).map(item => ({
         databaseId: item.id,
-        name: item.item_name,
+        name: item.products?.name || item.membership_plans?.name || item.legacy_details?.legacy_item_name || 'Sale item',
         productId: item.product_id,
-        category: item.category === 'supplement' ? 'Supplement' : item.category === 'merchandise' ? 'Merch' : 'Membership',
+        category: item.legacy_details?.legacy_category === 'supplement' ? 'Supplement' : item.legacy_details?.legacy_category === 'merchandise' ? 'Merch' : item.plan_id ? 'Membership' : 'Product',
         quantity: Number(item.quantity),
-        quantityUnit: saleUnitLabel(item.unit),
+        quantityUnit: item.legacy_details?.legacy_unit || (item.plan_id ? 'membership' : 'item'),
         unitPrice: Number(item.unit_price),
-        discountPercent: Number(item.discount_percent) || 0,
-        total: Number(item.line_total)
+        discountPercent: Number(item.legacy_details?.legacy_discount_percent) || 0,
+        total: Number(item.legacy_details?.legacy_line_total ?? (Number(item.quantity) * Number(item.unit_price) - Number(item.discount_amount || 0)))
     }));
     const soldAt = new Date(row.sold_at);
+    const legacy = row.legacy_details || {};
     return {
-        id: row.receipt_number,
+        id: legacy.legacy_transaction_reference || row.id,
         databaseId: row.id,
-        customer: row.customer_name,
-        source: row.customer_type === 'walk_in' ? 'walk-in' : 'member',
+        customer: legacy.legacy_customer_name || members.find(member => String(member.id) === String(row.member_id))?.name || 'Name not recorded',
+        source: legacy.legacy_customer_type === 'walk_in' ? 'walk-in' : 'member',
         memberId: row.member_id,
         items: items.map(item => `${item.name} x${item.quantity} ${item.quantityUnit}`).join(', '),
         lineItems: items,
-        total: Number(row.total),
+        total: Number(legacy.legacy_total ?? items.reduce((sum, item) => sum + Number(item.total || 0), 0)),
         date: Number.isNaN(soldAt.getTime()) ? todayStr() : localDateStr(soldAt),
         createdAt: row.sold_at,
-        status: row.status === 'voided' ? 'Voided' : 'Paid'
+        status: String(legacy.legacy_status || 'paid').toLowerCase() === 'voided' ? 'Voided' : 'Paid'
     };
 }
 
@@ -322,19 +315,7 @@ async function runWithButtonLoading(button, action, loadingLabel = 'Working…')
         button.style.width = originalWidth;
     }
 }
-function closeModal(preservePhoneCameraAuthorization = false) {
-    if (pairingPasswordPromptResolver) {
-        const resolve = pairingPasswordPromptResolver;
-        pairingPasswordPromptResolver = null;
-        resolve(null);
-    }
-    if (pairingRemovalPinPromptResolver) {
-        const resolve = pairingRemovalPinPromptResolver;
-        pairingRemovalPinPromptResolver = null;
-        resolve(null);
-    }
-    pendingPairingLimitPin = null;
-    if (!preservePhoneCameraAuthorization) phoneCameraAuthorization = null;
+function closeModal() {
     document.getElementById('modalOverlay').classList.add('hidden');
     document.getElementById('modalContent').classList.remove('report-pdf-modal', 'admin-add-member-modal');
     stopQRScanner();
@@ -392,28 +373,69 @@ function toggleAdminAccountMenu(event) {
     if (opening) window.loadAdminTrustedDeviceInfo?.();
 }
 function closeAdminAccountMenu() { setAdminAccountMenu(false); }
+function openAdminPasswordChange() {
+    closeAdminAccountMenu();
+    openModal(`<form id="adminPasswordChangeForm">
+        <h3>Change Password</h3>
+        <div class="form-group"><label for="adminNewPassword">New password</label>
+            <input id="adminNewPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></div>
+        <div class="form-group"><label for="adminConfirmPassword">Confirm new password</label>
+            <input id="adminConfirmPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></div>
+        <p role="status"></p>
+        <div class="modal-actions"><button type="button" class="btn-sm" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn-primary">Save password</button></div>
+    </form>`);
+    const form = document.getElementById('adminPasswordChangeForm');
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const password = form.querySelector('#adminNewPassword').value;
+        const confirmation = form.querySelector('#adminConfirmPassword').value;
+        const status = form.querySelector('[role="status"]');
+        if (!newPasswordValid(password)) {
+            status.textContent = newPasswordMessage();
+            return;
+        }
+        if (password !== confirmation) {
+            status.textContent = 'The passwords do not match.';
+            return;
+        }
+        const submit = form.querySelector('[type="submit"]');
+        submit.disabled = true;
+        status.textContent = 'Saving password…';
+        try {
+            await window.requireVerifiedAdmin();
+            const { error } = await window.ironGrindSupabase.auth.updateUser({ password });
+            if (error) throw error;
+            form.reset();
+            if (form.isConnected) closeModal();
+            toast('Your password was updated.', 'success');
+        } catch (error) {
+            status.textContent = error.message || 'Could not update your password.';
+        } finally {
+            submit.disabled = false;
+        }
+    });
+}
 function openActivityLogsFromMenu() {
     closeAdminAccountMenu();
     showAdminSection('activity');
 }
-function showAdminSection(section, event) {
+function showAdminSection(section) {
     document.querySelectorAll('.admin-section').forEach(el => el.classList.add('hidden'));
     const target = document.getElementById('section-' + section);
     if (target) target.classList.remove('hidden');
 
-    document.querySelectorAll('.sidebar .nav-item').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.sidebar .nav-item').forEach(button => {
+        const active = button.dataset.section === section;
+        button.classList.toggle('active', active);
+        if (active) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+    });
     const activityButton = document.getElementById('activityLogsButton');
     activityButton?.classList.toggle('active', section === 'activity');
     activityButton?.setAttribute('aria-pressed', String(section === 'activity'));
-    const clicked = event?.target?.closest('.nav-item') || document.querySelector(`.sidebar .nav-item[data-section="${section}"]`);
-    if (clicked) clicked.classList.add('active');
 
-    if (section === 'store') {
-        const unlocked = Boolean(adminStoreUnlockKey() && localStorage.getItem(adminStoreUnlockKey()) === 'true');
-        document.getElementById('storeLocked').classList.toggle('hidden', unlocked);
-        document.getElementById('storeUnlocked').classList.toggle('hidden', !unlocked);
-        if (unlocked) renderStore();
-    }
+    if (section === 'store') renderStore();
     if (section === 'membership') switchMemberTab(currentMemberTab);
     if (section === 'attendance') { renderAttendance(); refreshAttendancePhoneSummary(); }
     if (section === 'sales') {
@@ -425,6 +447,73 @@ function showAdminSection(section, event) {
     if (section === 'dashboard') renderDashboard();
     const content = document.querySelector('.main-content');
     if (content) content.scrollTop = 0;
+}
+
+async function openMembershipPromos() {
+    const client = window.ironGrindSupabase;
+    try {
+        await window.requireVerifiedAdmin(client);
+        const { data: plans, error } = await client.from('membership_plans')
+            .select('id,name,price,promo_price,promo_starts_at,promo_ends_at').eq('is_active', true).order('name');
+        if (error) throw error;
+        if (!plans.length) { toast('No active plans found.', 'error'); return; }
+        openModal(`<form id="planPromoForm">
+            <h3>Membership Plan Promos</h3>
+            <div class="form-group"><label for="promoPlan">Membership plan</label><select id="promoPlan"></select></div>
+            <div class="form-group"><label for="planPromoPrice">Promo price (₱)</label><input id="planPromoPrice" type="number" min="0" step="0.01" required></div>
+            <div class="form-group"><label for="planPromoStart">Starts (Philippine time)</label><input id="planPromoStart" type="datetime-local" required></div>
+            <div class="form-group"><label for="planPromoEnd">Ends (Philippine time)</label><input id="planPromoEnd" type="datetime-local" required></div>
+            <p role="status"></p>
+            <div class="modal-actions"><button type="button" class="btn-sm" onclick="closeModal()">Close</button>
+                <button type="button" class="btn-sm" id="removePlanPromo">Remove promo</button>
+                <button type="submit" class="btn-primary">Save promo</button></div>
+        </form>`);
+        const form = document.getElementById('planPromoForm');
+        const planSelect = form.querySelector('#promoPlan');
+        const price = form.querySelector('#planPromoPrice');
+        const start = form.querySelector('#planPromoStart');
+        const end = form.querySelector('#planPromoEnd');
+        const status = form.querySelector('[role="status"]');
+        const remove = form.querySelector('#removePlanPromo');
+        const saveButton = form.querySelector('[type="submit"]');
+        const manilaInput = value => value ? new Date(Date.parse(value) + 8 * 3600000).toISOString().slice(0, 16) : '';
+        for (const plan of plans) planSelect.add(new Option(`${plan.name} · ${formatPeso(plan.price)}`, plan.id));
+        function loadSelected() {
+            const plan = plans.find(item => item.id === planSelect.value);
+            price.value = plan.promo_price ?? '';
+            start.value = manilaInput(plan.promo_starts_at);
+            end.value = manilaInput(plan.promo_ends_at);
+            remove.disabled = plan.promo_price == null;
+            status.textContent = '';
+        }
+        async function savePromo(clear) {
+            planSelect.disabled = saveButton.disabled = remove.disabled = true;
+            status.textContent = 'Saving…';
+            try {
+                const { error: saveError } = await client.rpc('set_membership_plan_promo', {
+                    p_plan_id: planSelect.value,
+                    p_promo_price: clear ? null : Number(price.value),
+                    p_starts_at: clear ? null : `${start.value}:00+08:00`,
+                    p_ends_at: clear ? null : `${end.value}:00+08:00`
+                });
+                if (saveError) throw saveError;
+                if (form.isConnected) closeModal();
+                toast(clear ? 'Plan promo removed.' : 'Plan promo saved.', 'success');
+            } catch (saveError) {
+                status.textContent = saveError.message || 'Could not save the promo.';
+                planSelect.disabled = saveButton.disabled = false;
+                remove.disabled = plans.find(item => item.id === planSelect.value).promo_price == null;
+            }
+        }
+        planSelect.onchange = loadSelected;
+        form.onsubmit = event => { event.preventDefault(); void savePromo(false); };
+        remove.onclick = () => {
+            if (window.confirm('Remove the promo for this membership plan?')) void savePromo(true);
+        };
+        loadSelected();
+    } catch (error) {
+        toast(error.message || 'Could not load membership plans.', 'error');
+    }
 }
 
 function switchMemberTab(tab) {
@@ -465,8 +554,6 @@ function logout(forgetDevice = false) {
         // Signing out stops this dashboard, but trusted phone pairings remain active.
         if (mobileAttendancePollTimer) clearInterval(mobileAttendancePollTimer);
         mobileAttendancePollTimer = null;
-        const storeUnlockKey = adminStoreUnlockKey();
-        if (storeUnlockKey) localStorage.removeItem(storeUnlockKey);
         if (activeDashboardRole === 'admin' && !forgetDevice) {
             try {
                 const result = await window.ironGrindSupabase?.rpc('admin_log_session_event', { p_event: 'sign_out_requested' });
@@ -488,6 +575,11 @@ function renderDashboard() {
     document.getElementById('statTotalMembers').textContent = currentMemberships.length;
 
     const today = todayStr();
+    const overviewDate = document.getElementById('dashboardOverviewDate');
+    overviewDate.dateTime = today;
+    overviewDate.textContent = new Date(`${today}T12:00:00`).toLocaleDateString('en-PH', {
+        weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
+    });
     const todayAtt = attendance.filter(a => a.date === today);
     const inside = todayAtt.filter(a => !a.timeOut).length;
     document.getElementById('statCheckins').textContent = todayAtt.length;
@@ -499,6 +591,9 @@ function renderDashboard() {
 
     const low = products.filter(productIsLowStock);
     document.getElementById('statLowStock').textContent = low.length;
+    const stockStatus = document.getElementById('dashboardStockStatus');
+    stockStatus.textContent = low.length ? 'Needs restocking' : 'No low-stock items';
+    stockStatus.closest('.stat-card').classList.toggle('needs-restock', low.length > 0);
 
     const attTable = document.getElementById('dashboardAttendanceTable');
     if (todayAtt.length === 0) attTable.innerHTML = '<div class="empty-state">No check-ins yet today.</div>';
@@ -513,10 +608,20 @@ function renderDashboard() {
 
     const lowList = document.getElementById('lowStockList');
     if (low.length === 0) lowList.innerHTML = '<div class="empty-state">All items are well-stocked.</div>';
-    else lowList.innerHTML = low.map(p => `<div class="low-stock-item" aria-label="Low stock: ${escapeHTML(p.name)}, ${escapeHTML(formatProductStock(p))} remaining"><div class="low-stock-info"><span class="name">${escapeHTML(p.name)}${p.category === 'Merch' && p.size ? ' — ' + escapeHTML(p.size) : ''}</span><span class="low-stock-badge"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> LOW STOCK</span></div><span class="qty"><strong>${escapeHTML(formatProductStock(p))}</strong><small>remaining</small></span><button class="btn-sm low-stock-manage" type="button" onclick="openLowStockInventory('${escapeHTML(p.id)}')"><i class="fas fa-pen-to-square" aria-hidden="true"></i> Manage</button></div>`).join('');
+    else lowList.innerHTML = low.map(product => {
+        const name = escapeHTML(product.category === 'Merch' && product.size ? `${product.name} — ${product.size}` : product.name);
+        return `<div class="low-stock-item">
+            <strong class="name">${name}</strong>
+            <span class="qty"><strong>${escapeHTML(formatProductStock(product))}</strong><small>remaining</small></span>
+            <button class="btn-sm low-stock-manage" type="button" aria-label="Manage ${name}" onclick="openLowStockInventory('${escapeHTML(product.id)}')">Manage</button>
+        </div>`;
+    }).join('');
 
     const pending = pendingApprovals.filter(p => p.status === 'pending');
-    document.getElementById('pendingBadge').textContent = pending.length;
+    const pendingBadge = document.getElementById('pendingBadge');
+    pendingBadge.textContent = pending.length;
+    pendingBadge.hidden = pending.length === 0;
+    pendingBadge.setAttribute('aria-label', `${pending.length} pending requests`);
     document.getElementById('approvalsCount').textContent = pending.length;
     document.getElementById('registrationApprovalsCount').textContent = pending.filter(p => p.source === 'supabase-registration').length;
     document.getElementById('renewalApprovalsCount').textContent = pending.filter(p => p.source === 'dashboard-renewal').length;
@@ -539,8 +644,6 @@ function openLowStockInventory(productId) {
     const supplementFormFilter = document.getElementById('inventorySupplementFormFilter');
     if (supplementFormFilter) supplementFormFilter.value = 'all';
     showAdminSection('store');
-    const unlocked = Boolean(adminStoreUnlockKey() && localStorage.getItem(adminStoreUnlockKey()) === 'true');
-    if (unlocked) renderStore();
     document.getElementById('inventorySearch')?.focus({ preventScroll: true });
 }
 
@@ -849,9 +952,7 @@ function completeApproval(id) {
     const p = pendingApprovals[idx];
 
     if (p.supabaseRecord) {
-        if (p.source === 'dashboard-renewal') completeSupabaseRenewalApproval(p);
-        completeSupabaseRequestApproval(p);
-        return;
+        return p.source === 'dashboard-renewal' ? completeSupabaseRenewalApproval(p) : completeSupabaseRequestApproval(p);
     }
 
     // Member portal renewal requests update the existing member account.
@@ -972,17 +1073,18 @@ function mapSupabaseMember(row, username = '', email = '') {
         age: row.age,
         sex: row.sex,
         plan: row.plan,
-        planPrice: Number(row.plan_price) || (typeof paidValue === 'number' ? paidValue : 0),
+        planPrice: Number(row.plan_price ?? row.plan?.price) || (typeof paidValue === 'number' ? paidValue : 0),
         startDate: row.start_date,
         expiry: row.expiry_date || row.end_date,
-        status: row.status,
+        applicationStatus: row.application_status || 'approved',
+        status: row.membership_status || row.status,
         paid: typeof paidValue === 'boolean' ? paidValue : Number(paidValue) > 0,
         goal: (row.fitness_goals || [])[0] || 'General Fitness',
         goals: row.fitness_goals || [],
         contact: row.mobile,
         email: row.email || email,
         username: row.username || username,
-        registeredAt: row.created_at || '',
+        registeredAt: row.applied_at || row.created_at || '',
         height: row.height,
         heightUnit: row.height_unit,
         weight: row.weight_kg ?? row.weight,
@@ -998,66 +1100,26 @@ function mapSupabaseMember(row, username = '', email = '') {
 }
 
 async function loadSupabaseMembershipData() {
-    const supabaseClient = window.ironGrindSupabase;
-    if (!supabaseClient) return;
-    const [applicationsResult, membersResult] = await Promise.all([
-        supabaseClient.from('membership_applications').select('*').eq('status', 'pending'),
-        supabaseClient.from('members').select('*')
-    ]);
-
-    if (applicationsResult.error) {
-        console.error('Could not load Supabase applications:', applicationsResult.error);
-        toast(`Could not load online applications: ${applicationsResult.error.message}`, 'error');
-    } else {
-        const remoteApps = applicationsResult.data.map(row => ({
-            id: row.id,
-            fullName: row.full_name,
-            dob: row.date_of_birth,
-            age: row.age,
-            sex: row.sex,
-            mobile: row.mobile,
-            height: row.height,
-            heightUnit: row.height_unit,
-            weight: row.weight_kg ?? row.weight,
-            emergencyContact: row.emergency_contact_data && typeof row.emergency_contact_data === 'object'
-                ? row.emergency_contact_data
-                : row.emergency_contact && typeof row.emergency_contact === 'object'
-                    ? row.emergency_contact
-                : { name: row.emergency_name, relationship: row.emergency_relationship, contact: row.emergency_contact },
-            plan: row.plan,
-            planPrice: Number(row.plan_price) || 0,
-            startDate: row.start_date,
-            endDate: row.end_date,
-            healthConditions: row.health_conditions || [],
-            otherMedicalConditions: row.other_medical_conditions || '',
-            goals: row.fitness_goals || [],
-            signature: row.signature_path || row.signature_data || null,
-            email: row.email,
-            username: row.username,
-            submittedAt: row.submitted_at || row.created_at,
-            status: row.status,
-            source: row.application_type === 'renewal' ? 'dashboard-renewal' : row.application_type === 'plan_change' ? 'dashboard-plan-change' : 'supabase-registration',
-            memberId: row.member_id || null,
-            supabaseRecord: row
-        }));
-        pendingApprovals = remoteApps;
-        saveDB('pendingApprovals', []);
+    const client = window.ironGrindSupabase;
+    if (!client) return;
+    const { data, error } = await client.from('members')
+        .select('*, membership_plans(id,name,price,duration_days)')
+        .order('applied_at', { ascending: false });
+    if (error) {
+        console.error('Could not load V2 members:', error);
+        toast(`Could not load members: ${error.message}`, 'error');
+        return;
     }
-
-    if (membersResult.error) {
-        console.error('Could not load Supabase members:', membersResult.error);
-        toast(`Could not load online members: ${membersResult.error.message}`, 'error');
-    } else {
-        const remoteMembers = membersResult.data.map(row => mapSupabaseMember(row));
-        // Connected mode uses the database as the source of truth. An unlinked
-        // cached member must not resurrect a row deleted from public.members.
-        members = remoteMembers;
-        saveDB('members', members);
-    }
-
-    renderDashboard();
-    renderMembers();
-    renderApprovals();
+    members = data.map(row => mapSupabaseMember({ ...row, plan: row.membership_plans?.name, plan_price: row.membership_plans?.price }));
+    const rowsById = new Map(data.map(row => [row.id, row]));
+    pendingApprovals = members.filter(member => member.applicationStatus === 'pending').map(member => ({
+        id: member.id, fullName: member.name, email: member.email, username: member.username,
+        plan: member.plan, planPrice: rowsById.get(member.id)?.profile_details?.requested_price ?? member.planPrice,
+        supabaseRecord: { id: member.id }, startDate: member.startDate, endDate: member.expiry,
+        submittedAt: member.registeredAt, status: 'pending', source: 'v2-member-application', memberId: null
+    }));
+    saveDB('members', members);
+    saveDB('pendingApprovals', []);
 }
 
 async function loadSupabaseOperationalData(options = {}) {
@@ -1067,17 +1129,15 @@ async function loadSupabaseOperationalData(options = {}) {
         const { error: archiveError } = await client.rpc('admin_capture_expired_memberships');
         if (archiveError) console.error('Could not archive expired memberships:', archiveError);
     }
-    const [productsResult, salesResult, attendanceResult, renewalsResult, historyResult, reportApplicationsResult] = await Promise.all([
+    const [productsResult, salesResult, attendanceResult, historyResult] = await Promise.all([
         client.from('products').select('*').order('name'),
         client.from('sales')
-            .select('*, sale_items!sale_items_sale_id_fkey(*)')
+            .select('*, sale_items!sale_items_sale_id_fkey(*, products(name), membership_plans(name))')
             .order('sold_at', { ascending: false }),
         client.from('attendance').select('*, members(full_name)').order('time_in', { ascending: false }),
-        client.from('membership_applications').select('*')
-            .eq('application_type', 'renewal').eq('status', 'approved')
-            .order('reviewed_at', { ascending: false }),
-        client.from('membership_history').select('*').order('recorded_at', { ascending: false }),
-        client.from('membership_applications').select('*').order('submitted_at', { ascending: false })
+        client.from('membership_history')
+            .select('*, membership_plans(name, price)')
+            .order('recorded_at', { ascending: false })
     ]);
 
     if (productsResult.error) {
@@ -1100,13 +1160,6 @@ async function loadSupabaseOperationalData(options = {}) {
     } else {
         attendance = attendanceResult.data.map(mapSupabaseAttendance);
     }
-    if (renewalsResult.error) {
-        console.error('Could not load approved renewal applications:', renewalsResult.error);
-        approvedRenewalApplications = [];
-        toast(`Could not load approved renewals for the report: ${renewalsResult.error.message}`, 'error');
-    } else {
-        approvedRenewalApplications = renewalsResult.data.map(mapApprovedRenewalApplication);
-    }
     if (historyResult.error) {
         console.error('Could not load membership history:', historyResult.error);
         reportMembershipHistory = [];
@@ -1124,21 +1177,21 @@ async function loadSupabaseOperationalData(options = {}) {
                 memberId: row.member_id,
                 memberName: member?.name || 'Member',
                 username: member?.username || '',
-                plan: row.previous_plan || row.new_plan || '—',
-                startDate: row.previous_start_date || '',
-                expiry: row.previous_expiry_date || '',
-                price: Number(row.previous_price) || 0,
+                plan: row.membership_plans?.name || '—',
+                startDate: row.start_date || '',
+                expiry: row.expiry_date || '',
+                price: Number(row.amount ?? row.membership_plans?.price) || 0,
                 archivedAt: row.recorded_at,
                 renewedAt: row.notes?.includes('Archived when renewed') ? row.recorded_at : null,
                 eventType: row.event_type,
-                previousPlan: row.previous_plan,
-                previousStartDate: row.previous_start_date,
-                previousExpiry: row.previous_expiry_date,
-                previousPrice: Number(row.previous_price) || 0,
-                newPlan: row.new_plan,
-                newStartDate: row.new_start_date,
-                newExpiry: row.new_expiry_date,
-                newPrice: Number(row.new_price) || 0,
+                previousPlan: row.membership_plans?.name,
+                previousStartDate: row.start_date,
+                previousExpiry: row.expiry_date,
+                previousPrice: Number(row.amount ?? row.membership_plans?.price) || 0,
+                newPlan: row.membership_plans?.name,
+                newStartDate: row.start_date,
+                newExpiry: row.expiry_date,
+                newPrice: Number(row.amount ?? row.membership_plans?.price) || 0,
                 changedAt: row.recorded_at,
                 changedBy: row.event_type
             };
@@ -1146,14 +1199,22 @@ async function loadSupabaseOperationalData(options = {}) {
         reportMembershipHistory = remoteHistory;
         membershipArchives = remoteHistory.filter(row => row.eventType === 'expired');
         planArchives = remoteHistory.filter(row => row.eventType === 'plan_change');
+        approvedRenewalApplications = remoteHistory.filter(row => row.eventType === 'renewal').map(row => ({
+            id: row.id, expectedSaleReference: '', saleRecorded: false,
+            customer: row.memberName, memberId: row.memberId, source: 'membership-history',
+            items: `${row.plan || 'Membership'} Membership Renewal`, total: row.price,
+            date: row.changedAt ? localDateStr(new Date(row.changedAt)) : '', status: 'Paid'
+        }));
     }
-    if (reportApplicationsResult.error) {
-        console.error('Could not load membership applications for reports:', reportApplicationsResult.error);
-        reportApplications = [];
-        toast(`Could not load membership applications for reports: ${reportApplicationsResult.error.message}`, 'error');
-    } else {
-        reportApplications = reportApplicationsResult.data;
-    }
+    // In V2 an application is a member record with application_status.  There
+    // is intentionally no separate membership_applications table.
+    reportApplications = members.map(member => ({
+        id: member.id, full_name: member.name, email: member.email, username: member.username,
+        plan: member.plan, plan_price: member.planPrice, status: member.applicationStatus,
+        application_type: 'registration', submitted_at: member.registeredAt,
+        reviewed_at: member.applicationStatus === 'pending' ? null : member.registeredAt,
+        member_id: member.applicationStatus === 'approved' ? member.id : null
+    }));
     renderStore();
     renderSales();
     renderAttendance();
@@ -1191,9 +1252,9 @@ function subscribeAdminRealtimeUpdates() {
 
     adminRealtimeChannel = client.channel('admin-live-application-and-attendance-updates')
         .on('postgres_changes', {
-            event: '*', schema: 'public', table: 'membership_applications'
+            event: '*', schema: 'public', table: 'members'
         }, payload => {
-            console.info('Membership application changed in Supabase:', payload.eventType);
+            console.info('Member application changed in Supabase:', payload.eventType);
             scheduleAdminRealtimeRefresh(true);
         })
         .on('postgres_changes', {
@@ -1228,27 +1289,37 @@ async function initializeSupabaseAdminData() {
         return false;
     }
 
-    const { data: profile, error: profileError } = await client
-        .from('profiles')
-        .select('role,full_name,username')
-        .eq('id', user.id)
-        .maybeSingle();
-    if (profileError || profile?.role !== 'admin') {
-        console.error('Could not verify the Supabase dashboard profile:', profileError || 'Profile is not an admin.');
-        toast(profileError
-            ? `Could not verify your account: ${profileError.message}`
-            : 'This account is not an admin account.', 'error');
-        if (!profileError) window.location.replace(profile?.role === 'staff' ? 'staff.html' : profile?.role === 'member' ? 'customer.html' : 'index.html');
+    let profile;
+    try {
+        ({ profile } = await window.requireVerifiedAdmin(client));
+    } catch (error) {
+        console.error('Could not verify the V2 admin session:', error);
+        await window.redirectExpiredAdminSession(client);
         return false;
     }
 
     document.getElementById('currentUserName').textContent = profile.full_name || profile.username;
     activeDashboardRole = 'admin';
-    subscribeAdminRealtimeUpdates();
+    const { data: inventory, error: inventoryError } = await client.from('products').select('*').order('name');
+    if (inventoryError) {
+        console.error('Could not load V2 inventory:', inventoryError);
+        toast('Could not load inventory. Refresh the dashboard to try again.', 'error');
+    } else {
+        const mapped = inventory.map(mapSupabaseProduct);
+        products = mapped.filter(product => product.isActive);
+        archivedProducts = mapped.filter(product => !product.isActive);
+    }
+    // V2 stores registrations and member records in public.members.  Load it
+    // before rendering so the dashboard and Membership page use Supabase data,
+    // rather than an empty browser cache from a previous session.
     await loadSupabaseMembershipData();
-    await loadSupabaseOperationalData();
-    await restoreMobileAttendancePairing();
+    await loadSupabaseOperationalData({ captureExpiry: false });
+    subscribeAdminRealtimeUpdates();
     startAdminMembershipRefresh();
+    renderStore();
+    renderDashboard();
+    renderMembers();
+    renderApprovals();
     document.body.classList.remove('admin-auth-pending');
     document.body.classList.add('admin-auth-verified');
     document.getElementById('page-loader')?.classList.add('hidden-loader');
@@ -1836,25 +1907,18 @@ function startQRScanner() {
 async function startPhoneQRPairing(rememberPhone = true) {
     try { await window.requireVerifiedAdmin(); }
     catch (error) { toast(error.message, 'error'); return; }
-    const pairingPassword = await requestPairingPassword('Phone camera access', 'Enter the admin-only phone-pairing password to create a secure QR.');
-    if (!pairingPassword) return;
-    phoneCameraAuthorization = pairingPassword;
     phoneCameraRememberPreference = rememberPhone;
     const { data: settings, error } = await window.ironGrindSupabase.rpc('get_mobile_attendance_pairing_settings');
     if (error) { toast(`Could not check phone pairing setup: ${error.message}`, 'error'); return; }
-    if (!settings?.password_configured) {
-        toast('The phone-camera password has not been set in Supabase yet. Ask the database administrator to configure it.', 'error');
-        return;
-    }
     if (Number(settings?.active_count) >= Number(settings?.max_pairs)) {
         showMobileAttendancePairingModal(null, null, false, true);
         applyPhonePairingCapacityState(settings);
         return;
     }
-    await createPhonePairingSession(rememberPhone, pairingPassword);
+    await createPhonePairingSession(rememberPhone);
 }
 
-async function createPhonePairingSession(rememberPhone = true, pairingPassword) {
+async function createPhonePairingSession(rememberPhone = true) {
     if (!window.ironGrindSupabase) {
         toast('Phone scanning needs an active Supabase connection.', 'error');
         return;
@@ -1862,8 +1926,7 @@ async function createPhonePairingSession(rememberPhone = true, pairingPassword) 
     try { await window.requireVerifiedAdmin(); }
     catch (error) { toast(error.message, 'error'); return; }
     const { data, error } = await window.ironGrindSupabase.rpc('create_mobile_attendance_scan_session', {
-        p_remember_phone: rememberPhone,
-        p_pairing_password: pairingPassword
+        p_remember_phone: rememberPhone
     });
     if (error || !data?.session_id || !data?.token) {
         toast(`Could not connect a phone scanner${error?.message ? `: ${error.message}` : '.'}`, 'error');
@@ -1875,17 +1938,13 @@ async function createPhonePairingSession(rememberPhone = true, pairingPassword) 
         p_token: data.token
     });
     if (validationError || pairingValid !== true) {
-        const removalPin = await requestPairingRemovalPin('Remove incomplete pairing', 'The new QR did not validate. Enter the four-digit admin PIN to remove its reserved slot.');
-        if (removalPin) {
-            await window.ironGrindSupabase.rpc('close_mobile_attendance_scan_session', { p_session_id: data.session_id, p_pairing_pin: removalPin });
-        }
+        await window.ironGrindSupabase.rpc('close_mobile_attendance_scan_session', { p_session_id: data.session_id });
         toast(validationError
-            ? `Supabase could not validate the new phone pairing: ${validationError.message}. Apply migrations 20261104000009 and 20261104000010.`
-            : 'Supabase rejected the new phone pairing. Apply migrations 20261104000009 and 20261104000010, then try again.', 'error');
+            ? `V2 could not validate the new phone pairing: ${validationError.message}`
+            : 'V2 rejected the new phone pairing. Create a fresh QR and try again.', 'error');
         return;
     }
     activeMobileAttendanceSessionId = data.session_id;
-    phoneCameraAuthorization = pairingPassword;
     phoneCameraRememberPreference = rememberPhone;
     activeMobileAttendancePersistent = Boolean(data.remember_phone);
     mobileAttendanceSessionPersistence.set(data.session_id, activeMobileAttendancePersistent);
@@ -1914,7 +1973,6 @@ function showMobileAttendancePairingModal(sessionId, pairingUrl, persistent, cap
         </div>
         <div class="phone-pairing-limit-controls">
             <p id="phonePairingLimitSummary" class="qr-camera-status">Loading…</p>
-            <button class="btn-sm" onclick="changePhonePairingLimit()">Change phone limit</button>
         </div>
         <section class="paired-phones-section" aria-labelledby="pairedPhonesHeading">
             <h4 id="pairedPhonesHeading">Paired phones <span id="pairedPhonesCount" class="paired-phone-count">0</span></h4>
@@ -1992,98 +2050,6 @@ function applyPhonePairingCapacityState(settings) {
     else if (status && slotsFull) status.textContent = 'No free pairing slots.';
 }
 
-function requestPairingPassword(title, description) {
-    if (pairingPasswordPromptResolver) pairingPasswordPromptResolver(null);
-    return new Promise(resolve => {
-        pairingPasswordPromptResolver = resolve;
-        openModal(`<form class="qr-camera-modal" onsubmit="submitPairingPassword(event)">
-            <h3><i class="fas fa-lock"></i> ${escapeDialogText(title)}</h3>
-            <p class="modal-sub">${escapeDialogText(description)} This is separate from your account password.</p>
-            <label for="phonePairingPassword">Phone-pairing password</label>
-            <input id="phonePairingPassword" type="password" maxlength="72" autocomplete="current-password" required autofocus>
-            <p id="phonePairingPasswordError" class="qr-camera-status hidden" role="alert"></p>
-            <div class="modal-actions"><button class="btn-primary" type="submit">Continue</button><button class="btn-sm" type="button" onclick="cancelPairingPasswordPrompt()">Cancel</button></div>
-        </form>`);
-        document.getElementById('phonePairingPassword')?.focus();
-    });
-}
-
-async function submitPairingPassword(event) {
-    event.preventDefault();
-    const value = document.getElementById('phonePairingPassword')?.value || '';
-    if (!value) return;
-    const errorEl = document.getElementById('phonePairingPasswordError');
-    try { await window.requireVerifiedAdmin(); }
-    catch (error) {
-        if (errorEl) { errorEl.textContent = error.message; errorEl.classList.remove('hidden'); }
-        return;
-    }
-    const { data, error } = await window.ironGrindSupabase.rpc('verify_mobile_attendance_pairing_password', { p_password: value });
-    if (error || data !== true) {
-        if (errorEl) {
-            errorEl.textContent = error?.message || 'That phone-pairing password is incorrect. Try again.';
-            errorEl.classList.remove('hidden');
-        }
-        const input = document.getElementById('phonePairingPassword');
-        if (input) { input.value = ''; input.focus(); }
-        return;
-    }
-    const resolve = pairingPasswordPromptResolver;
-    pairingPasswordPromptResolver = null;
-    closeModal(true);
-    resolve?.(value);
-}
-
-function cancelPairingPasswordPrompt() {
-    const resolve = pairingPasswordPromptResolver;
-    pairingPasswordPromptResolver = null;
-    closeModal();
-    resolve?.(null);
-}
-
-function requestPairingRemovalPin(title, description) {
-    if (pairingRemovalPinPromptResolver) pairingRemovalPinPromptResolver(null);
-    return new Promise(resolve => {
-        pairingRemovalPinPromptResolver = resolve;
-        openModal(`<form class="qr-camera-modal" onsubmit="submitPairingRemovalPin(event)">
-            <h3><i class="fas fa-lock"></i> ${escapeDialogText(title)}</h3>
-            <p class="modal-sub">${escapeDialogText(description)}</p>
-            <label for="phonePairingRemovalPin">Four-digit admin PIN</label>
-            <input id="phonePairingRemovalPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required autofocus>
-            <p id="phonePairingRemovalPinError" class="qr-camera-status hidden" role="alert"></p>
-            <div class="modal-actions"><button class="btn-danger" type="submit">Confirm</button><button class="btn-sm" type="button" onclick="cancelPairingRemovalPin()">Cancel</button></div>
-        </form>`);
-        document.getElementById('phonePairingRemovalPin')?.focus();
-    });
-}
-
-async function submitPairingRemovalPin(event) {
-    event.preventDefault();
-    const pin = document.getElementById('phonePairingRemovalPin')?.value || '';
-    const errorEl = document.getElementById('phonePairingRemovalPinError');
-    const { data, error } = await window.ironGrindSupabase.rpc('verify_mobile_attendance_removal_pin', { p_pin: pin });
-    if (error || data?.valid !== true) {
-        if (errorEl) { errorEl.textContent = error?.message || 'Incorrect PIN. Enter the four-digit admin PIN.'; errorEl.classList.remove('hidden'); }
-        if (!error && data?.configured === false && errorEl) {
-            errorEl.textContent = 'The four-digit removal PIN has not been set in the database yet.';
-        }
-        const input = document.getElementById('phonePairingRemovalPin');
-        if (input) { input.value = ''; input.focus(); }
-        return;
-    }
-    const resolve = pairingRemovalPinPromptResolver;
-    pairingRemovalPinPromptResolver = null;
-    closeModal(true);
-    resolve?.(pin);
-}
-
-function cancelPairingRemovalPin() {
-    const resolve = pairingRemovalPinPromptResolver;
-    pairingRemovalPinPromptResolver = null;
-    closeModal(true);
-    resolve?.(null);
-}
-
 function renderPhonePairingSettings(data) {
     if (!data) return;
     window.currentPhonePairingSettings = data;
@@ -2106,58 +2072,6 @@ async function refreshPhonePairingLimitSummary() {
     if (!document.getElementById('phonePairingLimitSummary')) return;
     if (error || !data) { target.textContent = 'Could not load pairing limit.'; return; }
     renderPhonePairingSettings(data);
-}
-
-async function changePhonePairingLimit() {
-    const removalPin = await requestPairingRemovalPin('Authorize limit change', 'Enter the same four-digit PIN used to remove a paired device.');
-    if (!removalPin) {
-        await restorePhonePairingModal(false);
-        return;
-    }
-    pendingPairingLimitPin = removalPin;
-    openModal(`<form class="qr-camera-modal" onsubmit="authorizePhonePairingLimit(event)">
-        <h3><i class="fas fa-mobile-screen-button"></i> Phone pairing limit</h3>
-        <p class="modal-sub">Choose the maximum number of active phone pairings. The default is two.</p>
-        <label for="phonePairingLimitInput">Maximum slots (paired phones + pending QRs)</label>
-        <input id="phonePairingLimitInput" type="number" min="2" max="50" step="1" value="2" required>
-        <div class="modal-actions"><button class="btn-primary" type="submit">Save limit</button><button class="btn-sm" type="button" onclick="cancelPhonePairingLimit()">Cancel</button></div>
-    </form>`);
-    const { data } = await window.ironGrindSupabase.rpc('get_mobile_attendance_pairing_settings');
-    const input = document.getElementById('phonePairingLimitInput');
-    if (input && Number.isInteger(data?.max_pairs)) input.value = data.max_pairs;
-}
-
-async function cancelPhonePairingLimit() {
-    pendingPairingLimitPin = null;
-    closeModal(true);
-    await restorePhonePairingModal(false);
-}
-
-async function authorizePhonePairingLimit(event) {
-    event.preventDefault();
-    const desired = Number(document.getElementById('phonePairingLimitInput')?.value);
-    if (!Number.isInteger(desired) || desired < 2 || desired > 50) {
-        toast('Choose a whole number from 2 to 50.', 'error');
-        return;
-    }
-    const removalPin = pendingPairingLimitPin;
-    if (!removalPin) return;
-    const { error } = await window.ironGrindSupabase.rpc('set_mobile_attendance_pairing_limit', { p_max_pairs: desired, p_removal_pin: removalPin });
-    pendingPairingLimitPin = null;
-    if (error) {
-        toast(`Could not change phone limit: ${error.message}`, 'error');
-        await restorePhonePairingModal(false);
-        return;
-    }
-    toast(`Phone pairing limit set to ${desired}.`, 'success');
-    const { data: settings } = await window.ironGrindSupabase.rpc('get_mobile_attendance_pairing_settings');
-    if (activeMobileAttendanceSessionId && activeMobileAttendancePairingUrl) {
-        showMobileAttendancePairingModal(activeMobileAttendanceSessionId, activeMobileAttendancePairingUrl, activeMobileAttendancePersistent);
-    } else if (settings && Number(settings.paired_count) < Number(settings.max_pairs) && phoneCameraAuthorization) {
-        await createPhonePairingSession(phoneCameraRememberPreference, phoneCameraAuthorization);
-    } else {
-        showMobileAttendancePairingModal(null, null, false, settings ? Number(settings.paired_count) >= Number(settings.max_pairs) : false);
-    }
 }
 
 function startMobileAttendancePolling(sessionId) {
@@ -2228,7 +2142,7 @@ async function refreshPairedAttendancePhones(force = false) {
     if (error) {
         const count = document.getElementById('pairedPhonesCount');
         if (count) count.textContent = '—';
-        list.innerHTML = `<p class="paired-phone-empty">Could not load paired phones: ${escapeHTML(error.message)}. Apply migration 20261104000012.</p>`;
+        list.innerHTML = `<p class="paired-phone-empty">Could not load paired phones from V2: ${escapeHTML(error.message)}.</p>`;
         return;
     }
     const phones = (Array.isArray(data) ? data : []).filter(phone => phone.paired === true || Boolean(phone.paired_at));
@@ -2261,7 +2175,7 @@ async function refreshPairedAttendancePhones(force = false) {
     }
     if (!phones.length) {
         list.innerHTML = listOutOfSync
-            ? `<p class="paired-phone-empty">Supabase reports ${actualPairedCount} paired phones, but this list returned none. Apply migration 20261104000019_list_only_paired_attendance_phones.sql, then reload the admin page.</p>`
+            ? `<p class="paired-phone-empty">V2 reports ${actualPairedCount} paired phones, but the device list returned none. Refresh the page and check the pairing workflow.</p>`
             : '<p class="paired-phone-empty">No phones have paired yet.</p>';
     } else {
         list.innerHTML = phones.map(phone => {
@@ -2276,7 +2190,7 @@ async function refreshPairedAttendancePhones(force = false) {
                 <button class="btn-danger" onclick="endMobileAttendanceSession('${phone.session_id}', true)">End pairing</button>
             </div>`;
         }).join('') + (listOutOfSync
-            ? `<p class="paired-phone-empty">Supabase counts ${actualPairedCount} paired phones, but the device list returned ${pairedPhones.length}. Apply migration 20261104000019_list_only_paired_attendance_phones.sql and refresh the page.</p>`
+            ? `<p class="paired-phone-empty">V2 counts ${actualPairedCount} paired phones, but the device list returned ${pairedPhones.length}. Refresh the page and check the pairing workflow.</p>`
             : '');
     }
 
@@ -2293,7 +2207,7 @@ async function refreshPairedAttendancePhones(force = false) {
         }
         if (pendingCount) pendingCount.textContent = pendingError ? '--' : String(pending.length);
         pendingList.innerHTML = pendingError
-            ? `<p class="paired-phone-empty">Could not load pending QR codes: ${escapeHTML(pendingError.message)}. Apply migration 20261104000021_pending_attendance_pairings.sql.</p>`
+            ? `<p class="paired-phone-empty">Could not load pending V2 QR codes: ${escapeHTML(pendingError.message)}.</p>`
             : pending.length
                 ? pending.map(session => {
                     const createdAt = session.created_at
@@ -2385,14 +2299,11 @@ async function restoreMobileAttendancePairing() {
     }
 }
 
-async function endMobileAttendanceSession(sessionId = activeMobileAttendanceSessionId, keepModalOpen = false, removalPin = null, autoCreateQrWhenSlotFree = true) {
+async function endMobileAttendanceSession(sessionId = activeMobileAttendanceSessionId, keepModalOpen = false, autoCreateQrWhenSlotFree = true) {
     if (!sessionId || !window.ironGrindSupabase) return;
-    if (!removalPin) removalPin = await requestPairingRemovalPin('End phone pairing', 'Enter the four-digit admin PIN to remove this paired phone.');
-    if (!removalPin) {
-        if (keepModalOpen) restorePhonePairingModal(autoCreateQrWhenSlotFree);
-        return;
-    }
-    const { error } = await window.ironGrindSupabase.rpc('close_mobile_attendance_scan_session', { p_session_id: sessionId, p_pairing_pin: removalPin });
+    try { await window.requireVerifiedAdmin(); }
+    catch (error) { toast(error.message, 'error'); return; }
+    const { error } = await window.ironGrindSupabase.rpc('close_mobile_attendance_scan_session', { p_session_id: sessionId });
     if (error) {
         toast(`Could not end phone pairing: ${error.message}`, 'error');
         if (keepModalOpen) restorePhonePairingModal(autoCreateQrWhenSlotFree);
@@ -2428,8 +2339,8 @@ async function restorePhonePairingModal(autoCreateQrWhenSlotFree = true) {
     const hasCurrentSession = activeSessionId && mobileAttendanceSessionIds.has(activeSessionId) && activeUrl;
     const hasDeviceSlot = settings && Number(settings.active_count) < Number(settings.max_pairs)
         && Number(settings.paired_count) < Number(settings.max_pairs);
-    if (!hasCurrentSession && autoCreateQrWhenSlotFree && hasDeviceSlot && phoneCameraAuthorization) {
-        await createPhonePairingSession(phoneCameraRememberPreference, phoneCameraAuthorization);
+    if (!hasCurrentSession && autoCreateQrWhenSlotFree && hasDeviceSlot) {
+        await createPhonePairingSession(phoneCameraRememberPreference);
         return;
     }
     showMobileAttendancePairingModal(
@@ -2629,16 +2540,17 @@ function findMemberFromQR(value) {
     if (parts[0]?.toUpperCase() !== 'IRONGRIND' || !parts[1]) return null;
     const identifier = parts[1].trim();
     const normalizedIdentifier = identifier.toLowerCase();
-    return members.find(member =>
-        String(member.id).toLowerCase() === normalizedIdentifier
-        || String(member.authUserId || '').toLowerCase() === normalizedIdentifier
-        || String(member.username || '').toLowerCase() === normalizedIdentifier
-    ) || null;
+    const idMatch = members.find(member => String(member.id).toLowerCase() === normalizedIdentifier)
+        || members.find(member => String(member.authUserId || '').toLowerCase() === normalizedIdentifier);
+    if (idMatch) return idMatch;
+    const matches = members.filter(member => String(member.username || '').toLowerCase() === normalizedIdentifier);
+    return matches.length === 1 ? matches[0] : null;
 }
 
 async function resolveMemberFromQR(value) {
     const cachedMember = findMemberFromQR(value);
-    if (cachedMember) return cachedMember;
+    const cachedIdentifier = value.split('|')[1]?.trim();
+    if (cachedMember && (!window.ironGrindSupabase || (cachedIdentifier && isUUID(cachedIdentifier)))) return cachedMember;
 
     const [prefix, ...identifierParts] = value.split('|');
     const identifier = identifierParts.join('|').trim();
@@ -2736,42 +2648,6 @@ async function checkOut(id) {
 }
 
 /* ========== STORE ========== */
-async function unlockStore() {
-    const passwordInput = document.getElementById('storeAccessPassword');
-    const status = document.getElementById('storeAccessStatus');
-    const password = passwordInput?.value || '';
-    if (!password) {
-        status.textContent = 'Enter the Store password to continue.';
-        return;
-    }
-    const client = window.ironGrindSupabase;
-    if (!client) {
-        status.textContent = 'Store password verification is unavailable. Reload and try again.';
-        return;
-    }
-
-    status.textContent = 'Checking password…';
-    const { data, error } = await client.functions.invoke('verify-store-password', {
-        body: { password },
-    });
-    if (error || !data?.authorized) {
-        status.textContent = error
-            ? 'Could not verify the password. Check that the Supabase function is deployed and STORE_ACCESS_PASSWORD is configured.'
-            : (data?.error || 'Incorrect Store password.');
-        passwordInput.value = '';
-        passwordInput.focus();
-        return;
-    }
-
-    status.textContent = '';
-    passwordInput.value = '';
-    const storeUnlockKey = adminStoreUnlockKey();
-    if (storeUnlockKey) localStorage.setItem(storeUnlockKey, 'true');
-    document.getElementById('storeLocked').classList.add('hidden');
-    document.getElementById('storeUnlocked').classList.remove('hidden');
-    renderStore();
-}
-
 function renderStore() {
     const query = (document.getElementById('inventorySearch')?.value || '').trim().toLowerCase();
     const status = document.getElementById('inventoryStockFilter')?.value || 'all';
@@ -2859,7 +2735,8 @@ function restockProduct(id) {
             : [['gram', 'g'], ['kilogram', 'kg'], ['ounce', 'oz'], ['pound', 'lb']];
     openModal(`
         <h3><i class="fas fa-boxes-stacked"></i> Restock ${escapeHTML(product.name)}</h3>
-        <p class="modal-sub">Current stock: ${escapeHTML(formatProductStock(product))}.${product.expiryDate ? ` Only add stock with the same expiry date (${escapeHTML(product.expiryDate)}).` : ' Add dated stock as a separate product record.'}</p>
+        <p class="modal-sub">Current stock: ${escapeHTML(formatProductStock(product))}. Supabase restocks create a new batch.</p>
+        <div class="form-group"><label for="rsExpiryDate">New batch expiry date</label><input id="rsExpiryDate" type="date" min="${todayStr()}"></div>
         <div class="form-row" style="margin-bottom:14px;"><div class="form-group"><label for="rsQuantity">Quantity to add</label><input type="number" id="rsQuantity" min="0.001" step="${isDiscreteUnit(currentUnit) ? '1' : '0.001'}" placeholder="Enter quantity"></div><div class="form-group"><label for="rsUnit">Unit</label><select id="rsUnit" onchange="updateRestockQuantityInput()">${compatibleUnits.map(([value, label]) => `<option value="${value}"${value === currentUnit ? ' selected' : ''}>${label}</option>`).join('')}</select></div></div>
         <div class="modal-actions"><button class="btn-sm" onclick="closeModal()">Cancel</button><button class="btn-primary" onclick="runWithButtonLoading(this, () => submitRestock('${product.id}'), 'Adding stock…')">Add stock</button></div>
     `);
@@ -2878,20 +2755,29 @@ async function submitRestock(id) {
     const quantity = Number(document.getElementById('rsQuantity')?.value);
     const quantityUnit = document.getElementById('rsUnit')?.value || product?.stockUnit || 'item';
     const unit = product?.stockUnit || 'item';
-    if (product && productIsExpired(product)) { toast('Add fresh stock as a separate product record.', 'error'); return; }
     if (!product || !Number.isFinite(quantity) || quantity <= 0 || (isDiscreteUnit(quantityUnit) && !Number.isInteger(quantity))) {
         toast(isDiscreteUnit(quantityUnit) ? `Enter a positive whole number of ${stockUnitLabel(quantityUnit)}.` : 'Enter a positive stock quantity.', 'error');
         return;
     }
     if (window.ironGrindSupabase) {
         if (!isUUID(id)) { toast('This product is not stored in Supabase and cannot be restocked yet.', 'error'); return; }
-        const { data, error } = await window.ironGrindSupabase.rpc('restock_product', {
+        const expiry = document.getElementById('rsExpiryDate')?.value || null;
+        if ((!expiry && (product.category === 'Supplement' || product.expiryDate)) || (expiry && expiry < todayStr())) {
+            toast('Enter an expiry date of today or later.', 'error');
+            return;
+        }
+        const stockQuantity = stockDeductionForSale({ ...product, inventoryUnit: quantityUnit, stockUnit: unit }, quantity);
+        if (!Number.isInteger(stockQuantity) || stockQuantity <= 0) {
+            toast(`Enter a quantity that converts to a whole number of ${stockUnitLabel(unit)}.`, 'error');
+            return;
+        }
+        const { data, error } = await window.ironGrindSupabase.rpc('create_product_batch', {
             p_product_id: id,
-            p_quantity: quantity,
-            p_quantity_unit: quantityUnit
+            p_stock_quantity: stockQuantity,
+            p_expiry_date: expiry
         });
         if (error) { toast(`Could not restock in Supabase: ${error.message}`, 'error'); return; }
-        product.stock = Number(data);
+        products.push(mapSupabaseProduct(data));
     } else {
         product.stock = Number(product.stock || 0) + stockDeductionForSale({ ...product, inventoryUnit: quantityUnit, stockUnit: unit }, quantity);
         try { saveDB('products', products); }
@@ -3719,7 +3605,7 @@ function getMemberActivityStatus(member) {
 
 function getMemberReportRows(period, status = 'All') {
     return members.filter(member =>
-        reportDateMatchesPeriod(member.startDate || member.registeredAt, period)
+        reportDateMatchesPeriod(status === 'Expired' ? member.expiry : member.startDate || member.registeredAt, period)
         && (status === 'All' || getMemberActivityStatus(member) === status)
     );
 }
@@ -3973,7 +3859,10 @@ function getSelectedReportPeriod() {
 function reportDateMatchesPeriod(value, period) {
     if (!value || !period) return false;
     const text = String(value);
-    const date = /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 10) : localDateStr(new Date(text));
+    if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text >= period.from && text <= period.to;
+    const timestamp = new Date(text);
+    if (Number.isNaN(timestamp.getTime())) return false;
+    const date = localDateStr(timestamp);
     return /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= period.from && date <= period.to;
 }
 
@@ -4021,7 +3910,7 @@ function getArchiveReportRows(type, period) {
     if (['archives', 'member-archives'].includes(type)) {
         membershipArchives.filter(isMembershipArchiveReady).forEach(record => rows.push({
             kind: 'expired-membership', member: record.memberName, plan: record.plan || '-',
-            previousExpiry: '-', archivedAt: record.expiry || '-', date: record.archivedAt || record.expiry
+            previousExpiry: '-', archivedAt: record.expiry || '-', date: record.expiry || record.archivedAt
         }));
         planArchives.forEach(record => rows.push({
             kind: 'plan-change', member: record.memberName,

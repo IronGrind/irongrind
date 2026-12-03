@@ -11,7 +11,6 @@ let memberHasPendingRenewal = false;
 let memberHasPendingPlanChange = false;
 let customerAttendanceChannel = null;
 let customerRenewalChannel = null;
-let memberApplicationNoticeShown = false;
 let planChangeSubmissionConfirmed = false;
 (function guardCustomer() {
     session = JSON.parse(
@@ -148,7 +147,6 @@ function memberApplicationNoticeSeen(userId, applicationId) {
 
 function showMemberApplicationResult(application, userId) {
     if (!application?.id || !['approved', 'rejected'].includes(application.status) || memberApplicationNoticeSeen(userId, application.id)) return;
-    memberApplicationNoticeShown = true;
     const pendingKey = 'ig_member_application_notifications_pending';
     try {
         const pending = JSON.parse(localStorage.getItem(pendingKey) || '[]').filter(item => item?.id !== application.id);
@@ -331,53 +329,13 @@ function openModal(html) {
     document.getElementById('modalOverlay').classList.remove('hidden');
 }
 function closeModal() {
-    if (memberTourActive) finishMemberTour();
     document.getElementById('modalOverlay').classList.add('hidden');
 }
-
-// ===== FIRST-VISIT MEMBER WELCOME =====
-let memberTourActive = false;
 
 function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, char => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[char]);
-}
-
-function memberTourStorageKey() {
-    const member = getCurrentMember();
-    const identity = member?.authUserId || member?.id || session?.username;
-    return identity ? `ig_member_tour_seen_${String(identity).toLowerCase()}` : null;
-}
-
-function showMemberWelcome() {
-    const storageKey = memberTourStorageKey();
-    if (!storageKey || memberTourActive || memberApplicationNoticeShown) return;
-    let alreadySeen = false;
-    try {
-        const legacyKey = `ig_member_tour_seen_${String(session?.username || 'member').toLowerCase()}`;
-        alreadySeen = localStorage.getItem(storageKey) === 'true'
-            || localStorage.getItem(legacyKey) === 'true';
-        // Record the first display immediately, including refreshes before dismissal.
-        localStorage.setItem(storageKey, 'true');
-    }
-    catch { alreadySeen = true; }
-    if (alreadySeen) return;
-    memberTourActive = true;
-    const firstName = escapeHTML((session?.fullName || session?.username || 'Member').trim().split(/\s+/)[0]);
-    openModal(`<section class="member-onboarding" role="dialog" aria-modal="true" aria-labelledby="memberTourTitle">
-        <div class="onboarding-mark"><i class="fas fa-dumbbell"></i></div>
-        <h2 id="memberTourTitle">Welcome, ${firstName}!</h2>
-        <p class="onboarding-copy">Show your QR code at the gym to check in and out.</p>
-        <div class="onboarding-actions"><button class="btn-primary" onclick="finishMemberTour()">Got it</button></div>
-    </section>`);
-}
-
-function finishMemberTour() {
-    memberTourActive = false;
-    const storageKey = memberTourStorageKey();
-    try { if (storageKey) localStorage.setItem(storageKey, 'true'); } catch {}
-    document.getElementById('modalOverlay').classList.add('hidden');
 }
 
 function printQRCode() {
@@ -438,12 +396,17 @@ function updateMemberStatus() {
     }
     const today = todayStr();
     const expired = m.expiry < today;
+    const expiryDate = new Date(`${m.expiry}T12:00:00+08:00`);
+    const expiry = Number.isNaN(expiryDate.getTime()) ? m.expiry : expiryDate.toLocaleDateString('en-PH', {
+        timeZone: 'Asia/Manila', month: 'short', day: 'numeric', year: 'numeric'
+    });
+    statusEl.classList.toggle('member-expired', expired);
     if (memberHasPendingRenewal) {
-        statusEl.textContent = `Your renewal request is waiting for gym approval. Membership expiry: ${m.expiry}.`;
+        statusEl.textContent = `Your renewal request is waiting for gym approval. Membership expires ${expiry}.`;
     } else if (expired) {
-        statusEl.innerHTML = `Your membership <strong style="color:#e74c3c;">expired</strong> on ${m.expiry}. You can request renewal below.`;
+        statusEl.textContent = `Your membership expired on ${expiry}. You can request renewal below.`;
     } else {
-        statusEl.innerHTML = `Your <strong>${m.plan}</strong> membership is active · Expires ${m.expiry}`;
+        statusEl.textContent = `Your ${m.plan} membership is active through ${expiry}.`;
     }
 }
 
@@ -1221,7 +1184,6 @@ document.addEventListener('DOMContentLoaded', () => {
     renderMembershipProgress();
     renderAttendanceHistory();
     renderStore();
-    window.setTimeout(showMemberWelcome, 2600);
     });
 });
 
@@ -1232,7 +1194,7 @@ async function loadSupabaseMember() {
     if (authError || !user) return;
     const { data: row, error } = await client
         .from('members')
-        .select('*')
+        .select('*, membership_plans(name, price)')
         .eq('auth_user_id', user.id)
         .maybeSingle();
     if (error || !row) {
@@ -1245,12 +1207,12 @@ async function loadSupabaseMember() {
         name: row.full_name,
         dateOfBirth: row.date_of_birth,
         sex: row.sex,
-        plan: row.plan,
-        planPrice: Number(row.plan_price) || (typeof row.paid === 'number' ? row.paid : 0),
+        plan: row.membership_plans?.name || row.plan,
+        planPrice: Number(row.membership_plans?.price ?? row.plan_price) || 0,
         startDate: row.start_date,
         expiry: row.expiry_date || row.end_date,
-        status: row.status,
-        paid: typeof row.paid === 'boolean' ? row.paid : Number(row.paid) > 0,
+        status: row.membership_status || row.status,
+        paid: row.application_status === 'approved' || (typeof row.paid === 'boolean' ? row.paid : Number(row.paid) > 0),
         goal: (row.fitness_goals || [])[0] || 'General Fitness',
         contact: row.mobile,
         email: user.email || row.email,

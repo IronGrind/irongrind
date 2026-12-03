@@ -1,11 +1,11 @@
 // Public browser configuration. The publishable key is safe to expose when
 // database tables are protected by Row Level Security policies.
-const IRON_GRIND_SUPABASE_URL = 'https://nttsrdassmzvtaamyogi.supabase.co';
-const IRON_GRIND_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_aJUpD0v8XUengFdItDJGQw_rZK4anzm';
+const IRON_GRIND_SUPABASE_URL = 'https://wylnofhmnhjswdkumgny.supabase.co';
+const IRON_GRIND_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ws0kvRQ3eUFfiHQIhu6v1w_HLGJPwqG';
 
 // Authentication lasts for the current browser session. The login form's
 // Remember me option stores only the login identifier, never this auth token.
-const IRON_GRIND_AUTH_STORAGE_KEY = 'sb-nttsrdassmzvtaamyogi-auth-token';
+const IRON_GRIND_AUTH_STORAGE_KEY = 'sb-wylnofhmnhjswdkumgny-auth-token';
 // Remove the auth token and UI marker left by the previous Remember me
 // implementation, which stored a persistent session regardless of the choice.
 if (!document.body?.classList.contains('register-body')) {
