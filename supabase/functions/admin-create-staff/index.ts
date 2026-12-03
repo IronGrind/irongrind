@@ -15,6 +15,10 @@ Deno.serve(async request => {
     });
     const { data: { user }, error } = await caller.auth.getUser();
     if (error || !user) return reply({ error: 'Sign in again.' }, 401);
+    const bearer = request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') || '';
+    let aal = '';
+    try { aal = JSON.parse(atob(bearer.split('.')[1] || '')).aal || ''; } catch { /* reject below */ }
+    if (aal !== 'aal2') return reply({ error: 'Complete administrator MFA before managing staff accounts.' }, 403);
     const { data: profile, error: profileError } = await caller.from('authorized_accounts')
       .select('role,is_active').eq('auth_user_id', user.id).single();
     if (profileError || profile?.role !== 'admin' || !profile.is_active) return reply({ error: 'Active admin access required.' }, 403);
@@ -46,6 +50,22 @@ Deno.serve(async request => {
         .eq('id', id).eq('role', 'staff').select('id').maybeSingle();
       if (updateError || !updated) return reply({ error: 'Could not update the staff account.' }, 500);
       return reply({ id, isActive });
+    }
+    if (action === 'set_password') {
+      const id = typeof body.id === 'string' ? body.id : '';
+      const password = typeof body.password === 'string' ? body.password : '';
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return reply({ error: 'Invalid staff account.' }, 400);
+      if (password.length < 12 || password.length > 128 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9\s]/.test(password)) {
+        return reply({ error: 'Use 12–128 characters with uppercase and lowercase letters, a number, and a symbol.' }, 400);
+      }
+      const { data: account, error: accountError } = await admin.from('authorized_accounts')
+        .select('auth_user_id').eq('id', id).eq('role', 'staff').maybeSingle();
+      if (accountError) return reply({ error: 'Could not load this staff account.' }, 500);
+      if (!account) return reply({ error: 'Staff account not found.' }, 404);
+      if (!account.auth_user_id) return reply({ error: 'This imported staff account is not linked to a V2 login yet.' }, 409);
+      const { error: passwordError } = await admin.auth.admin.updateUserById(account.auth_user_id, { password });
+      if (passwordError) return reply({ error: 'Could not set the staff password.' }, 400);
+      return reply({ id, passwordUpdated: true });
     }
     if (action !== 'create') return reply({ error: 'Unsupported staff account action.' }, 400);
     const username = typeof body.username === 'string' ? body.username.trim().toLowerCase() : '';
