@@ -360,6 +360,8 @@ async function handleLogin(event) {
                     if (staffError || !staff?.is_active || !['admin', 'staff'].includes(staff.role)) throw new Error('Active administrator or staff access is required.');
                     if (staff.role === 'admin') {
                         await window.verifyAdminAuthenticator(supabaseClient);
+                        const { error: activationError } = await supabaseClient.rpc('activate_account_session');
+                        if (activationError) throw new Error('Could not secure your administrator session. Please sign in again.');
                         setLoginProgress('Opening dashboard…');
                         saveLoginSession({
                             role: 'admin', username: staff.username, fullName: staff.full_name, loginTime: new Date().toISOString()
@@ -408,9 +410,9 @@ async function handleLogin(event) {
             }
 
             const { data: profile, error: profileError } = await supabaseClient
-                .from('profiles')
+                .from(isAdmin ? 'authorized_accounts' : 'profiles')
                 .select('role, username, full_name')
-                .eq('id', data.user.id)
+                .eq(isAdmin ? 'auth_user_id' : 'id', data.user.id)
                 .single();
 
             if (profileError || !profile) {

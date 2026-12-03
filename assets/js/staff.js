@@ -850,7 +850,7 @@ document.addEventListener('visibilitychange', () => {
     try {
         const { data: { user }, error } = await staffClient.auth.getUser();
         if (error || !user) return location.replace('index.html?role=admin');
-        const { data: profile, error: profileError } = await staffClient.from('profiles').select('role,is_active,full_name').eq('id', user.id).single();
+        const { data: profile, error: profileError } = await staffClient.from('authorized_accounts').select('role,is_active,full_name').eq('auth_user_id', user.id).single();
         if (profileError || profile?.role !== 'staff' || !profile.is_active) return location.replace('index.html?role=admin');
         staffUser = user;
         document.getElementById('staffIdentity').textContent = profile.full_name;
