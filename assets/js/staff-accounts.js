@@ -1,5 +1,8 @@
 const staffAccountsClient = window.ironGrindSupabase;
 const staffAccountForm = document.getElementById('staffAccountForm');
+const staffTimestamp = new Intl.DateTimeFormat('en-PH', {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila',
+});
 
 function composeStaffName(firstName, middleInitial, lastName) {
     const first = firstName.trim().replace(/\s+/g, ' ');
@@ -85,7 +88,9 @@ async function loadStaffAccounts() {
                 ['Email', account.email],
                 ['Mobile number', account.phone_number],
                 ['Gender', account.gender],
-                ['Created', created && !Number.isNaN(created.getTime()) ? created.toLocaleDateString('en-PH', { timeZone: 'Asia/Manila' }) : ''],
+                ['Created at', created && !Number.isNaN(created.getTime()) ? staffTimestamp.format(created) : ''],
+                ['Password reset at', account.password_reset_history_unavailable ? 'Unavailable' :
+                    account.password_reset_at ? staffTimestamp.format(new Date(account.password_reset_at)) : 'No reset recorded'],
             ]) {
                 const field = document.createElement('div');
                 const title = document.createElement('dt');
@@ -182,9 +187,12 @@ async function loadStaffAccounts() {
                 formStatus.classList.remove('error');
                 formStatus.textContent = 'Setting new password…';
                 try {
-                    await callStaffAccountService({ action: 'set_password', id: account.id, password });
+                    const result = await callStaffAccountService({ action: 'set_password', id: account.id, password });
                     clearPasswordForm();
-                    setStaffAccountsMessage(`Password updated for ${account.full_name}. Give the new password to the staff member directly.`);
+                    await loadStaffAccounts();
+                    setStaffAccountsMessage(result?.auditRecorded === true
+                        ? `Password updated for ${account.full_name}.`
+                        : 'Password updated. The reset timestamp could not be confirmed.', result?.auditRecorded !== true);
                 } catch (error) {
                     formStatus.textContent = error.message || 'Could not set the new password.';
                     formStatus.classList.add('error');

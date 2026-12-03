@@ -33,8 +33,13 @@ Deno.serve(async request => {
       const staff = await Promise.all((staffRows || []).map(async account => {
         if (!account.auth_user_id) return { ...account, email: '', phone_number: '', gender: '' };
         const { data: authUser } = await admin.auth.admin.getUserById(account.auth_user_id);
+        const { data: reset, error: resetError } = await admin.from('activity_logs')
+          .select('occurred_at').eq('entity_type', 'staff_account').eq('entity_id', account.id)
+          .eq('action', 'staff_password_reset').order('occurred_at', { ascending: false }).limit(1).maybeSingle();
         return {
           ...account,
+          password_reset_at: reset?.occurred_at || null,
+          password_reset_history_unavailable: Boolean(resetError),
           email: authUser?.user?.email || '',
           phone_number: authUser?.user?.user_metadata?.phone_number || '',
           gender: authUser?.user?.user_metadata?.gender || '',
@@ -65,7 +70,10 @@ Deno.serve(async request => {
       if (!account.auth_user_id) return reply({ error: 'This imported staff account is not linked to a V2 login yet.' }, 409);
       const { error: passwordError } = await admin.auth.admin.updateUserById(account.auth_user_id, { password });
       if (passwordError) return reply({ error: 'Could not set the staff password.' }, 400);
-      return reply({ id, passwordUpdated: true });
+      const { error: auditError } = await admin.from('activity_logs').insert({
+        actor_auth_user_id: user.id, action: 'staff_password_reset', entity_type: 'staff_account', entity_id: id,
+      });
+      return reply({ id, passwordUpdated: true, auditRecorded: !auditError });
     }
     if (action !== 'create') return reply({ error: 'Unsupported staff account action.' }, 400);
     const username = typeof body.username === 'string' ? body.username.trim().toLowerCase() : '';

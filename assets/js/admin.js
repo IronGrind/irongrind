@@ -3526,7 +3526,7 @@ function getMemberActivityStatus(member) {
 
 function getMemberReportRows(period, status = 'All') {
     return members.filter(member =>
-        reportDateMatchesPeriod(member.startDate || member.registeredAt, period)
+        reportDateMatchesPeriod(status === 'Expired' ? member.expiry : member.startDate || member.registeredAt, period)
         && (status === 'All' || getMemberActivityStatus(member) === status)
     );
 }
@@ -3780,7 +3780,10 @@ function getSelectedReportPeriod() {
 function reportDateMatchesPeriod(value, period) {
     if (!value || !period) return false;
     const text = String(value);
-    const date = /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 10) : localDateStr(new Date(text));
+    if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text >= period.from && text <= period.to;
+    const timestamp = new Date(text);
+    if (Number.isNaN(timestamp.getTime())) return false;
+    const date = localDateStr(timestamp);
     return /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= period.from && date <= period.to;
 }
 
@@ -3828,7 +3831,7 @@ function getArchiveReportRows(type, period) {
     if (['archives', 'member-archives'].includes(type)) {
         membershipArchives.filter(isMembershipArchiveReady).forEach(record => rows.push({
             kind: 'expired-membership', member: record.memberName, plan: record.plan || '-',
-            previousExpiry: '-', archivedAt: record.expiry || '-', date: record.archivedAt || record.expiry
+            previousExpiry: '-', archivedAt: record.expiry || '-', date: record.expiry || record.archivedAt
         }));
         planArchives.forEach(record => rows.push({
             kind: 'plan-change', member: record.memberName,
