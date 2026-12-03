@@ -102,6 +102,10 @@ async function loadRegistrationPlans() {
         console.error('Could not load the membership plan catalogue:', error);
         return;
     }
+    const now = Date.now();
+    const promoDate = new Intl.DateTimeFormat('en-PH', {
+        dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila'
+    });
     for (const input of document.querySelectorAll('input[name="regPlan"]')) {
         const plan = data.find(row => row.name === input.value.split('|')[0]);
         if (!plan) {
@@ -109,14 +113,23 @@ async function loadRegistrationPlans() {
             input.checked = false;
             continue;
         }
-        const now = Date.now();
-        const promoActive = plan.promo_price != null && Date.parse(plan.promo_starts_at) <= now
-            && now < Date.parse(plan.promo_ends_at);
+        const promoStart = Date.parse(plan.promo_starts_at);
+        const promoEnd = Date.parse(plan.promo_ends_at);
+        const promoActive = plan.promo_price != null && promoStart <= now && now < promoEnd;
         const price = Number(promoActive ? plan.promo_price : plan.price);
         input.value = `${plan.name}|${price}`;
         input.dataset.days = plan.duration_days;
-        input.closest('label').querySelector('[data-plan-terms]').textContent =
+        const terms = input.closest('label').querySelector('[data-plan-terms]');
+        terms.textContent =
             `₱${price.toLocaleString('en-PH')}${promoActive ? ` promo (regular ₱${Number(plan.price).toLocaleString('en-PH')})` : ''} · ${plan.duration_days} ${plan.duration_days === 1 ? 'day' : 'days'}`;
+        if (promoActive || (plan.promo_price != null && now < promoStart && promoStart < promoEnd)) {
+            const note = document.createElement('small');
+            note.style.display = 'block';
+            note.textContent = promoActive
+                ? `Promo ends ${promoDate.format(promoEnd)} (PH time)`
+                : `Upcoming promo: ₱${Number(plan.promo_price).toLocaleString('en-PH')}, ${promoDate.format(promoStart)} to ${promoDate.format(promoEnd)} (PH time)`;
+            terms.append(note);
+        }
     }
     updateDatesFromPlan();
 }
