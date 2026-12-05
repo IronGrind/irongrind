@@ -1,6 +1,6 @@
 # IronGrind V2 panel revision audit (December 5, 2026)
 
-Scope: `v2-revisions` at `7f0a92e`, linked Supabase project `wylnofhmnhjswdkumgny`. This is an audit, not an acceptance claim. The private membership backup is outside Git at `%TEMP%/irongrind-v2-membership-before-panel-repair-20261205.json` (131 parsed rows: 58 members, 70 membership history, 3 plans). A full `supabase db dump` was unavailable because Docker was not running; its output file is empty and is not a backup.
+Scope: `v2-revisions` at `7f0a92e`, linked Supabase project `wylnofhmnhjswdkumgny`. This is an audit, not an acceptance claim. Docker Desktop was started, and private Supabase CLI dumps were created outside Git at `%TEMP%/irongrind-v2-before-panel-repair-20261205-data.sql` (4,961,481 bytes) and `%TEMP%/irongrind-v2-before-panel-repair-20261205-schema.sql` (119,550 bytes). The data dump warns about a circular product foreign key, so a restore rehearsal is still needed before a destructive migration. A separate private JSON export contains 131 parsed membership rows: 58 members, 70 membership history, and 3 plans.
 
 | Panel request | Status | Verified evidence / remaining work |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ Scope: `v2-revisions` at `7f0a92e`, linked Supabase project `wylnofhmnhjswdkumgn
 
 ## Safe next implementation order
 
-1. Preserve the private backup and make a full restorable database backup; confirm exact source-to-target identity and request counts.
+1. Preserve the private SQL backups and rehearse a restore; confirm exact source-to-target identity and request counts.
 2. Replace `membership_applications` references with a normalized V2 request model, migrate the 70 imported snapshots losslessly, and implement RLS and staff/admin review for registration, renewal, and plan changes. Keep archival JSON until restore verification succeeds.
 3. Restore the five missing frontend RPCs or move their clients to existing secure V2 endpoints. Include member product read access and check all RPC signatures/grants.
 4. Update ERD, Definition of Terms, implementation guide, and both defense documents from the verified schema and UI.
