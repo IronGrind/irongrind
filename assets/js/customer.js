@@ -1283,13 +1283,13 @@ async function loadSupabaseMember() {
         console.error('Could not load products from Supabase:', productsResult.error);
     } else {
         supabaseProducts = productsResult.data.map(product => ({
-            id: product.id,
+            id: product.product_id ?? product.id,
             name: product.name,
             category: product.category === 'supplement' ? 'Supplement' : 'Merch',
-            price: Number(product.price_per_unit) || 0,
+            price: Number(product.selling_price ?? product.price_per_unit) || 0,
             ...mapProductOffer(product),
             inventoryUnit: product.unit || (product.category === 'supplement' ? 'gram' : 'item'),
-            stock: Number(product.stock) || 0,
+            stock: Number(product.stock_quantity ?? product.stock) || 0,
             size: product.size || '',
             image: product.image_path || ''
         }));

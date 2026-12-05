@@ -439,11 +439,11 @@ async function handleLogin(event) {
                 return;
             }
 
-            const { data: profile, error: profileError } = await supabaseClient
-                .from(isAdmin ? 'authorized_accounts' : 'profiles')
-                .select('role, username, full_name')
-                .eq(isAdmin ? 'auth_user_id' : 'id', data.user.id)
-                .single();
+            const profileQuery = supabaseClient
+                .from(isAdmin ? 'authorized_accounts' : 'members')
+                .select(isAdmin ? 'role, username, full_name' : 'id, username, full_name, application_status')
+                .eq('auth_user_id', data.user.id);
+            const { data: profile, error: profileError } = await profileQuery.maybeSingle();
 
             if (profileError || !profile) {
                 await supabaseClient.auth.signOut({ scope: 'local' });
@@ -459,35 +459,16 @@ async function handleLogin(event) {
                 return;
             }
             if (role === 'customer') {
-                const { data: member, error: memberError } = await supabaseClient
-                    .from('members')
-                    .select('id')
-                    .eq('auth_user_id', data.user.id)
-                    .maybeSingle();
-                if (memberError) {
+                if (!profile.id) {
                     await supabaseClient.auth.signOut({ scope: 'local' });
                     showError('We could not check your membership. Please contact the gym admin.');
                     return;
                 }
-                if (!member) {
-                    const { data: application, error: applicationError } = await supabaseClient
-                        .from('membership_applications')
-                        .select('id, status, application_type, plan')
-                        .eq('auth_user_id', data.user.id)
-                        .order('submitted_at', { ascending: false })
-                        .limit(1)
-                        .maybeSingle();
+                if (profile.application_status !== 'approved') {
                     await supabaseClient.auth.signOut({ scope: 'local' });
-                    if (applicationError) {
-                        showError('We could not check your application status. Please contact the gym admin.');
-                        return;
-                    }
-                    if (application?.status === 'rejected' && showRejectedApplicationPopup(application, data.user.id)) return;
-                    showError(application?.status === 'rejected'
+                    showError(profile.application_status === 'rejected'
                         ? 'Your application was not approved. Please contact the gym admin.'
-                        : application
-                            ? 'Your membership application is awaiting admin approval.'
-                            : 'No registration application was found for this account. Please contact the gym admin to recover your registration.');
+                        : 'Your membership application is awaiting admin approval.');
                     return;
                 }
             }
