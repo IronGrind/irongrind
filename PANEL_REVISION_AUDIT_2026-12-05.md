@@ -1,6 +1,6 @@
 # IronGrind V2 panel revision audit (December 5, 2026)
 
-Scope: `v2-revisions` at `7f0a92e`, linked Supabase project `wylnofhmnhjswdkumgny`. This is an audit, not an acceptance claim. Docker Desktop was started, and private Supabase CLI dumps were created outside Git at `%TEMP%/irongrind-v2-before-panel-repair-20261205-data.sql` (4,961,481 bytes) and `%TEMP%/irongrind-v2-before-panel-repair-20261205-schema.sql` (119,550 bytes). The data dump warns about a circular product foreign key, so a restore rehearsal is still needed before a destructive migration. A separate private JSON export contains 131 parsed membership rows: 58 members, 70 membership history, and 3 plans.
+Scope: `v2-revisions` initially at `7f0a92e`, linked Supabase project `wylnofhmnhjswdkumgny`. This is an audit, not an acceptance claim. Docker Desktop was started. Private CLI dumps were saved outside Git at `%TEMP%/irongrind-v2-before-panel-repair-20261205-data.sql` (4,961,481 bytes), `%TEMP%/irongrind-v2-before-panel-repair-20261205-schema.sql` (119,550 bytes), and `%TEMP%/irongrind-v2-before-panel-repair-20261205-auth-data.sql` (21,554 bytes). Auth and public data were restored into an isolated local V2 Supabase database. Local and linked counts matched: 3 Auth users, 58 members, 70 history records, 20 products, 97 sales, 97 sale items, 1,360 logs, and 3 plans. A separate private JSON export contains 131 parsed membership rows. Storage file bytes are not part of this database backup.
 
 | Panel request | Status | Verified evidence / remaining work |
 | --- | --- | --- |
@@ -24,12 +24,12 @@ Scope: `v2-revisions` at `7f0a92e`, linked Supabase project `wylnofhmnhjswdkumgn
 - `7f0a92e`: remote catalog confirms `staff_pending_membership_requests()` and `review_membership_request(uuid,text)` exist with authenticated execute grants. The first returns pending registrations only. Live staff load/approve/reject, renewal, and plan-change were not tested.
 - Frontend table audit: `membership_applications` is referenced by `auth.js`, `register.js`, and `customer.js`, but is absent from linked V2 public schema.
 - Frontend RPC audit: `admin_record_membership_change`, `record_walk_in_sale`, `update_own_member_personal_info`, `list_member_device_approvals`, and `decide_member_device_approval` are referenced but absent remotely. Other RPC signatures, all grants, and complete role policy behavior still need detailed verification.
-- RLS is enabled on core public tables. Remote policy review showed member reads on `members`, membership history, attendance, and admin reads on reports/logs; products have admin and staff SELECT policies but no member SELECT policy. Member store needs a secure read path.
+- RLS is enabled on core public tables. Remote policy review showed member reads on `members`, membership history, attendance, and admin reads on reports/logs. Migration `20261205000002_v2_member_product_catalog.sql` was checked locally, dry-run, and applied to add active-product SELECT for approved linked members. Authenticated member store UI verification is pending.
 - The shared browser tool is unavailable in this session. No live admin MFA, staff, or member UI flow, console, or network claim can be made.
 
 ## Safe next implementation order
 
-1. Preserve the private SQL backups and rehearse a restore; confirm exact source-to-target identity and request counts.
+1. Preserve the private SQL backups and local restore; confirm exact source-to-target identity and request counts before any normalization migration.
 2. Replace `membership_applications` references with a normalized V2 request model, migrate the 70 imported snapshots losslessly, and implement RLS and staff/admin review for registration, renewal, and plan changes. Keep archival JSON until restore verification succeeds.
 3. Restore the five missing frontend RPCs or move their clients to existing secure V2 endpoints. Include member product read access and check all RPC signatures/grants.
 4. Update ERD, Definition of Terms, implementation guide, and both defense documents from the verified schema and UI.
