@@ -369,6 +369,32 @@ body.portal-dashboard.admin-dashboard .admin-trusted-device-info {
 }
 body.portal-dashboard.admin-dashboard :is(.btn-sm, .btn-logout, .btn-settings) { border-radius: 9px; }
 body.portal-dashboard.admin-dashboard .registration-notice { border-radius: 12px; }
+body.portal-dashboard.admin-dashboard .approval-plan-filter {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin: 14px 0 2px;
+    color: var(--portal-muted);
+    font-size: .85rem;
+}
+body.portal-dashboard.admin-dashboard .approval-plan-filter select {
+    min-width: 170px;
+    min-height: 40px;
+    padding: 8px 34px 8px 12px;
+    border: 1px solid var(--portal-border);
+    border-radius: 9px;
+    background: var(--portal-inset);
+    color: var(--portal-text);
+    font: inherit;
+}
+body.portal-dashboard.admin-dashboard .approval-plan-filter-summary {
+    min-height: 1.2em;
+    margin: 4px 0 12px;
+    color: var(--portal-muted);
+    font-size: .78rem;
+    text-align: right;
+}
 @media (max-width: 1024px) {
     body.portal-dashboard.admin-dashboard .sidebar { max-height: none; }
     body.portal-dashboard.admin-dashboard .dashboard { gap: 12px; }
@@ -382,4 +408,7 @@ body.portal-dashboard.admin-dashboard .registration-notice { border-radius: 12px
     body.portal-dashboard.admin-dashboard .panel-header { gap: 10px; }
     body.portal-dashboard.admin-dashboard .membership-header-actions { width: 100%; flex-wrap: wrap; }
     body.portal-dashboard.admin-dashboard .membership-header-actions > button { flex: 1 1 145px; }
+    body.portal-dashboard.admin-dashboard .approval-plan-filter { align-items: stretch; flex-direction: column; }
+    body.portal-dashboard.admin-dashboard .approval-plan-filter select { width: 100%; }
+    body.portal-dashboard.admin-dashboard .approval-plan-filter-summary { text-align: left; }
 }

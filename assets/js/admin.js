@@ -51,6 +51,7 @@ let membershipArchives = [];
 let currentPlanFilter = 'all';
 let currentMemberTab = 'members';
 let currentApprovalType = 'registration';
+let currentApprovalPlanFilter = 'all';
 let currentSalesView = 'membership';
 let dashboardSalesPeriod = 'week';
 let inventoryCategoryFilter = 'all';
@@ -542,6 +543,13 @@ function switchApprovalType(type) {
     renderApprovals(currentApprovalType);
 }
 
+function filterApprovalsByPlan(plan) {
+    currentApprovalPlanFilter = ['monthly', 'half month', 'walk-in'].includes(String(plan || '').toLowerCase())
+        ? String(plan).toLowerCase()
+        : 'all';
+    renderApprovals(currentApprovalType);
+}
+
 function logout(forgetDevice = false) {
     askConfirmation(forgetDevice ? 'Forget this trusted browser?' : 'Log out?', forgetDevice ? 'This revokes this browser’s administrator trust and ends its dashboard and scanner sessions. You will need to verify again the next time you sign in here.' : 'End this administrator session?', forgetDevice ? 'Forget browser and log out' : 'Log out', async () => {
         window.stopAccountSessionMonitor?.(window.ironGrindSupabase);
@@ -878,8 +886,9 @@ function renderApprovals(type = currentApprovalType) {
     document.getElementById('renewalApprovalsCount').textContent = renewals.length;
     document.getElementById('planChangeApprovalsCount').textContent = planChanges.length;
     const pending = isPlanChange ? planChanges : isRenewal ? renewals : registrations;
-
     if (pending.length === 0) {
+        const filterSummary = document.getElementById('approvalPlanFilterSummary');
+        if (filterSummary) filterSummary.textContent = `Showing 0 of 0 pending requests`;
         el.innerHTML = isRenewal
             ? '<div class="empty-state">No pending renewal requests.</div>'
             : isPlanChange ? '<div class="empty-state">No pending plan-change requests.</div>'
@@ -916,7 +925,29 @@ function renderApprovals(type = currentApprovalType) {
         };
     });
 
-    el.innerHTML = pendingWithMemberDetails.map(p => `
+    const matchesSelectedPlan = request => {
+        if (currentApprovalPlanFilter === 'all') return true;
+        const planName = String(request.plan || request.plan_name || request.membership_plan || '').trim().toLowerCase();
+        if (currentApprovalPlanFilter === 'monthly') return planName.includes('month') && !planName.includes('half');
+        if (currentApprovalPlanFilter === 'half month') return planName.includes('half');
+        return planName.includes('walk');
+    };
+    const visibleApprovals = pendingWithMemberDetails.filter(matchesSelectedPlan);
+    const filterSummary = document.getElementById('approvalPlanFilterSummary');
+    if (filterSummary) {
+        const selectedLabel = currentApprovalPlanFilter === 'all' ? 'all plans'
+            : currentApprovalPlanFilter === 'half month' ? 'Half Month'
+                : currentApprovalPlanFilter === 'walk-in' ? 'Walk-in' : 'Monthly';
+        filterSummary.textContent = `Showing ${visibleApprovals.length} of ${pendingWithMemberDetails.length} pending requests · ${selectedLabel}`;
+    }
+    if (visibleApprovals.length === 0) {
+        const planLabel = currentApprovalPlanFilter === 'half month' ? 'Half Month'
+            : currentApprovalPlanFilter === 'walk-in' ? 'Walk-in' : 'Monthly';
+        el.innerHTML = `<div class="empty-state">No pending ${escapeHTML(planLabel)} requests in this category.</div>`;
+        return;
+    }
+
+    el.innerHTML = visibleApprovals.map(p => `
         <article class="approval-card">
             <div class="approval-card-header">
                 <div class="member-info">

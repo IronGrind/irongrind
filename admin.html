@@ -7,7 +7,7 @@
     <title>IronGrind · Admin Dashboard</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="assets/css/style.css?v=20261118-live-member-search">
-    <link rel="stylesheet" href="assets/css/dashboard.css?v=20261203-admin-polish">
+    <link rel="stylesheet" href="assets/css/dashboard.css?v=20261205-approval-plan-filter">
     <link rel="stylesheet" href="assets/css/membership-promos.css?v=1">
     <script src="assets/js/theme.js?v=20261105-login-toggle"></script>
 </head>
@@ -216,6 +216,16 @@
                             <button class="admin-tab" data-approval-type="renewal" onclick="switchApprovalType('renewal')"><i class="fas fa-sync-alt"></i> Renewal Requests <span class="badge" id="renewalApprovalsCount">0</span></button>
                             <button class="admin-tab" data-approval-type="plan_change" onclick="switchApprovalType('plan_change')"><i class="fas fa-arrows-rotate"></i> Plan Change Requests <span class="badge" id="planChangeApprovalsCount">0</span></button>
                         </div>
+                        <div class="approval-plan-filter">
+                            <label for="approvalPlanFilter"><i class="fas fa-filter"></i> Show requests for</label>
+                            <select id="approvalPlanFilter" onchange="filterApprovalsByPlan(this.value)">
+                                <option value="all">All plans</option>
+                                <option value="monthly">Monthly</option>
+                                <option value="half month">Half Month</option>
+                                <option value="walk-in">Walk-in</option>
+                            </select>
+                        </div>
+                        <p id="approvalPlanFilterSummary" class="approval-plan-filter-summary" aria-live="polite"></p>
                         <div id="registrationApprovalsList"></div>
                         <div id="renewalApprovalsList" class="hidden"></div>
                         <div id="planChangeApprovalsList" class="hidden"></div>
@@ -371,7 +381,7 @@
 <script src="assets/js/activity-logs.js?v=v2-legacy-log-migration"></script>
 <script src="assets/js/admin-access.js?v=v2-trusted-browser"></script>
 <script src="assets/js/product-offers.js?v=20261130"></script>
-<script src="assets/js/admin.js?v=v2-membership-request-details-20261205"></script>
+<script src="assets/js/admin.js?v=v2-approval-plan-filter-20261205"></script>
 <script src="assets/js/staff-accounts.js?v=v2-staff-legacy-contact-status-20261203"></script>
 </body>
 </html>
