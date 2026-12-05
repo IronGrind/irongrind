@@ -45,6 +45,7 @@ let reportApplications = [];
 let reportMembershipHistory = [];
 let attendance = [];
 let pendingApprovals = [];
+let membershipRequestRows = [];
 let users = [];
 let planArchives = [];
 let membershipArchives = [];
@@ -1184,14 +1185,34 @@ function mapSupabaseMember(row, username = '', email = '') {
 async function loadSupabaseMembershipData() {
     const client = window.ironGrindSupabase;
     if (!client) return;
-    const { data, error } = await client.from('members')
-        .select('*, membership_plans(id,name,price,duration_days)')
-        .order('applied_at', { ascending: false });
+    const [{ data: memberData, error }, { data: requestData, error: requestError }] = await Promise.all([
+        client.from('members').select('*, membership_plans(id,name,price,duration_days)')
+            .order('applied_at', { ascending: false }),
+        client.from('membership_request_history').select('*, membership_plans(name,price)')
+            .order('submitted_at', { ascending: false })
+    ]);
     if (error) {
         console.error('Could not load V2 members:', error);
         toast(`Could not load members: ${error.message}`, 'error');
         return;
     }
+    if (requestError) {
+        console.error('Could not load V2 membership request history:', requestError);
+        toast(`Could not load membership requests: ${requestError.message}`, 'error');
+        return;
+    }
+    membershipRequestRows = requestData || [];
+    const snapshotsByMember = new Map();
+    for (const request of membershipRequestRows) {
+        if (!request.archived_snapshot || !Object.keys(request.archived_snapshot).length) continue;
+        if (!snapshotsByMember.has(request.member_id)) snapshotsByMember.set(request.member_id, []);
+        snapshotsByMember.get(request.member_id).push(request.archived_snapshot);
+    }
+    const data = memberData.map(row => ({ ...row, profile_details: {
+        ...(row.profile_details || {}),
+        legacy_membership_applications: snapshotsByMember.get(row.id)
+            || row.profile_details?.legacy_membership_applications || []
+    } }));
     members = data.map(row => mapSupabaseMember({ ...row, plan: row.membership_plans?.name, plan_price: row.membership_plans?.price }));
     const rowsById = new Map(data.map(row => [row.id, row]));
     pendingApprovals = members.filter(member => member.applicationStatus === 'pending').map(member => {
@@ -1219,6 +1240,24 @@ async function loadSupabaseMembershipData() {
             status: 'pending', source: 'v2-member-application', memberId: member.id
         };
     });
+    pendingApprovals.push(...membershipRequestRows
+        .filter(request => request.status === 'pending' && ['renewal', 'plan_change'].includes(request.request_type))
+        .map(request => {
+            const member = members.find(item => item.id === request.member_id);
+            return {
+                id: request.id, fullName: member?.name || 'Member', memberId: request.member_id,
+                email: member?.email || '', username: member?.username || '', age: member?.age,
+                sex: member?.sex, mobile: member?.contact, dateOfBirth: member?.dob,
+                height: member?.height, heightUnit: member?.heightUnit, weight: member?.weight,
+                emergencyContact: member?.emergencyContact, healthConditions: member?.healthConditions,
+                otherMedicalConditions: member?.otherMedicalConditions,
+                plan: request.membership_plans?.name, planPrice: Number(request.quoted_price),
+                startDate: request.requested_start_date, endDate: request.requested_end_date,
+                submittedAt: request.submitted_at, status: 'pending',
+                source: request.request_type === 'renewal' ? 'dashboard-renewal' : 'dashboard-plan-change',
+                supabaseRecord: { id: request.id }
+            };
+        }));
     saveDB('members', members);
     saveDB('pendingApprovals', []);
 }
@@ -1307,15 +1346,25 @@ async function loadSupabaseOperationalData(options = {}) {
             date: row.changedAt ? localDateStr(new Date(row.changedAt)) : '', status: 'Paid'
         }));
     }
-    // In V2 an application is a member record with application_status.  There
-    // is intentionally no separate membership_applications table.
-    reportApplications = members.map(member => ({
+    const registrationHistoryMemberIds = new Set(membershipRequestRows
+        .filter(request => request.request_type === 'registration').map(request => request.member_id));
+    reportApplications = membershipRequestRows.map(request => {
+        const member = members.find(item => item.id === request.member_id);
+        return {
+            id: request.id, full_name: request.archived_snapshot?.full_name || member?.name,
+            email: request.archived_snapshot?.email || member?.email, username: member?.username,
+            plan: request.membership_plans?.name, plan_price: Number(request.quoted_price),
+            status: request.status, application_type: request.request_type,
+            submitted_at: request.submitted_at, reviewed_at: request.reviewed_at,
+            member_id: request.member_id
+        };
+    }).concat(members.filter(member => !registrationHistoryMemberIds.has(member.id)).map(member => ({
         id: member.id, full_name: member.name, email: member.email, username: member.username,
         plan: member.plan, plan_price: member.planPrice, status: member.applicationStatus,
         application_type: 'registration', submitted_at: member.registeredAt,
         reviewed_at: member.applicationStatus === 'pending' ? null : member.registeredAt,
         member_id: member.applicationStatus === 'approved' ? member.id : null
-    }));
+    })));
     renderStore();
     renderSales();
     renderAttendance();

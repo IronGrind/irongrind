@@ -243,10 +243,9 @@ async function recoverConfirmedRegistration(client, user) {
     }
 
     const { data: existing, error: lookupError } = await client
-        .from('membership_applications')
+        .from('members')
         .select('id')
         .eq('auth_user_id', user.id)
-        .eq('application_type', 'registration')
         .limit(1)
         .maybeSingle();
     if (lookupError) return { recovered: false, error: lookupError };
@@ -255,40 +254,7 @@ async function recoverConfirmedRegistration(client, user) {
         return { recovered: false, alreadySubmitted: true };
     }
 
-    const app = draft.application || {};
-    const emergency = app.emergencyContact || {};
-    const submittedAt = new Date().toISOString();
-    const { error: insertError } = await client.from('membership_applications').insert({
-        auth_user_id: user.id,
-        member_id: null,
-        application_type: 'registration',
-        full_name: app.fullName,
-        email: app.email || user.email,
-        mobile: app.mobile,
-        date_of_birth: app.dob,
-        age: app.age,
-        sex: app.sex,
-        height: app.height,
-        height_unit: app.heightUnit,
-        weight_kg: app.weight,
-        emergency_contact_data: emergency,
-        plan: app.plan,
-        plan_price: app.planPrice,
-        start_date: app.startDate,
-        end_date: app.endDate,
-        fitness_goals: app.goals || [],
-        health_conditions: app.healthConditions || [],
-        other_medical_conditions: app.otherMedicalConditions || '',
-        signature_path: app.signature || null,
-        status: 'pending',
-        submitted_at: submittedAt,
-        reviewed_at: null,
-        reviewed_by: null
-    });
-    if (insertError) return { recovered: false, error: insertError };
-
-    localStorage.removeItem('ig_registration_draft');
-    return { recovered: true };
+    return { recovered: false, error: new Error('This account has no linked V2 registration. Contact gym staff.') };
 }
 
 function setLoginProgress(message = '') {
@@ -407,7 +373,14 @@ async function handleLogin(event) {
             }
 
             if (loginMode === 'member') {
-                try { await window.requireMemberDeviceApproval(supabaseClient); }
+                const { data: memberAccount, error: memberLookupError } = await supabaseClient.from('members')
+                    .select('application_status').eq('auth_user_id', data.user.id).maybeSingle();
+                if (memberLookupError || !memberAccount) {
+                    await supabaseClient.auth.signOut({ scope: 'local' });
+                    showError('We could not find your linked membership. Contact gym staff.');
+                    return;
+                }
+                try { if (memberAccount.application_status === 'approved') await window.requireMemberDeviceApproval(supabaseClient); }
                 catch (deviceError) {
                     await supabaseClient.auth.signOut({ scope: 'local' });
                     showError(deviceError.message || 'Member device approval is required.');

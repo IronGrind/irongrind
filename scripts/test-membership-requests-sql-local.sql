@@ -2,7 +2,7 @@
 begin;
 do $test$
 declare member_user uuid; member_id uuid; member_session uuid:=gen_random_uuid();
-  staff_user uuid; staff_session uuid:=gen_random_uuid(); first_plan text; other_plan text;
+  staff_user uuid; staff_session uuid:=gen_random_uuid(); first_plan text; other_plan text; pending_registration uuid;
   proof jsonb; request_id uuid; decision jsonb; pending_count integer;
 begin
   select m.auth_user_id,m.id into member_user,member_id from public.members m
@@ -39,7 +39,11 @@ begin
   decision := public.review_membership_request(request_id,'rejected');
   if decision->>'status'<>'rejected' or not exists(select 1 from public.membership_request_history where id=request_id and status='rejected') then
     raise exception 'Staff rejection failed'; end if;
-  raise notice 'Local requests passed: 70 archived, renewal submit/approve, plan change submit/reject';
+  select id into pending_registration from public.members where application_status='pending' and plan_id is not null limit 1;
+  if pending_registration is null then raise exception 'No local pending registration fixture'; end if;
+  decision := public.review_membership_request(pending_registration,'rejected');
+  if decision->>'status'<>'rejected' then raise exception 'Registration review wrapper failed'; end if;
+  raise notice 'Local requests passed: 70 archived, renewal submit/approve, plan change submit/reject, registration reject';
 end;
 $test$;
 rollback;

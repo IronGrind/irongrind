@@ -223,7 +223,7 @@ async function submitRegistration(event) {
             let details = data;
             try { if (error?.context) details = await error.context.json(); } catch { /* Keep the generic response when no JSON body is available. */ }
             if (details?.code === 'EMAIL_IN_USE') {
-                await resumeExistingAccountRegistration(email, password, application);
+                showError('This email already has an account. Sign in, use Forgot Password, or contact gym staff if registration was interrupted.');
                 return;
             }
             showError(details?.error || 'The application could not be submitted. No account should have been kept; try again or contact gym staff.');
@@ -242,171 +242,29 @@ async function submitRegistration(event) {
     }
 }
 
-async function resumeExistingAccountRegistration(email, password, application) {
-    const client = window.ironGrindSupabase;
-    const { data, error } = await client.auth.signInWithPassword({ email, password });
-    if (error || !data.session || !data.user) {
-        const notConfirmed = error?.code === 'email_not_confirmed' || /email not confirmed/i.test(error?.message || '');
-        if (notConfirmed) {
-            const draft = { userId: null, application, savedAt: Date.now() };
-            try { localStorage.setItem('ig_registration_draft', JSON.stringify(draft)); }
-            catch { showError('This browser could not save your application. Enable browser storage and try again.'); return; }
-            const { error: resendError } = await client.auth.resend({
-                type: 'signup',
-                email,
-                options: { emailRedirectTo: new URL('register.html?completeApplication=1', window.location.href).href }
-            });
-            if (resendError) {
-                console.error('Could not resend registration confirmation:', resendError);
-                showError('This account still needs email confirmation, but a new confirmation link could not be sent. Try again later or contact gym staff.');
-                return;
-            }
-            showSuccessModal(application, true);
-            return;
-        }
-        showError('An account already uses this email. Enter its existing password, use Forgot Password, or contact gym staff if you never completed the earlier signup.');
-        return;
-    }
-
-    const { error: sessionError } = await client.rpc('activate_account_session');
-    if (sessionError) {
-        console.error('Could not activate existing registration session:', sessionError);
-        showError('We could not securely open this account to complete its application. Please sign in again or contact gym staff.');
-        return;
-    }
-    const userId = data.user.id;
-    const [{ data: member, error: memberError }, { data: prior, error: priorError }] = await Promise.all([
-        client.from('members').select('id').eq('auth_user_id', userId).maybeSingle(),
-        client.from('membership_applications').select('id, status').eq('auth_user_id', userId)
-            .eq('application_type', 'registration').in('status', ['pending', 'approved'])
-            .order('submitted_at', { ascending: false }).limit(1).maybeSingle()
-    ]);
-    if (memberError || priorError) {
-        await client.auth.signOut({ scope: 'local' });
-        console.error('Could not check existing registration records:', memberError || priorError);
-        showError('We could not check this account’s membership records. Please contact gym staff.');
-        return;
-    }
-    if (member || prior) {
-        await client.auth.signOut({ scope: 'local' });
-        showError(member
-            ? 'This account already has a gym membership. Sign in to your member account or contact gym staff for help.'
-            : `A ${prior.status} application is already on file for this account. Contact gym staff to check its status.`);
-        return;
-    }
-
-    application.email = email;
-    application.submittedAt = new Date().toISOString();
-    const draft = { userId, application, savedAt: Date.now() };
-    try { localStorage.setItem('ig_registration_draft', JSON.stringify(draft)); }
-    catch {
-        await client.auth.signOut({ scope: 'local' });
-        showError('This browser could not save your application. Enable browser storage and try again.');
-        return;
-    }
-    if (await insertSupabaseApplication(draft)) showSuccessModal(application, false);
-}
-
-async function insertSupabaseApplication(draft) {
-    const app = draft.application;
-    const emergency = app.emergencyContact || {};
-    const userId = draft.userId;
-    const row = {
-        auth_user_id: userId,
-        member_id: null,
-        application_type: 'registration',
-        full_name: app.fullName,
-        email: app.email,
-        mobile: app.mobile,
-        date_of_birth: app.dob,
-        age: app.age,
-        sex: app.sex,
-        height: app.height,
-        height_unit: app.heightUnit,
-        weight_kg: app.weight,
-        emergency_contact_data: emergency,
-        plan: app.plan,
-        plan_price: app.planPrice,
-        start_date: app.startDate,
-        end_date: app.endDate,
-        fitness_goals: app.goals,
-        health_conditions: app.healthConditions,
-        other_medical_conditions: app.otherMedicalConditions,
-        signature_path: app.signature,
-        status: 'pending',
-        submitted_at: app.submittedAt,
-        reviewed_at: null,
-        reviewed_by: null
-    };
-    const { data, error } = await window.ironGrindSupabase
-        .from('membership_applications')
-        .insert(row)
-        .select('id, status, auth_user_id')
-        .single();
-
-    if (error || !data?.id || data.auth_user_id !== userId || data.status !== 'pending') {
-        console.error('Application save failed:', error);
-        showError('Your account was created, but we could not submit your application. Your form is saved in this browser. Please try again or contact the gym for help.');
-        return false;
-    }
-    app.id = data.id;
-    try {
-        const pendingKey = 'ig_member_application_notifications_pending';
-        const pending = JSON.parse(localStorage.getItem(pendingKey) || '[]').filter(item => item?.id !== data.id);
-        pending.push({ id: data.id, userId });
-        localStorage.setItem(pendingKey, JSON.stringify(pending));
-    } catch (storageError) { console.warn('Could not save application result notice reference:', storageError); }
-    localStorage.removeItem('ig_registration_draft');
-    return true;
-}
-
 async function completeConfirmedRegistration() {
-    let draft;
-    try { draft = JSON.parse(localStorage.getItem('ig_registration_draft') || 'null'); }
-    catch { draft = null; }
-    if (draft && Date.now() - draft.savedAt > 24 * 60 * 60 * 1000) {
-        localStorage.removeItem('ig_registration_draft');
-        draft = null;
-    }
     if (new URLSearchParams(window.location.search).get('completeApplication') !== '1') return;
-    const { data: { session }, error } = await window.ironGrindSupabase.auth.getSession();
-    if (!draft && session && !error) {
-        const { error: activationError } = await window.ironGrindSupabase.rpc('activate_account_session');
-        if (activationError) {
-            showError('Your email is confirmed, but we could not securely check your application. Sign in and contact gym staff if needed.');
-            return;
-        }
-        const { data: submitted, error: lookupError } = await window.ironGrindSupabase
-            .from('membership_applications').select('id, full_name, email, plan, plan_price, status')
-            .eq('auth_user_id', session.user.id).eq('application_type', 'registration')
-            .order('submitted_at', { ascending: false }).limit(1).maybeSingle();
-        if (lookupError || !submitted) {
-            showError(lookupError
-                ? 'Your email is confirmed, but we could not load the application status. Contact gym staff.'
-                : 'Your email is confirmed, but no application is on file. Return to the registration form or contact gym staff.');
-            return;
-        }
-        showSuccessModal(submitted, false, true, true);
+    const client = window.ironGrindSupabase;
+    const { data: { session }, error } = await client.auth.getSession();
+    if (error || !session?.user) {
+        showError('Your email confirmation did not open a signed-in session. Sign in or request a new confirmation email.');
         return;
     }
-    if (!draft) {
-        showError('Your email confirmation did not open a signed-in session. Return to sign in or request a new confirmation email.');
-        return;
-    }
-    const callbackEmail = String(session?.user?.email || '').trim().toLowerCase();
-    if (error || !session || (draft.userId && session.user.id !== draft.userId)
-        || (!draft.userId && callbackEmail !== String(draft.application?.email || '').trim().toLowerCase())) {
-        showError('Your registration could not be completed in this browser. Sign in with your email and password to try submitting the saved application again. If it is still missing, contact the gym admin.');
-        return;
-    }
-    draft.userId = session.user.id;
-    const { error: activationError } = await window.ironGrindSupabase.rpc('activate_account_session');
+    const { error: activationError } = await client.rpc('activate_account_session');
     if (activationError) {
-        console.error('Could not activate confirmed registration session:', activationError);
-        showError('Your email is confirmed, but we could not securely submit the application. Sign in and try again.');
+        showError('Your email is confirmed, but your session could not be opened. Sign in again or contact gym staff.');
         return;
     }
-    if (await insertSupabaseApplication(draft)) showSuccessModal(draft.application, false, true);
+    const { data: member, error: lookupError } = await client.from('members')
+        .select('id,full_name,email,application_status,membership_plans(name,price)')
+        .eq('auth_user_id', session.user.id).maybeSingle();
+    if (lookupError || !member) {
+        showError('Your email is confirmed, but no membership request is linked to this account. Contact gym staff.');
+        return;
+    }
+    localStorage.removeItem('ig_registration_draft');
+    showSuccessModal({ id: member.id, fullName: member.full_name, email: member.email,
+        plan: member.membership_plans?.name, planPrice: member.membership_plans?.price }, false, true, true);
 }
 
 document.addEventListener('DOMContentLoaded', completeConfirmedRegistration);
