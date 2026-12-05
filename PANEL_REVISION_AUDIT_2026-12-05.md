@@ -1,0 +1,36 @@
+# IronGrind V2 panel revision audit (December 5, 2026)
+
+Scope: `v2-revisions` at `7f0a92e`, linked Supabase project `wylnofhmnhjswdkumgny`. This is an audit, not an acceptance claim. The private membership backup is outside Git at `%TEMP%/irongrind-v2-membership-before-panel-repair-20261205.json` (131 parsed rows: 58 members, 70 membership history, 3 plans). A full `supabase db dump` was unavailable because Docker was not running; its output file is empty and is not a backup.
+
+| Panel request | Status | Verified evidence / remaining work |
+| --- | --- | --- |
+| Merge profiles, applications, members | Partial | V2 public catalog has `members` and no `profiles` or `membership_applications`. But member, register, and auth scripts still query `membership_applications`; 70 imported application snapshots are in `members.profile_details.legacy_membership_applications`. Repair all client flows and normalize repeating application records with a proven, lossless mapping before declaring complete. |
+| Separate membership plans | Done in schema | `membership_plans` exists; 3 plan rows in the private backup. Browser plan selection remains unverified. |
+| Link reports to sales, products, memberships | Partial | `generated_reports`, `sales`, `sale_items`, `products`, `members` exist. Source link and saved report content require a current data and browser check. |
+| Full gym address on login | Done in source | `index.html` displays Purok Mangga, Sulangon, Dapitan City, Zamboanga del Norte. Live visual check pending. |
+| Track product expiry | Done in schema/source | `products.expiry_date` exists and admin inventory has expiry filter and batch display. Live checkout and expiry rejection pending. |
+| Separate admin and other-user login | Done in source | Login role selector and separate role checks exist. Live MFA, staff, and member acceptance pending. |
+| Bold Definition of Terms | Partial | Documentation exists, but the submitted manuscript/rendered page was not visually checked in this audit. |
+| Update ERD and remove PK/FK labels | Missing | `Documentations/Chapter 3 Diagrams/05-gym-erd-v2-grouped.svg` still includes V1 `membership_applications` and `profiles` links. Regenerate from the actual V2 schema and inspect its labels. |
+| Proper normalization | Missing | 70 application snapshots across 47 members are stored as repeated objects in `members.profile_details`. This is appropriate only as an archival copy, not as the operational source for independently changing requests. A lossless normalized request design and backfill are needed. |
+| Remove `auth_users` table | Done in V2 public schema | Public catalog has no `auth_users`; Supabase-managed `auth.users` remains for login. |
+| Merge attendance scan tables | Done in V2 public schema | `attendance` and `attendance_phone_pairings` exist; no V1 scan-event/session tables were found in the core V2 public catalog. Live scanner and pairing flow pending. |
+| Promotional offers and discounted rates | Partial | `membership_plans` and `products` have promo columns; one membership plan currently has a promo. Registration/admin promo code exists. Member renewal/plan-change paths still reference the absent applications table. |
+
+## Recent fixes and dependency audit
+
+- `f6cc827`: admin maps pending V2 member requests using imported snapshot fallbacks. Code path includes plan, price, requested dates, and age derived from DOB. Actual authenticated card rendering is not verified.
+- `1c36338`: Approvals selector has All plans, Monthly, Half Month, Walk-in; `renderApprovals` applies it to whichever of the three tabs is active. Renewal and plan-change queues cannot be accepted while their V2 request source is missing.
+- `7f0a92e`: remote catalog confirms `staff_pending_membership_requests()` and `review_membership_request(uuid,text)` exist with authenticated execute grants. The first returns pending registrations only. Live staff load/approve/reject, renewal, and plan-change were not tested.
+- Frontend table audit: `membership_applications` is referenced by `auth.js`, `register.js`, and `customer.js`, but is absent from linked V2 public schema.
+- Frontend RPC audit: `admin_record_membership_change`, `record_walk_in_sale`, `update_own_member_personal_info`, `list_member_device_approvals`, and `decide_member_device_approval` are referenced but absent remotely. Other RPC signatures, all grants, and complete role policy behavior still need detailed verification.
+- RLS is enabled on core public tables. Remote policy review showed member reads on `members`, membership history, attendance, and admin reads on reports/logs; products have admin and staff SELECT policies but no member SELECT policy. Member store needs a secure read path.
+- The shared browser tool is unavailable in this session. No live admin MFA, staff, or member UI flow, console, or network claim can be made.
+
+## Safe next implementation order
+
+1. Preserve the private backup and make a full restorable database backup; confirm exact source-to-target identity and request counts.
+2. Replace `membership_applications` references with a normalized V2 request model, migrate the 70 imported snapshots losslessly, and implement RLS and staff/admin review for registration, renewal, and plan changes. Keep archival JSON until restore verification succeeds.
+3. Restore the five missing frontend RPCs or move their clients to existing secure V2 endpoints. Include member product read access and check all RPC signatures/grants.
+4. Update ERD, Definition of Terms, implementation guide, and both defense documents from the verified schema and UI.
+5. Deploy, then verify signed-in admin MFA, staff approval/rejection, and member flows on the live domain with browser console/network inspection. Never use imported real requests as destructive test fixtures.
