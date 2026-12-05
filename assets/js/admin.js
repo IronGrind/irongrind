@@ -1101,7 +1101,12 @@ async function completeSupabaseRequestApproval(application) {
 function mapSupabaseMember(row, username = '', email = '') {
     const details = row.profile_details && typeof row.profile_details === 'object' && !Array.isArray(row.profile_details)
         ? row.profile_details : {};
-    const dob = row.date_of_birth || details.date_of_birth || details.dob || '';
+    const legacyApplications = Array.isArray(details.legacy_membership_applications)
+        ? details.legacy_membership_applications : [];
+    const latestRegistration = legacyApplications
+        .filter(application => application?.application_type === 'registration')
+        .sort((a, b) => Date.parse(b.submitted_at || '') - Date.parse(a.submitted_at || ''))[0];
+    const dob = row.date_of_birth || details.date_of_birth || details.dob || latestRegistration?.date_of_birth || '';
     const birthDate = dob ? new Date(`${dob}T00:00:00`) : null;
     const today = new Date();
     let calculatedAge = null;
@@ -1112,40 +1117,39 @@ function mapSupabaseMember(row, username = '', email = '') {
         if (calculatedAge < 0) calculatedAge = null;
     }
     const paidValue = row.paid;
+    const emergencyContact = [row.emergency_contact, latestRegistration?.emergency_contact_data, latestRegistration?.emergency_contact]
+        .find(value => value && typeof value === 'object' && Object.values(value).some(item => String(item ?? '').trim())) || {};
     return {
         id: row.id,
         authUserId: row.auth_user_id,
         name: row.full_name,
         dob,
-        age: calculatedAge ?? row.age ?? details.age ?? null,
-        sex: row.sex || details.sex || details.gender || '',
-        plan: row.plan,
-        planPrice: Number(row.plan_price ?? row.plan?.price) || (typeof paidValue === 'number' ? paidValue : 0),
+        age: calculatedAge ?? row.age ?? details.age ?? latestRegistration?.age ?? null,
+        sex: row.sex || details.sex || details.gender || latestRegistration?.sex || '',
+        plan: row.plan || latestRegistration?.plan,
+        planPrice: Number(row.plan_price ?? row.plan?.price ?? latestRegistration?.plan_price) || (typeof paidValue === 'number' ? paidValue : 0),
         startDate: row.start_date,
         expiry: row.expiry_date || row.end_date,
         applicationStatus: row.application_status || 'approved',
         status: row.membership_status || row.status,
         paid: typeof paidValue === 'boolean' ? paidValue : Number(paidValue) > 0,
-        goal: (row.fitness_goals || [])[0] || 'General Fitness',
-        goals: row.fitness_goals || details.fitness_goals || [],
-        contact: row.mobile || details.mobile || details.contact || details.phone || '',
+        goal: (row.fitness_goals || details.fitness_goals || latestRegistration?.fitness_goals || [])[0] || 'General Fitness',
+        goals: row.fitness_goals || details.fitness_goals || latestRegistration?.fitness_goals || [],
+        contact: row.mobile || details.mobile || details.contact || details.phone || latestRegistration?.mobile || '',
         email: row.email || email,
         username: row.username || username,
-        registeredAt: row.applied_at || row.created_at || '',
-        height: row.height ?? details.height,
-        heightUnit: row.height_unit || details.height_unit || 'cm',
-        weight: row.weight_kg ?? row.weight ?? details.weight_kg ?? details.weight,
-        emergencyContact: row.emergency_contact && typeof row.emergency_contact === 'object'
-            ? row.emergency_contact
-            : { name: row.emergency_name, relationship: row.emergency_relationship, contact: row.emergency_contact },
-        healthConditions: row.health_conditions || details.health_conditions || [],
-        otherMedicalConditions: row.other_medical_conditions || details.other_medical_conditions || '',
-        signature: row.signature_path || row.signature_data || details.signature_path || details.signature_data || null,
+        registeredAt: row.applied_at || row.created_at || latestRegistration?.submitted_at || '',
+        height: row.height ?? details.height ?? latestRegistration?.height,
+        heightUnit: row.height_unit || details.height_unit || latestRegistration?.height_unit || 'cm',
+        weight: row.weight_kg ?? row.weight ?? details.weight_kg ?? details.weight ?? latestRegistration?.weight_kg,
+        emergencyContact,
+        healthConditions: row.health_conditions || details.health_conditions || latestRegistration?.health_conditions || [],
+        otherMedicalConditions: row.other_medical_conditions || details.other_medical_conditions || latestRegistration?.other_medical_conditions || '',
+        signature: row.signature_path || row.signature_data || details.signature_path || details.signature_data || latestRegistration?.signature_path || null,
         qrCode: `IRONGRIND|${row.id}`,
         registrationSource: row.registration_source || 'Online application'
     };
 }
-
 async function loadSupabaseMembershipData() {
     const client = window.ironGrindSupabase;
     if (!client) return;
@@ -1159,14 +1163,31 @@ async function loadSupabaseMembershipData() {
     }
     members = data.map(row => mapSupabaseMember({ ...row, plan: row.membership_plans?.name, plan_price: row.membership_plans?.price }));
     const rowsById = new Map(data.map(row => [row.id, row]));
-    pendingApprovals = members.filter(member => member.applicationStatus === 'pending').map(member => ({
-        id: member.id, fullName: member.name, email: member.email, username: member.username,
-        age: member.age, sex: member.sex, mobile: member.contact, dateOfBirth: member.dob,
-        height: member.height, heightUnit: member.heightUnit,
-        plan: member.plan, planPrice: rowsById.get(member.id)?.profile_details?.requested_price ?? member.planPrice,
-        supabaseRecord: { id: member.id }, startDate: member.startDate, endDate: member.expiry,
-        submittedAt: member.registeredAt, status: 'pending', source: 'v2-member-application', memberId: null
-    }));
+    pendingApprovals = members.filter(member => member.applicationStatus === 'pending').map(member => {
+        const row = rowsById.get(member.id) || {};
+        const details = row.profile_details && typeof row.profile_details === 'object' ? row.profile_details : {};
+        const request = (Array.isArray(details.legacy_membership_applications) ? details.legacy_membership_applications : [])
+            .filter(application => application?.application_type === 'registration' && application?.status === 'pending')
+            .sort((a, b) => Date.parse(b.submitted_at || '') - Date.parse(a.submitted_at || ''))[0] || null;
+        const requestEmergency = [request?.emergency_contact_data, request?.emergency_contact, member.emergencyContact]
+            .find(value => value && typeof value === 'object' && Object.values(value).some(item => String(item ?? '').trim())) || null;
+        return {
+            id: member.id, fullName: request?.full_name || member.name, email: member.email, username: member.username,
+            age: member.age ?? request?.age, sex: member.sex || request?.sex, mobile: member.contact || request?.mobile,
+            dateOfBirth: member.dob || request?.date_of_birth,
+            height: member.height ?? request?.height, heightUnit: member.heightUnit || request?.height_unit,
+            weight: member.weight ?? request?.weight_kg, emergencyContact: requestEmergency,
+            healthConditions: member.healthConditions?.length ? member.healthConditions : (request?.health_conditions || []),
+            otherMedicalConditions: member.otherMedicalConditions || request?.other_medical_conditions || '',
+            signature: member.signature || request?.signature_path || null,
+            plan: member.plan || request?.plan,
+            planPrice: details.requested_price ?? request?.plan_price ?? member.planPrice,
+            supabaseRecord: { id: member.id }, startDate: request?.start_date || member.startDate,
+            endDate: request?.end_date || member.expiry,
+            submittedAt: request?.submitted_at || member.registeredAt,
+            status: 'pending', source: 'v2-member-application', memberId: member.id
+        };
+    });
     saveDB('members', members);
     saveDB('pendingApprovals', []);
 }
