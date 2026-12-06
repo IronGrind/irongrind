@@ -96,7 +96,7 @@ begin
     if p_report_type in ('inventory','sale-items') then
       candidate := case when p_report_type='inventory' then row_data->>'id'
         else row_data->>'product_id' end;
-      if candidate ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+      if candidate ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
         source_id := candidate::uuid;
         insert into public.generated_report_sources(report_id,product_id)
         select p_report_id,p.product_id from public.products p where p.product_id=source_id

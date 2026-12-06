@@ -18,22 +18,26 @@ begin
   perform set_config('request.jwt.claims',jsonb_build_object('sub',staff_user,'session_id',session_id,'aal','aal1')::text,true);
   if not public.current_account_session_is_active() then raise exception 'Staff fixture session inactive'; end if;
 
-  insert into public.products(name,selling_price,stock_quantity,expiry_date,is_active,promo_price,promo_starts_at,promo_ends_at)
-    values('Test Product',10,5,start_day+1,true,8,now()-interval '1 day',now()+interval '1 day')
+  insert into public.products(name,category,selling_price,stock_unit,sale_unit,is_active,promo_price,promo_starts_at,promo_ends_at)
+    values('Test Product','merchandise',10,'item','item',true,8,now()-interval '1 day',now()+interval '1 day')
     returning products.product_id into test_product_id;
+  insert into public.product_batches(product_id,stock_quantity,expiry_date)
+    values(test_product_id,5,start_day+1);
   sale_result:=public.record_walk_in_sale('IG-TEST-'||test_product_id,'Fixture Customer',test_product_id,1,'item');
-  if (select stock_quantity from public.products p where p.product_id=test_product_id)<>4
+  if (select sum(stock_quantity) from public.product_batches b where b.product_id=test_product_id)<>4
      or (select sum(quantity*unit_price-discount_amount) from public.sale_items where sale_id=(sale_result->>'id')::uuid)<>8 then
     raise exception 'Stock or promo sale mismatch'; end if;
-  insert into public.products(name,selling_price,stock_quantity,expiry_date,is_active)
-    values('Expired Test Product',10,5,start_day-1,true) returning products.product_id into expired_id;
+  insert into public.products(name,category,selling_price,stock_unit,sale_unit,is_active)
+    values('Expired Test Product','merchandise',10,'item','item',true) returning products.product_id into expired_id;
+  insert into public.product_batches(product_id,stock_quantity,expiry_date)
+    values(expired_id,5,start_day-1);
   begin
     perform public.record_walk_in_sale('IG-TEST-'||expired_id,'Fixture Customer',expired_id,1,'item');
     raise exception 'Expired product sale incorrectly succeeded';
   exception when others then
     if sqlerrm not like '%expired%' then raise; end if;
   end;
-  if (select stock_quantity from public.products p where p.product_id=expired_id)<>5 then raise exception 'Expired stock changed'; end if;
+  if (select sum(stock_quantity) from public.product_batches b where b.product_id=expired_id)<>5 then raise exception 'Expired stock changed'; end if;
 
   select id into plan_id from public.membership_plans where name='Monthly';
   insert into public.members(full_name,email,application_status,applied_at,reviewed_at,reviewed_by,plan_id,start_date,expiry_date,membership_status)
@@ -60,6 +64,7 @@ begin
   review_result:=public.review_membership_request(request_id,'approved');
   if review_result->>'status'<>'approved' or
      (select request_status from public.membership_history where id=request_id)<>'approved' or
+     (select reviewed_by from public.membership_history where id=request_id) is distinct from operator_id or
      (select p.name from public.members m join public.membership_plans p on p.id=m.plan_id where m.id=member_id)<>'Half Month' then
     raise exception 'Renewal approval failed'; end if;
   perform set_config('request.jwt.claim.sub',member_user::text,true);
@@ -70,12 +75,20 @@ begin
   review_result:=public.review_membership_request(request_id,'rejected');
   if review_result->>'status'<>'rejected' or
      (select request_status from public.membership_history where id=request_id)<>'rejected' or
+     (select reviewed_by from public.membership_history where id=request_id) is distinct from operator_id or
      (select p.name from public.members m join public.membership_plans p on p.id=m.plan_id where m.id=member_id)<>'Half Month' then
     raise exception 'Plan-change rejection failed'; end if;
 
-  insert into public.members(full_name,email,application_status,plan_id,profile_details)
+  insert into public.members(full_name,email,application_status,plan_id,emergency_contact,profile_details)
     values('Test Pending Member','pending-fixture-'||gen_random_uuid()||'@example.test','pending',plan_id,
-      jsonb_build_object('requested_price',700)) returning members.id into member_id;
+      jsonb_build_object('name','Fixture Contact','mobile','9000000000'),
+      jsonb_build_object('requested_price',700,'height','170','fitness_goals',jsonb_build_array('strength')))
+    returning members.id into member_id;
+  if not exists(select 1 from public.members where id=member_id and emergency_name='Fixture Contact'
+      and emergency_mobile='9000000000' and height=170 and fitness_goals=array['strength']::text[]
+      and emergency_contact='{}'::jsonb and not (profile_details ? 'height')
+      and not (profile_details ? 'fitness_goals')) then
+    raise exception 'Typed member profile bridge or JSON cleanup failed'; end if;
   review_result:=public.review_registration_member_request(member_id,'approved');
   if review_result->>'status'<>'approved' or review_result->>'sale_id' is null or
      (select application_status from public.members where id=member_id)<>'approved' then
