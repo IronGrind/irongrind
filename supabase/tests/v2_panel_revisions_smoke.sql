@@ -9,7 +9,7 @@ declare staff_user uuid:=gen_random_uuid(); session_id uuid:=gen_random_uuid(); 
   start_day date:=(now() at time zone 'Asia/Manila')::date;
 begin
   insert into auth.users(id,email) values(staff_user,'staff-fixture-'||staff_user||'@example.test');
-  insert into public.authorized_accounts(auth_user_id,full_name,username,role)
+  insert into public.staff_accounts(auth_user_id,full_name,username,role)
     values(staff_user,'Test Staff','fixture_'||left(staff_user::text,8),'staff') returning id into operator_id;
   insert into auth.sessions(id,user_id) values(session_id,staff_user);
   insert into public.activity_logs(actor_auth_user_id,action,entity_type,entity_id,details)
@@ -20,7 +20,7 @@ begin
 
   insert into public.products(name,category,selling_price,stock_unit,sale_unit,is_active,promo_price,promo_starts_at,promo_ends_at)
     values('Test Product','merchandise',10,'item','item',true,8,now()-interval '1 day',now()+interval '1 day')
-    returning products.product_id into test_product_id;
+    returning products.id into test_product_id;
   insert into public.product_batches(product_id,stock_quantity,expiry_date)
     values(test_product_id,5,start_day+1);
   sale_result:=public.record_walk_in_sale('IG-TEST-'||test_product_id,'Fixture Customer',test_product_id,1,'item');
@@ -28,7 +28,7 @@ begin
      or (select sum(quantity*unit_price-discount_amount) from public.sale_items where sale_id=(sale_result->>'id')::uuid)<>8 then
     raise exception 'Stock or promo sale mismatch'; end if;
   insert into public.products(name,category,selling_price,stock_unit,sale_unit,is_active)
-    values('Expired Test Product','merchandise',10,'item','item',true) returning products.product_id into expired_id;
+    values('Expired Test Product','merchandise',10,'item','item',true) returning products.id into expired_id;
   insert into public.product_batches(product_id,stock_quantity,expiry_date)
     values(expired_id,5,start_day-1);
   begin
@@ -79,14 +79,14 @@ begin
      (select p.name from public.members m join public.membership_plans p on p.id=m.plan_id where m.id=member_id)<>'Half Month' then
     raise exception 'Plan-change rejection failed'; end if;
 
-  insert into public.members(full_name,email,application_status,plan_id,emergency_contact,profile_details)
+  insert into public.members(full_name,email,application_status,plan_id,emergency_name,emergency_mobile,profile_details)
     values('Test Pending Member','pending-fixture-'||gen_random_uuid()||'@example.test','pending',plan_id,
-      jsonb_build_object('name','Fixture Contact','mobile','9000000000'),
+      'Fixture Contact','9000000000',
       jsonb_build_object('requested_price',700,'height','170','fitness_goals',jsonb_build_array('strength')))
     returning members.id into member_id;
   if not exists(select 1 from public.members where id=member_id and emergency_name='Fixture Contact'
       and emergency_mobile='9000000000' and height=170 and fitness_goals=array['strength']::text[]
-      and emergency_contact='{}'::jsonb and not (profile_details ? 'height')
+      and not (profile_details ? 'height')
       and not (profile_details ? 'fitness_goals')) then
     raise exception 'Typed member profile bridge or JSON cleanup failed'; end if;
   review_result:=public.review_registration_member_request(member_id,'approved');
@@ -101,7 +101,7 @@ begin
      (select application_status from public.members where id=member_id)<>'rejected' then
     raise exception 'Registration rejection failed'; end if;
   insert into auth.users(id,email) values(admin_user,'admin-fixture-'||admin_user||'@example.test');
-  insert into public.authorized_accounts(auth_user_id,full_name,username,role)
+  insert into public.staff_accounts(auth_user_id,full_name,username,role)
     values(admin_user,'Test Administrator','admin_fixture_'||left(admin_user::text,8),'admin');
   insert into auth.sessions(id,user_id) values(admin_session,admin_user);
   insert into auth.users(id,email,email_confirmed_at)

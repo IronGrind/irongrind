@@ -7,7 +7,7 @@ declare staff_user uuid:=gen_random_uuid(); session_id uuid:=gen_random_uuid();
   sale_result jsonb; business_day date:=(now() at time zone 'Asia/Manila')::date;
 begin
   insert into auth.users(id,email) values(staff_user,'batch-fixture-'||staff_user||'@example.test');
-  insert into public.authorized_accounts(auth_user_id,full_name,username,role)
+  insert into public.staff_accounts(auth_user_id,full_name,username,role)
   values(staff_user,'Batch Test Staff','batch_fixture_'||left(staff_user::text,8),'staff')
   returning id into operator_id;
   insert into auth.sessions(id,user_id) values(session_id,staff_user);
@@ -22,7 +22,7 @@ begin
   insert into public.products(name,category,selling_price,promo_price,promo_starts_at,
     promo_ends_at,stock_unit,sale_unit)
   values('Batch Fixture','merchandise',10,8,now()-interval '1 day',
-    now()+interval '1 day','item','item') returning products.product_id into product_id;
+    now()+interval '1 day','item','item') returning products.id into product_id;
   insert into public.product_batches(product_id,batch_code,expiry_date,stock_quantity,received_at)
   values(product_id,'OLD',business_day+1,2,now()-interval '2 days') returning id into old_batch;
   insert into public.product_batches(product_id,batch_code,expiry_date,stock_quantity,received_at)
@@ -53,7 +53,7 @@ begin
     raise exception 'Failed checkout changed stock';
   end if;
   insert into auth.users(id,email) values(admin_user,'admin-batch-fixture-'||admin_user||'@example.test');
-  insert into public.authorized_accounts(auth_user_id,full_name,username,role)
+  insert into public.staff_accounts(auth_user_id,full_name,username,role)
   values(admin_user,'Batch Test Admin','admin_batch_'||left(admin_user::text,8),'admin');
   insert into auth.sessions(id,user_id) values(admin_session,admin_user);
   insert into public.activity_logs(actor_auth_user_id,action,entity_type,entity_id,details)
@@ -73,7 +73,7 @@ begin
     'name','Edited Catalog Fixture','selling_price',10,'promo_price',8,
     'promo_starts_at',now()-interval '1 day','promo_ends_at',now()+interval '1 day',
     'stock_unit','item','sale_unit','item'));
-  if (select promo_price from public.products p where p.product_id=catalog_id)<>8 then
+  if (select promo_price from public.products p where p.id=catalog_id)<>8 then
     raise exception 'Catalog promotion was not updated';
   end if;
   perform public.create_product_batch(catalog_id,3,null);
@@ -81,7 +81,7 @@ begin
     raise exception 'Restock batch was not created';
   end if;
   perform public.admin_update_product(catalog_id,'{"archive":true}'::jsonb);
-  if (select is_active from public.products p where p.product_id=catalog_id) then
+  if (select is_active from public.products p where p.id=catalog_id) then
     raise exception 'Catalog archive failed';
   end if;
   raise notice 'Local FIFO checkout, expiry, promo, catalog create/edit/archive, and restock checks passed';
