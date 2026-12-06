@@ -7,7 +7,8 @@ begin
   select id into v_operator_id from public.authorized_accounts limit 1;
   select id into v_sale_id from public.sales limit 1;
   select p.product_id into v_product_id from public.products p limit 1;
-  select id into v_member_id from public.members limit 1;
+  select m.id into v_member_id from public.members m
+  where not exists(select 1 from public.membership_history h where h.id=m.id) limit 1;
   if v_operator_id is null or v_sale_id is null or v_product_id is null or v_member_id is null then
     raise exception 'Local data fixture is incomplete';
   end if;

@@ -14,7 +14,7 @@ begin
             where h.id::text=row_data->>'id') then
         candidate:=row_data->>'id';
       end if;
-      if candidate ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+      if candidate ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
         source_id:=candidate::uuid;
         insert into public.generated_report_sources(report_id,member_id)
         select p_report_id,m.id from public.members m where m.id=source_id
