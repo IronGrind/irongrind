@@ -1133,9 +1133,9 @@ async function completeSupabaseRequestApproval(application) {
 function mapSupabaseMember(row, username = '', email = '') {
     const details = row.profile_details && typeof row.profile_details === 'object' && !Array.isArray(row.profile_details)
         ? row.profile_details : {};
-    const legacyApplications = Array.isArray(details.legacy_membership_applications)
-        ? details.legacy_membership_applications : [];
-    const latestRegistration = legacyApplications
+    const applicationSnapshots = Array.isArray(row.application_snapshots)
+        ? row.application_snapshots : [];
+    const latestRegistration = applicationSnapshots
         .filter(application => application?.application_type === 'registration')
         .sort((a, b) => Date.parse(b.submitted_at || '') - Date.parse(a.submitted_at || ''))[0];
     const dob = row.date_of_birth || details.date_of_birth || details.dob || latestRegistration?.date_of_birth || '';
@@ -1185,11 +1185,15 @@ function mapSupabaseMember(row, username = '', email = '') {
 async function loadSupabaseMembershipData() {
     const client = window.ironGrindSupabase;
     if (!client) return;
-    const [{ data: memberData, error }, { data: requestData, error: requestError }] = await Promise.all([
+    const [{ data: memberData, error }, { data: requestData, error: requestError },
+        { data: archiveData, error: archiveError }] = await Promise.all([
         client.from('members').select('*, membership_plans(id,name,price,duration_days)')
             .order('applied_at', { ascending: false }),
         client.from('membership_history').select('*, membership_plans(name,price)')
-            .eq('event_type', 'request').order('recorded_at', { ascending: false })
+            .eq('event_type', 'request').order('recorded_at', { ascending: false }),
+        client.from('membership_snapshot_archive')
+            .select('member_id,request_history_id,snapshot_kind,snapshot')
+            .eq('snapshot_kind', 'application')
     ]);
     if (error) {
         console.error('Could not load V2 members:', error);
@@ -1201,12 +1205,18 @@ async function loadSupabaseMembershipData() {
         toast(`Could not load membership requests: ${requestError.message}`, 'error');
         return;
     }
+    if (archiveError) {
+        console.error('Could not load V2 membership archive:', archiveError);
+        toast(`Could not load membership archive: ${archiveError.message}`, 'error');
+        return;
+    }
+    const snapshotsByRequest = new Map((archiveData || []).map(row => [row.request_history_id, row.snapshot]));
     membershipRequestRows = (requestData || []).map(row => ({
         id: row.id, member_id: row.member_id, request_type: row.request_type,
         status: row.request_status, plan_id: row.plan_id, quoted_price: row.amount,
         requested_start_date: row.start_date, requested_end_date: row.expiry_date,
         submitted_at: row.recorded_at, reviewed_at: row.reviewed_at,
-        archived_snapshot: row.details?.original_request?.archived_snapshot || {},
+        archived_snapshot: snapshotsByRequest.get(row.id) || {},
         membership_plans: row.membership_plans
     }));
     const snapshotsByMember = new Map();
@@ -1215,17 +1225,14 @@ async function loadSupabaseMembershipData() {
         if (!snapshotsByMember.has(request.member_id)) snapshotsByMember.set(request.member_id, []);
         snapshotsByMember.get(request.member_id).push(request.archived_snapshot);
     }
-    const data = memberData.map(row => ({ ...row, profile_details: {
-        ...(row.profile_details || {}),
-        legacy_membership_applications: snapshotsByMember.get(row.id)
-            || row.profile_details?.legacy_membership_applications || []
-    } }));
+    const data = memberData.map(row => ({ ...row,
+        application_snapshots: snapshotsByMember.get(row.id) || [] }));
     members = data.map(row => mapSupabaseMember({ ...row, plan: row.membership_plans?.name, plan_price: row.membership_plans?.price }));
     const rowsById = new Map(data.map(row => [row.id, row]));
     pendingApprovals = members.filter(member => member.applicationStatus === 'pending').map(member => {
         const row = rowsById.get(member.id) || {};
         const details = row.profile_details && typeof row.profile_details === 'object' ? row.profile_details : {};
-        const request = (Array.isArray(details.legacy_membership_applications) ? details.legacy_membership_applications : [])
+        const request = (Array.isArray(row.application_snapshots) ? row.application_snapshots : [])
             .filter(application => application?.application_type === 'registration' && application?.status === 'pending')
             .sort((a, b) => Date.parse(b.submitted_at || '') - Date.parse(a.submitted_at || ''))[0] || null;
         const requestEmergency = [request?.emergency_contact_data, request?.emergency_contact, member.emergencyContact]
