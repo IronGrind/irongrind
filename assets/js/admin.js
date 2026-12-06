@@ -1170,7 +1170,11 @@ function mapSupabaseMember(row, username = '', email = '') {
         if (calculatedAge < 0) calculatedAge = null;
     }
     const paidValue = row.paid;
-    const emergencyContact = [row.emergency_contact, latestRegistration?.emergency_contact_data, latestRegistration?.emergency_contact]
+    const typedEmergency = { name: row.emergency_name || '',
+        relationship: row.emergency_relationship || '',
+        contact: row.emergency_mobile || row.emergency_legacy_contact || '' };
+    const emergencyContact = [typedEmergency, row.emergency_contact,
+        latestRegistration?.emergency_contact_data, latestRegistration?.emergency_contact]
         .find(value => value && typeof value === 'object' && Object.values(value).some(item => String(item ?? '').trim())) || {};
     return {
         id: row.id,

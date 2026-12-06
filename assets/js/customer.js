@@ -1208,9 +1208,11 @@ async function loadSupabaseMember() {
         healthConditions: row.health_conditions || details.health_conditions || [],
         otherMedicalConditions: row.other_medical_conditions || details.other_medical_conditions || '',
         fitnessGoals: row.fitness_goals || details.fitness_goals || [],
-        emergencyContact: row.emergency_contact && typeof row.emergency_contact === 'object'
-            ? row.emergency_contact
-            : { name: row.emergency_name || '', relationship: row.emergency_relationship || '', contact: row.emergency_contact || '' },
+        emergencyContact: row.emergency_name || row.emergency_relationship || row.emergency_mobile || row.emergency_legacy_contact
+            ? { name: row.emergency_name || '', relationship: row.emergency_relationship || '',
+                contact: row.emergency_mobile || row.emergency_legacy_contact || '' }
+            : row.emergency_contact && typeof row.emergency_contact === 'object'
+                ? row.emergency_contact : {},
         signature: row.signature_path || row.signature_data || details.signature_path || details.signature_data || null,
         qrCode: `IRONGRIND|${row.id}`
     };
