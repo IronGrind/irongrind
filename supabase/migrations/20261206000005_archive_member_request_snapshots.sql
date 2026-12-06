@@ -19,6 +19,7 @@ create table public.membership_snapshot_archive (
 create index membership_snapshot_archive_member_idx
   on public.membership_snapshot_archive(member_id);
 alter table public.membership_snapshot_archive enable row level security;
+revoke all on public.membership_snapshot_archive from public,anon,authenticated;
 grant select on public.membership_snapshot_archive to authenticated;
 create policy membership_snapshot_archive_read_operator
   on public.membership_snapshot_archive for select to authenticated

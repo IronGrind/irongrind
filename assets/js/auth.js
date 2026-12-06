@@ -39,9 +39,15 @@ function hideError() {
     document.getElementById('loginError').classList.add('hidden');
 }
 
-let loginMode = new URLSearchParams(window.location.search).get('role') === 'admin' ? 'admin' : 'member';
+const loginMode = /(?:^|\/)operator-login\.html$/.test(window.location.pathname) ? 'admin' : 'member';
+if (loginMode === 'member' && new URLSearchParams(window.location.search).get('role') === 'admin') {
+    const destination = new URL('operator-login.html', window.location.href);
+    const params = new URLSearchParams(window.location.search);
+    params.delete('role');
+    destination.search = params.toString();
+    window.location.replace(destination.href);
+}
 let loginInProgress = false;
-const loginDrafts = {};
 const loginLinks = {
     member: document.getElementById('memberLoginLink'),
     admin: document.getElementById('operatorLoginLink')
@@ -70,12 +76,6 @@ function restoreRememberedLogin() {
     const key = rememberedLoginKey();
     identifier.value = '';
     remember.checked = false;
-    const draft = loginDrafts[loginMode];
-    if (draft) {
-        identifier.value = draft.identifier;
-        remember.checked = draft.remember;
-        return;
-    }
     try {
         const legacyIdentifier = localStorage.getItem('ig_remembered_login_identifier');
         if (legacyIdentifier && legacyIdentifier.includes('@') === (loginMode === 'member')) {
@@ -101,26 +101,6 @@ function forgetRememberedLogin() {
 renderLoginMode();
 restoreRememberedLogin();
 
-for (const [mode, link] of Object.entries(loginLinks)) {
-    link.addEventListener('click', event => {
-        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
-        event.preventDefault();
-        if (mode === loginMode || loginInProgress) return;
-
-        const identifier = document.getElementById('loginEmail');
-        const remember = document.getElementById('rememberMe');
-        const password = document.getElementById('loginPassword');
-        loginDrafts[loginMode] = { identifier: identifier.value, remember: remember.checked };
-        if (password.type === 'text') togglePassword();
-        password.value = '';
-        loginMode = mode;
-        window.history.replaceState(null, '', link.href);
-        renderLoginMode();
-        restoreRememberedLogin();
-        hideError();
-    });
-}
-
 document.getElementById('rememberMe').addEventListener('change', event => {
     if (!event.currentTarget.checked) forgetRememberedLogin();
 });
@@ -138,7 +118,7 @@ document.getElementById('loginEmail')?.addEventListener('keydown', event => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('auth') === 'device') {
         showError('This browser’s administrator trust ended or moved to another device. Sign in and verify to register it again.');
-        window.history.replaceState(null, '', loginMode === 'admin' ? 'index.html?role=admin' : 'index.html');
+        window.history.replaceState(null, '', loginMode === 'admin' ? 'operator-login.html' : 'index.html');
         return;
     }
     if (params.get('auth') === 'replaced') {
@@ -149,7 +129,7 @@ document.getElementById('loginEmail')?.addEventListener('keydown', event => {
     showError('Your session expired. Sign in again to continue.');
     const username = document.getElementById('loginEmail');
     username?.focus();
-    window.history.replaceState(null, '', loginMode === 'admin' ? 'index.html?role=admin' : 'index.html');
+    window.history.replaceState(null, '', loginMode === 'admin' ? 'operator-login.html' : 'index.html');
 })();
 
 function showForgotPassword() {

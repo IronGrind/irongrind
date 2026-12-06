@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { isValidDateOnly, validateStaffMembershipTerms } from './validation.js';
+import { addDateOnlyDays, isValidDateOnly, manilaBusinessDate, validateStaffMembershipTerms } from './validation.js';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -39,10 +39,13 @@ Deno.serve(async (request) => {
   const { data: authData, error: authError } = await callerClient.auth.getUser();
   if (authError || !authData.user) return response({ error: 'Sign in again to continue.' }, 401);
   const { data: profile, error: profileError } = await callerClient
-    .from('profiles').select('role,is_active').eq('id', authData.user.id).maybeSingle();
+    .from('authorized_accounts').select('role,is_active').eq('auth_user_id', authData.user.id).maybeSingle();
   if (profileError || !profile?.is_active || !['admin', 'staff'].includes(profile.role)) {
     return response({ error: 'Active admin or staff access required.' }, 403);
   }
+  const gate = profile.role === 'admin' ? 'admin_dashboard_verified' : 'current_account_session_is_active';
+  const { data: verified, error: gateError } = await callerClient.rpc(gate);
+  if (gateError || verified !== true) return response({ error: 'Verified operator session required.' }, 403);
 
   let body: Record<string, unknown>;
   try {
@@ -71,7 +74,20 @@ Deno.serve(async (request) => {
     return response({ error: 'Mobile and emergency contact numbers must each be 11 digits and start with 09.' }, 400);
   }
   if (profile.role === 'staff') {
-    if (body.staffWalkinRegistration !== true || !validateStaffMembershipTerms({ plan, price, startDate, expiryDate })) {
+    const { data: planTerms, error: planError } = await callerClient.from('membership_plans')
+      .select('name,price,duration_days,promo_price,promo_starts_at,promo_ends_at')
+      .ilike('name', plan).eq('is_active', true).maybeSingle();
+    const now = new Date();
+    const promoStart = Date.parse(planTerms?.promo_starts_at || '');
+    const promoEnd = Date.parse(planTerms?.promo_ends_at || '');
+    const activePromo = !planError && planTerms?.promo_price != null
+      && Number.isFinite(promoStart) && Number.isFinite(promoEnd)
+      && now.getTime() >= promoStart && now.getTime() < promoEnd;
+    const promoTermsValid = activePromo && Number(price) === Number(planTerms.promo_price)
+      && startDate === manilaBusinessDate(now)
+      && expiryDate === addDateOnlyDays(startDate, Number(planTerms.duration_days));
+    if (body.staffWalkinRegistration !== true
+      || !(validateStaffMembershipTerms({ plan, price, startDate, expiryDate, now }) || promoTermsValid)) {
       return response({ error: 'Staff registrations must use a standard plan, its exact price and duration, and today’s Philippine date.' }, 403);
     }
     if (typeof body.signatureData !== 'string' || !body.signatureData.startsWith('data:image/png;base64,')) {

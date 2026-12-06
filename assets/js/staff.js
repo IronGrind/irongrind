@@ -632,7 +632,7 @@ document.getElementById('staffLogout').onclick = async () => {
     window.stopAccountSessionMonitor?.(staffClient);
     await staffClient.auth.signOut({ scope: 'local' });
     localStorage.removeItem('irongrind_session'); sessionStorage.removeItem('irongrind_session');
-    location.replace('index.html?role=admin');
+    location.replace('operator-login.html');
 };
 document.querySelectorAll('[data-staff-view]').forEach(button => button.addEventListener('click', () => setStaffView(button.dataset.staffView)));
 document.querySelectorAll('[data-staff-membership-action]').forEach(button => button.addEventListener('click', () => setStaffMembershipAction(button.dataset.staffMembershipAction)));
@@ -854,9 +854,9 @@ document.addEventListener('visibilitychange', () => {
 (async () => {
     try {
         const { data: { user }, error } = await staffClient.auth.getUser();
-        if (error || !user) return location.replace('index.html?role=admin');
+        if (error || !user) return location.replace('operator-login.html');
         const { data: profile, error: profileError } = await staffClient.from('authorized_accounts').select('role,is_active,full_name').eq('auth_user_id', user.id).single();
-        if (profileError || profile?.role !== 'staff' || !profile.is_active) return location.replace('index.html?role=admin');
+        if (profileError || profile?.role !== 'staff' || !profile.is_active) return location.replace('operator-login.html');
         staffUser = user;
         document.getElementById('staffIdentity').textContent = profile.full_name;
         const results = await Promise.allSettled([refreshStaffAttendance(), loadStaffProducts(), refreshStaffProductSales()]);

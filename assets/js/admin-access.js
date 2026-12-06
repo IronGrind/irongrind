@@ -23,5 +23,5 @@ window.clearIronGrindUiSession = function () {
 window.redirectExpiredAdminSession = async function (client = window.ironGrindSupabase) {
     window.clearIronGrindUiSession();
     try { await client?.auth.signOut({ scope: 'local' }); } catch {}
-    window.location.replace('index.html?role=admin&auth=expired');
+    window.location.replace('operator-login.html?auth=expired');
 };

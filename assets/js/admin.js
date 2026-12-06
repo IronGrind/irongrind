@@ -576,7 +576,7 @@ function logout(forgetDevice = false) {
         localStorage.removeItem('irongrind_session');
         sessionStorage.removeItem('irongrind_session');
         document.getElementById('page-loader')?.classList.remove('hidden-loader');
-        window.setTimeout(() => window.location.replace('index.html?role=admin'), 1200);
+        window.setTimeout(() => window.location.replace('operator-login.html'), 1200);
     }, true);
 }
 
