@@ -35,7 +35,7 @@ try {
   const account = await call('/auth/v1/admin/users', service, 'POST', {email,password,email_confirm:true});
   userId = account.id;
   const plans = await rest('membership_plans?select=id&limit=1','GET');
-  const operators = await rest('authorized_accounts?select=id&limit=1','GET');
+  const operators = await rest('staff_accounts?select=id&limit=1','GET');
   if (!plans.length || !operators.length) throw Error('Local fixture needs a plan and operator');
   const today = new Date().toISOString().slice(0,10);
   const rows = await rest('members','POST',[{auth_user_id:userId,full_name:'Local Device Test',email,

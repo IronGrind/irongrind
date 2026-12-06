@@ -10,7 +10,7 @@ begin
     and not exists(select 1 from public.membership_history h where h.member_id=m.id and h.event_type='request'
       and h.request_status='pending' and h.request_type<>'registration')
   limit 1;
-  select a.auth_user_id into staff_user from public.authorized_accounts a
+  select a.auth_user_id into staff_user from public.staff_accounts a
   where a.role='staff' and a.is_active and a.auth_user_id is not null limit 1;
   select name into first_plan from public.membership_plans where is_active order by name limit 1;
   select name into other_plan from public.membership_plans where is_active order by name desc limit 1;

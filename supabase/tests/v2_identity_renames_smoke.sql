@@ -2,7 +2,9 @@
 begin;
 do $test$
 declare admin_user uuid:=gen_random_uuid(); admin_session uuid:=gen_random_uuid();
-  pairing jsonb; settings jsonb;
+  member_user uuid:=gen_random_uuid(); fixture_member_id uuid; plan_row public.membership_plans%rowtype;
+  business_day date:=(now() at time zone 'Asia/Manila')::date;
+  pairing jsonb; settings jsonb; registered jsonb; charge numeric;
 begin
   if (select count(*) from public.members)<>58
      or (select count(*) from public.member_archive)<>58
@@ -67,7 +69,29 @@ begin
        (pairing->>'session_id')::uuid,pairing->>'token') then
     raise exception 'Scanner device pairing failed';
   end if;
-  raise notice 'Identity, archive, indexes, product key, and scanner RPC checks passed';
+  select * into plan_row from public.membership_plans where is_active order by name limit 1;
+  if plan_row.id is null then raise exception 'No active plan for registration fixture'; end if;
+  charge:=case when plan_row.promo_price is not null
+      and now()>=plan_row.promo_starts_at and now()<plan_row.promo_ends_at
+    then plan_row.promo_price else plan_row.price end;
+  insert into auth.users(id,email)
+    values(member_user,'new-member-fixture-'||member_user||'@example.test');
+  registered:=public.create_member_and_sale_with_actor(admin_user,
+    jsonb_build_object('auth_user_id',member_user,'email','new-member-fixture-'||member_user||'@example.test',
+      'full_name','Renamed Schema Member','mobile','09123456789','plan',plan_row.name,
+      'plan_price',charge,'start_date',business_day,
+      'expiry_date',business_day+plan_row.duration_days,
+      'emergency_contact',jsonb_build_object('name','Fixture Contact',
+        'relationship','Sibling','contact','09998887777'),
+      'fitness_goals',jsonb_build_array('Strength')),'IG-RENAME-TEST');
+  fixture_member_id:=(registered->>'member_id')::uuid;
+  if fixture_member_id is null or not exists(select 1 from public.members m where m.id=fixture_member_id
+      and m.emergency_name='Fixture Contact' and m.emergency_relationship='Sibling'
+      and m.emergency_mobile='09998887777' and m.fitness_goals=array['Strength']::text[])
+     or not exists(select 1 from public.sales s where s.member_id=fixture_member_id) then
+    raise exception 'Counter registration did not write typed details and linked sale';
+  end if;
+  raise notice 'Identity, archive, indexes, product key, scanner, and counter registration checks passed';
 end;
 $test$;
 rollback;

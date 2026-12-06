@@ -5,13 +5,15 @@ declare staff_user uuid; staff_session uuid := gen_random_uuid(); member_id uuid
   member_user uuid; member_session uuid := gen_random_uuid(); plan_row public.membership_plans%rowtype;
   target_product_id uuid; initial_stock integer; result jsonb; initial_sales bigint; proof jsonb;
 begin
-  select auth_user_id into staff_user from public.authorized_accounts
+  select auth_user_id into staff_user from public.staff_accounts
   where role='staff' and is_active and auth_user_id is not null limit 1;
   select id,auth_user_id into member_id,member_user from public.members
   where application_status='approved' and auth_user_id is not null limit 1;
   select * into plan_row from public.membership_plans where is_active limit 1;
-  select p.product_id,p.stock_quantity into target_product_id,initial_stock from public.products p
-  where p.is_active and p.stock_quantity>0 and (p.expiry_date is null or p.expiry_date>=current_date) limit 1;
+  select p.id,sum(b.stock_quantity)::integer into target_product_id,initial_stock
+  from public.products p join public.product_batches b on b.product_id=p.id
+  where p.is_active and b.stock_quantity>0 and (b.expiry_date is null or b.expiry_date>=current_date)
+  group by p.id order by p.id limit 1;
   if staff_user is null or member_user is null or plan_row.id is null or target_product_id is null then
     raise exception 'Missing local test fixture';
   end if;
@@ -21,7 +23,8 @@ begin
   perform set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',staff_user,'session_id',staff_session,'aal','aal1')::text,true);
   perform public.activate_account_session();
   result := public.record_walk_in_sale('IG-TEST-LOCAL','Local Test Customer',target_product_id,1,'item');
-  if result->>'total' is null or (select stock_quantity from public.products where products.product_id=target_product_id)<>initial_stock-1 then
+  if result->>'total' is null or (select coalesce(sum(stock_quantity),0) from public.product_batches
+      where product_id=target_product_id and (expiry_date is null or expiry_date>=current_date))<>initial_stock-1 then
     raise exception 'Walk-in sale did not update stock';
   end if;
   result := public.admin_record_membership_change(member_id,'renewal',plan_row.name,plan_row.price,current_date,
