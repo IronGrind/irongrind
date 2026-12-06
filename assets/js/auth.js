@@ -200,9 +200,18 @@ async function sendPasswordReset(event) {
     } catch (error) {
         console.error('Could not send password reset email:', error);
         status.dataset.state = 'error';
-        status.textContent = error?.status === 429
-            ? 'Too many reset requests. Wait a moment before trying again.'
-            : 'Could not send a reset link. Check your connection and try again.';
+        const errorCode = String(error?.code || '');
+        if (errorCode === 'over_email_send_rate_limit') {
+            status.textContent = 'The email service has reached its sending limit. Please try later or contact the gym administrator.';
+        } else if (errorCode === 'over_request_rate_limit') {
+            status.textContent = 'Too many requests from this connection. Please try again in a few minutes.';
+        } else if (errorCode === 'email_address_not_authorized') {
+            status.textContent = 'Reset emails cannot be sent to this address with the current email settings. Please contact the gym administrator.';
+        } else if (error?.status === 429) {
+            status.textContent = 'The reset request was rate-limited. Please try later or contact the gym administrator.';
+        } else {
+            status.textContent = 'Could not send a reset link. Check your connection and try again.';
+        }
     } finally {
         emailInput.readOnly = false;
         button.disabled = false;
