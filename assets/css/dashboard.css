@@ -412,3 +412,6 @@ body.portal-dashboard.admin-dashboard .approval-plan-filter-summary {
     body.portal-dashboard.admin-dashboard .approval-plan-filter select { width: 100%; }
     body.portal-dashboard.admin-dashboard .approval-plan-filter-summary { text-align: left; }
 }
+.inventory-batch-list{display:grid;gap:.4rem;margin:.75rem 0;padding:.7rem;border:1px solid var(--border-color,#343845);border-radius:.7rem;font-size:.78rem}
+.inventory-batch-row{display:grid;grid-template-columns:1fr auto;gap:.25rem .65rem;align-items:center}
+.inventory-batch-row span:last-child{grid-column:1/-1;opacity:.78}

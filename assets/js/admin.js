@@ -196,21 +196,24 @@ function formatProductStock(product) {
 }
 
 function mapSupabaseProduct(row) {
+    const batchSummary = productBatchSummary(row);
     return {
         id: row.product_id ?? row.id,
         name: row.name,
         category: row.category === 'supplement' ? 'Supplement' : 'Merch',
         price: Number(row.selling_price ?? row.price_per_unit) || 0,
         ...mapProductOffer(row),
-        stock: Number(row.stock_quantity ?? row.stock) || 0,
-        batchCode: row.batch_code || '',
-        batchGroupId: row.batch_group_id || row.product_id,
+        stock: batchSummary.stock,
+        expiredStock: batchSummary.expiredStock,
+        expiryDate: batchSummary.expiryDate,
+        batches: batchSummary.batches,
+        batchCode: batchSummary.batchCode,
         stockUnit: row.stock_unit || (row.category === 'supplement' ? 'gram' : 'item'),
         size: row.size || '',
         merchType: row.merch_type || (row.category === 'merchandise' ? (row.size ? 'apparel' : 'other') : ''),
         supplementType: row.supplement_type || (row.category === 'supplement' ? 'other' : ''),
         supplementForm: row.supplement_form || (row.category === 'supplement' ? 'powder' : ''),
-        inventoryUnit: row.unit || (row.category === 'supplement' ? 'gram' : 'item'),
+        inventoryUnit: row.sale_unit || row.unit || (row.category === 'supplement' ? 'gram' : 'item'),
         image: row.image_path || '',
         isActive: row.is_active !== false,
         archivedAt: row.archived_at || null
@@ -1292,7 +1295,7 @@ async function loadSupabaseOperationalData(options = {}) {
         if (archiveError) console.error('Could not archive expired memberships:', archiveError);
     }
     const [productsResult, salesResult, attendanceResult, historyResult] = await Promise.all([
-        client.from('products').select('*').order('name'),
+        fetchProductCatalog(client),
         client.from('sales')
             .select('*, sale_items!sale_items_sale_id_fkey(*, products(name), membership_plans(name))')
             .order('sold_at', { ascending: false }),
@@ -1473,7 +1476,7 @@ async function initializeSupabaseAdminData() {
 
     document.getElementById('currentUserName').textContent = profile.full_name || profile.username;
     activeDashboardRole = 'admin';
-    const { data: inventory, error: inventoryError } = await client.from('products').select('*').order('name');
+    const { data: inventory, error: inventoryError } = await fetchProductCatalog(client);
     if (inventoryError) {
         console.error('Could not load V2 inventory:', inventoryError);
         toast('Could not load inventory. Refresh the dashboard to try again.', 'error');
@@ -2785,7 +2788,7 @@ function renderStore() {
         return (inventoryCategoryFilter === 'all' || p.category === inventoryCategoryFilter)
             && (inventoryCategoryFilter !== 'Supplement' || inventorySupplementFormFilter === 'all' || (p.supplementForm || 'powder') === inventorySupplementFormFilter)
             && `${p.name} ${p.size || ''} ${productClassification(p)}`.toLowerCase().includes(query)
-            && (status === 'all' || (status === 'expired' && expired && stock > 0)
+            && (status === 'all' || (status === 'expired' && Number(p.expiredStock || 0) > 0)
                 || (status === 'out' && stock <= 0)
                 || (!expired && stock > 0 && (status === 'available' || (status === 'low' && productIsLowStock(p)))));
     });
@@ -2831,6 +2834,8 @@ function productCard(p) {
     const quote = productPriceQuote(productCheckoutPrice(p), p.inventoryUnit);
     const conversion = supplement && p.stockUnit !== p.inventoryUnit && ['gram', 'milliliter'].includes(p.inventoryUnit)
         ? `≈ ${Number(stock.toFixed(2)).toLocaleString('en-PH')} ${stockUnitLabel(p.inventoryUnit)}` : '';
+    const batchRows = (p.batches || []).filter(batch => Number(batch.stock_quantity) > 0)
+        .map(batch => `<div class="inventory-batch-row"><span>${escapeHTML(batch.batch_code || 'Original batch')}</span><span>${Number(batch.stock_quantity).toLocaleString('en-PH')} ${escapeHTML(stockUnitLabel(p.stockUnit || 'item'))}</span><span>${batch.expiry_date ? `Expires ${escapeHTML(batch.expiry_date)}` : 'Expiry not recorded'}</span></div>`).join('');
     return `
         <div class="product-card inventory-product-card">
             ${photo ? `<div class="product-img-wrap"><img src="${escapeHTML(photo)}" alt="${escapeHTML(p.name)}" loading="lazy"></div>` : ''}
@@ -2840,6 +2845,7 @@ function productCard(p) {
             ${p.expiryDate ? `<small>Stock expiry ${escapeHTML(p.expiryDate)}</small>` : ''}
             ${discount ? `<small>${discount}% off through ${escapeHTML(p.promoEndDate)}</small>` : ''}
             <div class="inventory-stock-block"><span class="inventory-field-label">Stock on hand</span><strong>${escapeHTML(stockLabel)}</strong>${conversion ? `<span>${escapeHTML(conversion)}</span>` : ''}<small>Low-stock alert: ≤ ${escapeHTML(thresholdLabel)}</small></div>
+            <div class="inventory-batch-list"><strong>Batches · earliest expiry first</strong>${batchRows || '<small>No stock batches.</small>'}</div>
             <div class="product-actions">
                 <button class="btn-restock" onclick="restockProduct('${p.id}')">Restock</button>
                 <button class="btn-edit" onclick="editProduct('${p.id}')">Edit</button>
@@ -2898,13 +2904,17 @@ async function submitRestock(id) {
             toast(`Enter a quantity that converts to a whole number of ${stockUnitLabel(unit)}.`, 'error');
             return;
         }
-        const { data, error } = await window.ironGrindSupabase.rpc('create_product_batch', {
+        const { error } = await window.ironGrindSupabase.rpc('create_product_batch', {
             p_product_id: id,
             p_stock_quantity: stockQuantity,
             p_expiry_date: expiry
         });
         if (error) { toast(`Could not restock in Supabase: ${error.message}`, 'error'); return; }
-        products.push(mapSupabaseProduct(data));
+        const refreshed = await fetchProductCatalog(window.ironGrindSupabase);
+        if (refreshed.error) { toast(`Stock was added, but inventory could not refresh: ${refreshed.error.message}`, 'error'); return; }
+        const mapped = refreshed.data.map(mapSupabaseProduct);
+        products = mapped.filter(item => item.isActive);
+        archivedProducts = mapped.filter(item => !item.isActive);
     } else {
         product.stock = Number(product.stock || 0) + stockDeductionForSale({ ...product, inventoryUnit: quantityUnit, stockUnit: unit }, quantity);
         try { saveDB('products', products); }
@@ -2978,9 +2988,9 @@ function productPhotoPicker(prefix, image = '') {
 
 function productOfferFields(prefix, product = {}) {
     return `
-        <div class="form-group"><label for="${prefix}Expiry">Stock expiration date (optional)</label>
+        ${prefix === 'ap' ? `<div class="form-group"><label for="${prefix}Expiry">Opening batch expiration date</label>
             <input type="date" id="${prefix}Expiry" value="${escapeHTML(product.expiryDate || '')}">
-            <small>Use a separate inventory entry for stock with a different expiry date.</small></div>
+            <small>Restocks create separate batches with their own expiry dates.</small></div>` : '<p class="modal-sub">Batch stock and expiry are managed through Restock.</p>'}
         <div class="form-row">
             <div class="form-group"><label for="${prefix}Discount">Discount % (optional)</label><input type="number" id="${prefix}Discount" min="0.01" max="99.99" step="0.01" value="${product.promoPercent ?? ''}"></div>
             <div class="form-group"><label for="${prefix}PromoStart">Promo start date</label><input type="date" id="${prefix}PromoStart" value="${escapeHTML(product.promoStartDate || '')}"></div>
@@ -2999,10 +3009,23 @@ function readProductOfferFields(prefix) {
         return null;
     }
     return {
-        expiry_date: expiry.value || null,
+        expiry_date: expiry?.value || null,
         promo_discount_percent: discount.value ? Number(discount.value) : null,
         promo_start_date: start.value || null,
         promo_end_date: end.value || null
+    };
+}
+
+function v2ProductPromoFields(price, offer) {
+    const percentage = offer.promo_discount_percent;
+    const promoPrice = percentage == null ? null : Number((price * (1 - percentage / 100)).toFixed(2));
+    if (promoPrice != null && (promoPrice < 0 || promoPrice >= price)) {
+        throw new Error('The discount must lower the selling price by at least one centavo.');
+    }
+    return {
+        promo_price: promoPrice,
+        promo_starts_at: offer.promo_start_date ? `${offer.promo_start_date}T00:00:00+08:00` : null,
+        promo_ends_at: offer.promo_end_date ? `${addDays(offer.promo_end_date, 1)}T00:00:00+08:00` : null
     };
 }
 
@@ -3099,23 +3122,30 @@ async function submitAddProduct() {
     const inventoryUnit = category === 'Supplement' ? supplementSaleUnit(supplementForm, stockUnit) : 'item';
     const product = { name, category, price, stock, stockUnit, ...mapProductOffer(offer), ...(category === 'Merch' ? { merchType } : { supplementType, supplementForm }), ...(category === 'Merch' && size ? { size } : {}), inventoryUnit, ...(image ? { image } : {}) };
     if (window.ironGrindSupabase) {
-        const { data, error } = await window.ironGrindSupabase.from('products').insert({
+        const openingStock = stockDeductionForSale({ inventoryUnit: stockUnit, stockUnit: inventoryUnit }, stock);
+        if (!Number.isInteger(openingStock) || openingStock < 0) { toast('Stock must convert to a whole number of base units.', 'error'); return; }
+        let promo;
+        try { promo = v2ProductPromoFields(price, offer); }
+        catch (error) { toast(error.message, 'error'); return; }
+        const { error } = await window.ironGrindSupabase.rpc('admin_create_product', { p_product: {
             name,
             category: category === 'Supplement' ? 'supplement' : 'merchandise',
-            price_per_unit: price,
-            ...offer,
-            unit: inventoryUnit,
-            stock_unit: stockUnit,
+            selling_price: price,
+            ...promo,
+            sale_unit: inventoryUnit,
+            stock_unit: inventoryUnit,
             merch_type: category === 'Merch' ? merchType : null,
             supplement_type: category === 'Supplement' ? supplementType : null,
             supplement_form: category === 'Supplement' ? supplementForm : null,
             size: category === 'Merch' ? (size || null) : null,
-            stock,
+            opening_stock: openingStock,
+            opening_expiry: offer.expiry_date,
             image_path: image || null,
-            is_active: true
-        }).select('*').single();
+        } });
         if (error) { toast(`Could not save product to Supabase: ${error.message}`, 'error'); return; }
-        products.push(mapSupabaseProduct(data));
+        const refreshed = await fetchProductCatalog(window.ironGrindSupabase);
+        if (refreshed.error) { toast(`Product saved, but inventory could not refresh: ${refreshed.error.message}`, 'error'); return; }
+        products = refreshed.data.filter(row => row.is_active).map(mapSupabaseProduct);
     } else {
         product.id = uid('P');
         products.push(product);
@@ -3140,7 +3170,7 @@ function editProduct(id) {
         ${p.category === 'Merch' ? `<div class="form-group" style="margin-bottom:14px;"><label for="epMerchType">Merchandise type</label><select id="epMerchType" onchange="toggleEditProductSize('${p.id}')">${merchandiseTypeOptions()}</select></div><div id="epSizeGroup" class="form-group" style="margin-bottom:14px;"><label for="epSize">Size / variant (optional)</label><input id="epSize" list="epSizeSuggestions" maxlength="30" placeholder="Choose or type an available size"><datalist id="epSizeSuggestions">${merchandiseSizeOptions(p.size)}</datalist></div>` : `<div class="form-group" style="margin-bottom:14px;"><label for="epSupplementType">Supplement type</label><select id="epSupplementType">${supplementTypeOptions()}</select></div><div class="form-group" style="margin-bottom:14px;"><label for="epSupplementForm">Form</label><select id="epSupplementForm" onchange="toggleEditSupplementUnits()">${supplementFormOptions(p.supplementForm || 'powder')}</select></div>`}
         <div class="form-row">
             <div class="form-group"><label for="epPrice">Price (₱)</label><input type="number" id="epPrice" min="0.01" step="0.01" value="${productPriceQuote(p.price, p.inventoryUnit).amount}"><label for="epPriceQuantity">For this quantity (<span id="epPriceUnit">${productSaleUnitLabel(p)}</span>)</label><input type="number" id="epPriceQuantity" min="0.001" step="0.001" value="${productPriceQuote(p.price, p.inventoryUnit).quantity}"><small>Edit the price and quantity separately. Checkout uses the equivalent unit price.</small></div>
-            <div class="form-group"><label>Current stock</label><div class="form-row"><input type="number" id="epStock" min="0" step="${stockStep(p.stockUnit || 'item')}" value="${Number(p.stock) || 0}"><select id="epStockUnit" aria-label="Stock unit" onchange="convertInventoryUnit(this, 'epStock')">${p.category === 'Supplement' ? stockUnitOptions(p.supplementForm || 'powder', p.stockUnit) : stockUnitOptions('item', 'item')}</select></div><small id="epStockHint">${isDiscreteUnit(p.inventoryUnit) ? `Each sale deducts one ${saleUnitLabel(p.inventoryUnit)}.` : `Sales deduct in ${saleUnitLabel(p.inventoryUnit)}.`}</small></div>
+            <div class="form-group"><label>Available stock</label><div class="form-row"><input type="number" id="epStock" value="${Number(p.stock) || 0}" readonly><select id="epStockUnit" aria-label="Stock unit" disabled>${p.category === 'Supplement' ? stockUnitOptions(p.supplementForm || 'powder', p.stockUnit) : stockUnitOptions('item', 'item')}</select></div><small id="epStockHint">Use Restock to add a dated batch. Checkout deducts the earliest expiring stock first.</small></div>
         </div>
         <div class="modal-actions"><button class="btn-sm" onclick="closeModal()">Cancel</button><button class="btn-primary" onclick="runWithButtonLoading(this, () => submitEditProduct('${p.id}'), 'Saving…')">Save</button></div>
     `);
@@ -3155,6 +3185,7 @@ function editProduct(id) {
     } else {
         document.getElementById('epSupplementType').value = p.supplementType || 'other';
         document.getElementById('epSupplementForm').value = p.supplementForm || 'powder';
+        document.getElementById('epSupplementForm').disabled = true;
         document.getElementById('epSupplementForm').dataset.previousForm = p.supplementForm || 'powder';
     }
 }
@@ -3213,31 +3244,37 @@ async function submitEditProduct(id) {
         updatedProduct.merchType = merchType;
         updatedProduct.size = document.getElementById('epSize').value.trim();
     } else delete updatedProduct.size;
-    updatedProduct.stock = Number(stockInput);
-    updatedProduct.stockUnit = stockUnit;
-    updatedProduct.inventoryUnit = p.category === 'Supplement' ? supplementSaleUnit(supplementForm, stockUnit) : 'item';
+    updatedProduct.stock = p.stock;
+    updatedProduct.stockUnit = p.stockUnit;
+    updatedProduct.inventoryUnit = p.inventoryUnit;
     if (p.category === 'Supplement') { updatedProduct.supplementType = supplementType; updatedProduct.supplementForm = supplementForm; }
     if (image) updatedProduct.image = image;
     else if (document.getElementById('epRemoveImage').checked) updatedProduct.image = '';
     if (window.ironGrindSupabase) {
         if (!isUUID(id)) { toast('This product is not linked to a Supabase record.', 'error'); return; }
-        const { data, error } = await window.ironGrindSupabase.from('products').update({
+        let promo;
+        try { promo = v2ProductPromoFields(updatedProduct.price, offer); }
+        catch (error) { toast(error.message, 'error'); return; }
+        const { error } = await window.ironGrindSupabase.rpc('admin_update_product', {
+            p_product_id: id,
+            p_product: {
             name: updatedProduct.name,
-            category: p.category === 'Supplement' ? 'supplement' : 'merchandise',
-            price_per_unit: updatedProduct.price,
-            ...offer,
-            unit: updatedProduct.inventoryUnit,
-            stock_unit: stockUnit,
+            selling_price: updatedProduct.price,
+            ...promo,
+            sale_unit: p.inventoryUnit,
+            stock_unit: p.stockUnit,
             merch_type: p.category === 'Merch' ? merchType : null,
             supplement_type: p.category === 'Supplement' ? supplementType : null,
             supplement_form: p.category === 'Supplement' ? supplementForm : null,
             size: p.category === 'Merch' ? (updatedProduct.size || null) : null,
-            stock: updatedProduct.stock,
-            image_path: updatedProduct.image || null,
-            updated_at: new Date().toISOString()
-        }).eq('id', id).select('*').single();
+            image_path: updatedProduct.image || null
+        } });
         if (error) { toast(`Could not update product in Supabase: ${error.message}`, 'error'); return; }
-        Object.assign(p, mapSupabaseProduct(data));
+        const refreshed = await fetchProductCatalog(window.ironGrindSupabase);
+        if (refreshed.error) { toast(`Product saved, but inventory could not refresh: ${refreshed.error.message}`, 'error'); return; }
+        const mapped = refreshed.data.map(mapSupabaseProduct);
+        products = mapped.filter(item => item.isActive);
+        archivedProducts = mapped.filter(item => !item.isActive);
     } else {
         Object.assign(p, updatedProduct);
         try { saveDB('products', products); }
@@ -3309,8 +3346,9 @@ async function completeProductArchive(id) {
     if (!p) return;
     const archivedAt = new Date().toISOString();
     if (window.ironGrindSupabase) {
-        const { error } = await window.ironGrindSupabase.from('products')
-            .update({ is_active: false, archived_at: archivedAt, updated_at: archivedAt }).eq('id', id);
+        const { error } = await window.ironGrindSupabase.rpc('admin_update_product', {
+            p_product_id: id, p_product: { archive: true }
+        });
         if (error) { toast(`Could not archive product in Supabase: ${error.message}`, 'error'); return; }
     }
     p.isActive = false;

@@ -1248,7 +1248,7 @@ async function loadSupabaseMember() {
 
     const [attendanceResult, productsResult, renewalResult, planChangeResult] = await Promise.all([
         client.from('attendance').select('*').eq('member_id', row.id).order('time_in', { ascending: false }),
-        client.from('products').select('*').eq('is_active', true).order('name'),
+        fetchProductCatalog(client, true),
         client.from('membership_history').select('id')
             .eq('event_type', 'request').eq('member_id', row.id)
             .eq('request_type', 'renewal').eq('request_status', 'pending')
@@ -1273,8 +1273,8 @@ async function loadSupabaseMember() {
             category: product.category === 'supplement' ? 'Supplement' : 'Merch',
             price: Number(product.selling_price ?? product.price_per_unit) || 0,
             ...mapProductOffer(product),
-            inventoryUnit: product.unit || (product.category === 'supplement' ? 'gram' : 'item'),
-            stock: Number(product.stock_quantity ?? product.stock) || 0,
+            ...productBatchSummary(product),
+            inventoryUnit: product.sale_unit || product.unit || (product.category === 'supplement' ? 'gram' : 'item'),
             size: product.size || '',
             image: product.image_path || ''
         }));

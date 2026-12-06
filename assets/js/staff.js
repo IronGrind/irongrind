@@ -320,15 +320,15 @@ function updateStaffSaleSummary() {
 
 async function loadStaffProducts() {
     const select = document.getElementById('staffSaleProduct');
-    const { data, error } = await staffClient.from('products')
-        .select('product_id,name,category,selling_price,stock_quantity,is_active,image_path,supplement_form,supplement_type,expiry_date,promo_price,promo_starts_at,promo_ends_at')
-        .eq('is_active', true).order('name');
+    const { data, error } = await fetchProductCatalog(staffClient, true);
     if (error) throw error;
     staffProducts = (data || []).map(row => {
         const unit = row.category === 'supplement' ? (row.supplement_form === 'drinkable' ? 'milliliter'
             : row.supplement_form === 'capsule' || row.supplement_form === 'tablet' ? 'piece' : 'gram') : 'item';
-        return { ...row, ...mapProductOffer(row), id: row.product_id, unit, stock_unit: unit,
-            stock: Number(row.stock_quantity), price: Number(row.selling_price) };
+        const batches = productBatchSummary(row);
+        return { ...row, ...mapProductOffer(row), ...batches, id: row.product_id,
+            unit: row.sale_unit || unit, stock_unit: row.stock_unit || unit,
+            price: Number(row.selling_price) };
     });
     staffProductGroups = groupStaffProducts(staffProducts);
     renderStaffProductCatalog();
