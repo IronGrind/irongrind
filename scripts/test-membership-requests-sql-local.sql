@@ -46,6 +46,9 @@ begin
   if pending_registration is null then raise exception 'No local pending registration fixture'; end if;
   decision := public.review_membership_request(pending_registration,'rejected');
   if decision->>'status'<>'rejected' then raise exception 'Registration review wrapper failed'; end if;
+  if exists(select 1 from public.membership_history h where h.member_id=pending_registration
+      and h.event_type='request' and h.request_type='registration' and h.request_status='pending') then
+    raise exception 'Registration request history was not synchronized'; end if;
   raise notice 'Local requests passed: 70 archived, renewal submit/approve, plan change submit/reject, registration reject';
 end;
 $test$;
