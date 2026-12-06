@@ -204,10 +204,9 @@ async function sendPasswordReset(event) {
     label.textContent = 'Sending…';
     emailInput.readOnly = true;
     try {
-        // Supabase allows the production recovery route, but local/preview
-        // origins fall back to the Site URL (the login page). Always use the
-        // allowlisted recovery page so the email works from every app origin.
-        const redirectTo = new URL('reset-password.html', window.location.href).href;
+        // Send recovery emails to the live page even when this request starts
+        // from a local or preview build.
+        const redirectTo = 'https://irongrind.vercel.app/reset-password.html';
         const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
         if (error) throw error;
         status.dataset.state = 'success';

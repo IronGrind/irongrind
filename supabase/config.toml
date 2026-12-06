@@ -11,6 +11,8 @@ verify_jwt = false
 [functions.member-device-trust]
 verify_jwt = false
 [auth]
+site_url = "https://irongrind.vercel.app"
+additional_redirect_urls = ["https://irongrind.vercel.app/reset-password.html", "https://irongrind.vercel.app/register.html?completeApplication=1"]
 minimum_password_length = 8
 password_requirements = "lower_upper_letters_digits_symbols"
 

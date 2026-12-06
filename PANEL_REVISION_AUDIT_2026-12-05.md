@@ -48,3 +48,9 @@ Scope: `v2-revisions` initially at `7f0a92e`, linked Supabase project `wylnofhmn
 3. Restore the five missing frontend RPCs or move their clients to existing secure V2 endpoints. Include member product read access and check all RPC signatures/grants.
 4. Update ERD, Definition of Terms, implementation guide, and both defense documents from the verified schema and UI.
 5. Deploy, then verify signed-in admin MFA, staff approval/rejection, and member flows on the live domain with browser console/network inspection. Never use imported real requests as destructive test fixtures.
+
+## December 6 password-recovery redirect repair
+
+- A read-only linked V2 Supabase configuration check found Auth Site URL `http://localhost:3000` and an empty additional redirect list. The live login and reset pages both returned HTTP 200. This configuration explains why a recovery email could return to localhost even when the request began on the live site.
+- The reset requester now passes `https://irongrind.vercel.app/reset-password.html` explicitly. `supabase/config.toml` declares the production Site URL and allowed reset/registration URLs. A linked config diff preview showed these two URL changes plus the already-declared minimum password length alignment from 6 to 8. The Auth config push completed, and a second linked diff reported zero pending declared updates.
+- No real member recovery email was sent. The end-to-end email link and password update still require a controlled browser test. Frontend deployment status is recorded separately after the branch push and live asset check.
