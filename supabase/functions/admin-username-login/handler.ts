@@ -46,7 +46,7 @@ export async function handleAdminLogin(request: Request) {
     }
     // Escape LIKE wildcards: this is an exact, case-insensitive username match.
     const pattern = username.replace(/[\\%_]/g, '\\$&');
-    const { data: profile, error: profileError } = await admin.from('authorized_accounts')
+    const { data: profile, error: profileError } = await admin.from('staff_accounts')
       .select('auth_user_id').not('auth_user_id', 'is', null).in('role', ['admin', 'staff']).eq('is_active', true).ilike('username', pattern).maybeSingle();
     if (profileError) {
       console.error('Admin username lookup failed:', profileError.code);
@@ -68,7 +68,7 @@ export async function handleAdminLogin(request: Request) {
       if (data.session) await login.auth.signOut({ scope: 'local' });
       return respond({ error: invalidCredentials }, 401);
     }
-    const { data: verified, error: roleError } = await admin.from('authorized_accounts')
+    const { data: verified, error: roleError } = await admin.from('staff_accounts')
       .select('role,is_active').eq('auth_user_id', data.user.id).single();
     if (roleError || !['admin', 'staff'].includes(verified?.role) || verified?.is_active !== true) {
       await login.auth.signOut({ scope: 'local' });

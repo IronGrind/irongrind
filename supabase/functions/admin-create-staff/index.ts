@@ -19,7 +19,7 @@ Deno.serve(async request => {
     let aal = '';
     try { aal = JSON.parse(atob(bearer.split('.')[1] || '')).aal || ''; } catch { /* reject below */ }
     if (aal !== 'aal2') return reply({ error: 'Complete administrator MFA before managing staff accounts.' }, 403);
-    const { data: profile, error: profileError } = await caller.from('authorized_accounts')
+    const { data: profile, error: profileError } = await caller.from('staff_accounts')
       .select('role,is_active').eq('auth_user_id', user.id).single();
     if (profileError || profile?.role !== 'admin' || !profile.is_active) return reply({ error: 'Active admin access required.' }, 403);
     let body;
@@ -27,7 +27,7 @@ Deno.serve(async request => {
     const action = typeof body.action === 'string' ? body.action : 'create';
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
     if (action === 'list') {
-      const { data: staffRows, error: listError } = await admin.from('authorized_accounts')
+      const { data: staffRows, error: listError } = await admin.from('staff_accounts')
         .select('id,auth_user_id,username,full_name,phone_number,gender,is_active,created_at').eq('role', 'staff').order('created_at', { ascending: false });
       if (listError) return reply({ error: 'Could not load staff accounts.' }, 500);
       const staff = await Promise.all((staffRows || []).map(async account => {
@@ -51,7 +51,7 @@ Deno.serve(async request => {
       const id = typeof body.id === 'string' ? body.id : '';
       const isActive = body.isActive === true;
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return reply({ error: 'Invalid staff account.' }, 400);
-      const { data: updated, error: updateError } = await admin.from('authorized_accounts').update({ is_active: isActive })
+      const { data: updated, error: updateError } = await admin.from('staff_accounts').update({ is_active: isActive })
         .eq('id', id).eq('role', 'staff').select('id').maybeSingle();
       if (updateError || !updated) return reply({ error: 'Could not update the staff account.' }, 500);
       return reply({ id, isActive });
@@ -63,7 +63,7 @@ Deno.serve(async request => {
       if (password.length < 12 || password.length > 128 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9\s]/.test(password)) {
         return reply({ error: 'Use 12–128 characters with uppercase and lowercase letters, a number, and a symbol.' }, 400);
       }
-      const { data: account, error: accountError } = await admin.from('authorized_accounts')
+      const { data: account, error: accountError } = await admin.from('staff_accounts')
         .select('auth_user_id').eq('id', id).eq('role', 'staff').maybeSingle();
       if (accountError) return reply({ error: 'Could not load this staff account.' }, 500);
       if (!account) return reply({ error: 'Staff account not found.' }, 404);
@@ -88,7 +88,7 @@ Deno.serve(async request => {
     if (!/^[a-z0-9._%+-]+@gmail\.com$/.test(email)) return reply({ error: 'Enter a valid Gmail address ending in @gmail.com.' }, 400);
     if (!/^9\d{9}$/.test(phoneNumber)) return reply({ error: 'Enter a 10-digit mobile number beginning with 9 after +63.' }, 400);
     if (!['Female', 'Male', 'Prefer not to say'].includes(gender)) return reply({ error: 'Select a gender.' }, 400);
-    const { data: existingUsername, error: usernameError } = await admin.from('authorized_accounts')
+    const { data: existingUsername, error: usernameError } = await admin.from('staff_accounts')
       .select('id').ilike('username', username).maybeSingle();
     if (usernameError) return reply({ error: 'Could not check username availability. Please try again.' }, 503);
     if (existingUsername) return reply({ error: 'That username is already in use. Choose another username.' }, 409);
@@ -102,13 +102,16 @@ Deno.serve(async request => {
       user_metadata: { username, full_name: fullName, phone_number: `+63${phoneNumber}`, gender },
     });
     if (createError || !created.user) return reply({ error: 'Could not create staff account. The username may already be in use.' }, 400);
-    const { data: saved, error: saveError } = await admin.from('authorized_accounts').insert({
+    const { data: saved, error: saveError } = await admin.from('staff_accounts').insert({
       auth_user_id: created.user.id, role: 'staff', is_active: true, username, full_name: fullName,
       phone_number: `+63${phoneNumber}`, gender,
     }).select('id').single();
     if (saveError || !saved) {
       const { error: cleanupError } = await admin.auth.admin.deleteUser(created.user.id);
       if (cleanupError) console.error('Staff account cleanup failed:', created.user.id);
+      if (!cleanupError && saveError?.code === '23505') {
+        return reply({ error: 'That username or email is already in use. Choose a different one.' }, 409);
+      }
       return reply({ error: 'Could not assign staff access.' }, 500);
     }
     return reply({ username }, 201);

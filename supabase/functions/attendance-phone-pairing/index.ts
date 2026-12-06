@@ -47,13 +47,13 @@ Deno.serve(async request => {
     const service = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data: account, error: accountError } = await service.from('authorized_accounts')
+    const { data: account, error: accountError } = await service.from('staff_accounts')
       .select('role,is_active').eq('auth_user_id', user.id).maybeSingle();
     if (accountError || !account?.is_active || !['admin', 'staff'].includes(account.role)) {
       return reply({ error: 'Active staff or admin access required.' }, 403);
     }
 
-    const { data: pairing, error: readError } = await service.from('attendance_phone_pairings')
+    const { data: pairing, error: readError } = await service.from('scanner_devices')
       .select('id,device_id,paired_at,session_token_hash,expires_at,revoked_at,pairing_status,remember_phone')
       .eq('id', sessionId).maybeSingle();
     if (readError) return reply({ error: 'Could not check the pairing right now.' }, 503);
@@ -70,7 +70,7 @@ Deno.serve(async request => {
 
     const now = new Date().toISOString();
     const expiresAt = new Date(Date.now() + (pairing.remember_phone ? 30 * 86400000 : 10 * 60000)).toISOString();
-    let update = service.from('attendance_phone_pairings').update({
+    let update = service.from('scanner_devices').update({
       device_label: deviceLabel, device_id: deviceId, pairing_status: 'paired',
       paired_at: pairing.paired_at || now, last_seen_at: now, expires_at: expiresAt,
     }).eq('id', sessionId).eq('session_token_hash', pairing.session_token_hash)

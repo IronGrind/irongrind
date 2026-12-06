@@ -131,11 +131,15 @@ Deno.serve(async request => {
     const row = {
       auth_user_id: userId,
       full_name: app.fullName, email, mobile: app.mobile, date_of_birth: app.dob, sex: app.sex,
-      emergency_contact: emergency, plan_id: plan.id, application_status: 'pending',
+      emergency_name: String(emergency.name).trim(),
+      emergency_relationship: String(emergency.relationship).trim(),
+      emergency_mobile: String(emergency.contact).trim(),
+      height, height_unit: heightUnit, weight_kg: weight,
+      fitness_goals: goals, health_conditions: conditions, other_medical_conditions: other,
+      plan_id: plan.id, application_status: 'pending',
       profile_details: {
-        age: app.age, height, height_unit: heightUnit, weight_kg: weight,
-        fitness_goals: goals, health_conditions: conditions, other_medical_conditions: other,
-        signature_path: signature, requested_start_date: app.startDate, requested_expiry_date: app.endDate,
+        age: app.age, signature_path: signature,
+        requested_start_date: app.startDate, requested_expiry_date: app.endDate,
         requested_price: effectivePrice,
       },
     };
@@ -143,6 +147,9 @@ Deno.serve(async request => {
     if (saveError || !saved?.id) {
       const { error: cleanupError } = await admin.auth.admin.deleteUser(userId);
       console.error('Member application insert failed:', saveError?.code || 'unknown', 'Auth rollback:', cleanupError?.code || 'ok');
+      if (!cleanupError && saveError?.code === '23505') {
+        return respond({ code: 'IDENTITY_IN_USE', error: 'This email or username is already linked to a member. Sign in, reset your password, or use another identity.' }, 409);
+      }
       return respond({ error: cleanupError
         ? 'The application could not be saved, and automatic account cleanup failed. Contact gym staff to remove the incomplete account.'
         : 'The application could not be saved. The new account was removed; please try again.' }, 500);

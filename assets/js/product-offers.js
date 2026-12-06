@@ -11,23 +11,11 @@ async function fetchProductCatalog(client, activeOnly = false) {
         if (activeOnly) query = query.eq('is_active', true);
         return query;
     };
-    const result = await selectProducts('*, product_batches(id,batch_code,expiry_date,stock_quantity,received_at)');
-    if (!result.error) return result;
-    // During the schema rollout the old catalog has no batch relationship.
-    if (result.error.code === 'PGRST200' || result.error.code === '42P01') {
-        return selectProducts('*');
-    }
-    return result;
+    return selectProducts('*, product_batches(id,batch_code,expiry_date,stock_quantity,received_at)');
 }
 
 function productBatchSummary(row, date = productBusinessDate()) {
-    const hasBatchTable = Array.isArray(row.product_batches);
-    const batches = hasBatchTable ? row.product_batches : [{
-        id: row.product_id, batch_code: row.batch_code || null,
-        expiry_date: row.expiry_date || null,
-        stock_quantity: Number(row.stock_quantity ?? row.stock) || 0,
-        received_at: row.received_at || null
-    }];
+    const batches = Array.isArray(row.product_batches) ? row.product_batches : [];
     const ordered = [...batches].sort((a, b) =>
         (a.expiry_date || '9999-12-31').localeCompare(b.expiry_date || '9999-12-31')
         || String(a.received_at || '').localeCompare(String(b.received_at || '')));

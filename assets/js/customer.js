@@ -1211,8 +1211,7 @@ async function loadSupabaseMember() {
         emergencyContact: row.emergency_name || row.emergency_relationship || row.emergency_mobile || row.emergency_legacy_contact
             ? { name: row.emergency_name || '', relationship: row.emergency_relationship || '',
                 contact: row.emergency_mobile || row.emergency_legacy_contact || '' }
-            : row.emergency_contact && typeof row.emergency_contact === 'object'
-                ? row.emergency_contact : {},
+            : {},
         signature: row.signature_path || row.signature_data || details.signature_path || details.signature_data || null,
         qrCode: `IRONGRIND|${row.id}`
     };
@@ -1270,7 +1269,7 @@ async function loadSupabaseMember() {
         console.error('Could not load products from Supabase:', productsResult.error);
     } else {
         supabaseProducts = productsResult.data.map(product => ({
-            id: product.product_id ?? product.id,
+            id: product.id,
             name: product.name,
             category: product.category === 'supplement' ? 'Supplement' : 'Merch',
             price: Number(product.selling_price ?? product.price_per_unit) || 0,

@@ -198,7 +198,7 @@ function formatProductStock(product) {
 function mapSupabaseProduct(row) {
     const batchSummary = productBatchSummary(row);
     return {
-        id: row.product_id ?? row.id,
+        id: row.id,
         name: row.name,
         category: row.category === 'supplement' ? 'Supplement' : 'Merch',
         price: Number(row.selling_price ?? row.price_per_unit) || 0,
@@ -1173,7 +1173,7 @@ function mapSupabaseMember(row, username = '', email = '') {
     const typedEmergency = { name: row.emergency_name || '',
         relationship: row.emergency_relationship || '',
         contact: row.emergency_mobile || row.emergency_legacy_contact || '' };
-    const emergencyContact = [typedEmergency, row.emergency_contact,
+    const emergencyContact = [typedEmergency,
         latestRegistration?.emergency_contact_data, latestRegistration?.emergency_contact]
         .find(value => value && typeof value === 'object' && Object.values(value).some(item => String(item ?? '').trim())) || {};
     return {

@@ -326,7 +326,7 @@ async function loadStaffProducts() {
         const unit = row.category === 'supplement' ? (row.supplement_form === 'drinkable' ? 'milliliter'
             : row.supplement_form === 'capsule' || row.supplement_form === 'tablet' ? 'piece' : 'gram') : 'item';
         const batches = productBatchSummary(row);
-        return { ...row, ...mapProductOffer(row), ...batches, id: row.product_id,
+        return { ...row, ...mapProductOffer(row), ...batches, id: row.id,
             unit: row.sale_unit || unit, stock_unit: row.stock_unit || unit,
             price: Number(row.selling_price) };
     });
@@ -855,7 +855,7 @@ document.addEventListener('visibilitychange', () => {
     try {
         const { data: { user }, error } = await staffClient.auth.getUser();
         if (error || !user) return location.replace('operator-login.html');
-        const { data: profile, error: profileError } = await staffClient.from('authorized_accounts').select('role,is_active,full_name').eq('auth_user_id', user.id).single();
+        const { data: profile, error: profileError } = await staffClient.from('staff_accounts').select('role,is_active,full_name').eq('auth_user_id', user.id).single();
         if (profileError || profile?.role !== 'staff' || !profile.is_active) return location.replace('operator-login.html');
         staffUser = user;
         document.getElementById('staffIdentity').textContent = profile.full_name;
