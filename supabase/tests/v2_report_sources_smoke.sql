@@ -37,6 +37,21 @@ begin
     where generated_report_sources.report_id=v_report_id and generated_report_sources.member_id=v_member_id) then
     raise exception 'Exact member source link failed';
   end if;
+  insert into public.generated_reports(report_type,period_start,period_end,generated_by,legacy_details)
+  values('sales',report_day,report_day,v_operator_id,
+    jsonb_build_object('report_data',jsonb_build_array(jsonb_build_object(
+      'databaseId',v_sale_id,'memberId',v_member_id,
+      'lineItems',jsonb_build_array(jsonb_build_object('productId',v_product_id))))))
+  returning id into v_report_id;
+  if (select count(*) from public.generated_report_sources where report_id=v_report_id)<>3 then
+    raise exception 'Related sale, member, and product links failed'; end if;
+  insert into public.generated_reports(report_type,period_start,period_end,generated_by,legacy_details)
+  values('membership-applications',report_day,report_day,v_operator_id,
+    jsonb_build_object('report_data',jsonb_build_array(jsonb_build_object('id',v_member_id))))
+  returning id into v_report_id;
+  if not exists(select 1 from public.generated_report_sources
+      where report_id=v_report_id and generated_report_sources.member_id=v_member_id) then
+    raise exception 'Application fallback member link failed'; end if;
   raise notice 'Rollback-only report source links passed';
 end;
 $test$;
