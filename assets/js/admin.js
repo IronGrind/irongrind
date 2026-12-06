@@ -862,7 +862,25 @@ function viewMemberDetails(id) {
             ${field('Plan', member.plan)}${field('Plan price', member.planPrice ? formatPeso(member.planPrice) : '')}${field('Membership status', member.status)}
             ${field('Start date', member.startDate)}${field('Expiry date', member.expiry)}${field('Fitness goals', fitnessGoals)}
             ${field('Health conditions', healthConditions)}${field('Other medical conditions', member.otherMedicalConditions || 'None reported')}
-        </div>${signature}<div class="modal-actions"><button class="btn-sm" onclick="closeModal()">Close</button></div>`);
+        </div>${signature}
+        ${!member.authUserId ? `<div class="form-group"><label for="memberAuthLinkId">Verified V2 Auth user ID</label>
+            <input id="memberAuthLinkId" type="text" autocomplete="off" placeholder="Paste the confirmed Auth user UUID">
+            <small>Verify this member in person first. The Auth email must match this member's unique email. This action sends no email.</small></div>` : ''}
+        <div class="modal-actions">${!member.authUserId ? `<button class="btn-sm" onclick="linkVerifiedMemberAccount('${member.id}')">Link verified account</button>` : ''}
+            <button class="btn-sm" onclick="closeModal()">Close</button></div>`);
+}
+
+async function linkVerifiedMemberAccount(memberId) {
+    const authUserId = document.getElementById('memberAuthLinkId')?.value.trim();
+    if (!isUUID(memberId) || !isUUID(authUserId)) { toast('Enter a valid V2 Auth user UUID.', 'error'); return; }
+    if (!window.confirm('Link this confirmed Auth account to the verified member record? No email will be sent.')) return;
+    const { error } = await window.ironGrindSupabase.rpc('admin_link_existing_member_auth', {
+        p_member_id: memberId, p_auth_user_id: authUserId
+    });
+    if (error) { toast(error.message || 'Could not link this member account.', 'error'); return; }
+    await loadSupabaseMembershipData();
+    viewMemberDetails(memberId);
+    toast('Verified member account linked.', 'success');
 }
 
 /* ========== RENDER: APPROVALS ========== */
