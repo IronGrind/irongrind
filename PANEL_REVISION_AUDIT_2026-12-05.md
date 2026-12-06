@@ -4,18 +4,18 @@ Scope: `v2-revisions` initially at `7f0a92e`, linked Supabase project `wylnofhmn
 
 | Panel request | Status | Verified evidence / remaining work |
 | --- | --- | --- |
-| Merge profiles, applications, members | Partial | V2 public catalog has `members` and no `profiles` or `membership_applications`. But member, register, and auth scripts still query `membership_applications`; 70 imported application snapshots are in `members.profile_details.legacy_membership_applications`. Repair all client flows and normalize repeating application records with a proven, lossless mapping before declaring complete. |
+| Merge profiles, applications, members | Done in live schema; UI pending | V2 now has 11 public tables. Current member/profile and registration state is in `members`; request rows are in `membership_history` with `event_type='request'`. No public `profiles`, `membership_applications`, or `membership_request_history` table remains. Live authenticated role testing is pending. |
 | Separate membership plans | Done in schema | `membership_plans` exists; 3 plan rows in the private backup. Browser plan selection remains unverified. |
 | Link reports to sales, products, memberships | Partial | `generated_reports`, `sales`, `sale_items`, `products`, `members` exist. Source link and saved report content require a current data and browser check. |
 | Full gym address on login | Done in source | `index.html` displays Purok Mangga, Sulangon, Dapitan City, Zamboanga del Norte. Live visual check pending. |
 | Track product expiry | Done in schema/source | `products.expiry_date` exists and admin inventory has expiry filter and batch display. Live checkout and expiry rejection pending. |
 | Separate admin and other-user login | Done in source | Login role selector and separate role checks exist. Live MFA, staff, and member acceptance pending. |
 | Bold Definition of Terms | Partial | Documentation exists, but the submitted manuscript/rendered page was not visually checked in this audit. |
-| Update ERD and remove PK/FK labels | Missing | `Documentations/Chapter 3 Diagrams/05-gym-erd-v2-grouped.svg` still includes V1 `membership_applications` and `profiles` links. Regenerate from the actual V2 schema and inspect its labels. |
-| Proper normalization | Missing | 70 application snapshots across 47 members are stored as repeated objects in `members.profile_details`. This is appropriate only as an archival copy, not as the operational source for independently changing requests. A lossless normalized request design and backfill are needed. |
+| Update ERD and remove PK/FK labels | Done in V2 figure; manuscript pending | Regenerated SVG, PNG, and editable Draw.io from the current 11-table public schema with 17 declared public relationships and 3 logical report-source lines. The older figure still embedded in the manuscript must be replaced before submission. |
+| Proper normalization | Partial | All 70 request rows were moved into related `membership_history` rows with typed request fields and an exact original-row archive; 70 original event rows remain. The old snapshot arrays still exist in `members.profile_details` as archival duplicates under the no-data-deletion rule. They are no longer the operational request source. |
 | Remove `auth_users` table | Done in V2 public schema | Public catalog has no `auth_users`; Supabase-managed `auth.users` remains for login. |
 | Merge attendance scan tables | Done in V2 public schema | `attendance` and `attendance_phone_pairings` exist; no V1 scan-event/session tables were found in the core V2 public catalog. Live scanner and pairing flow pending. |
-| Promotional offers and discounted rates | Partial | `membership_plans` and `products` have promo columns; one membership plan currently has a promo. Registration/admin promo code exists. Member renewal/plan-change paths still reference the absent applications table. |
+| Promotional offers and discounted rates | Partial | `membership_plans` and `products` have promo columns; registration and member request RPCs use current plan pricing. Member renewal and plan-change clients now use `membership_history`. Actual live promo selection and checkout remain untested. |
 
 ## Recent fixes and dependency audit
 
@@ -29,6 +29,14 @@ Scope: `v2-revisions` initially at `7f0a92e`, linked Supabase project `wylnofhmn
 - Local REST test limitation: the installed Supabase CLI requests PostgREST image `v17.1`, which was unavailable from its configured registries, so the local stack was restarted without REST. The end-to-end synthetic Auth/Edge/REST test could not complete. Local Auth sign-in and SQL function tests passed separately; neither proves the full browser flow.
 - RLS is enabled on core public tables. Remote policy review showed member reads on `members`, membership history, attendance, and admin reads on reports/logs. Migration `20261205000002_v2_member_product_catalog.sql` was checked locally, dry-run, and applied to add active-product SELECT for approved linked members. Authenticated member store UI verification is pending.
 - The shared browser tool is unavailable in this session. No live admin MFA, staff, or member UI flow, console, or network claim can be made.
+
+## December 6 membership-history correction
+
+- The user directed that `membership_request_history` be merged into `membership_history`. Before the change, live V2 had 70 rows in each table and zero ID collisions. A new private public-schema/data backup was saved outside Git at `%TEMP%/irongrind-v2-before-history-consolidation-20261206-*.sql`.
+- Migration `20261206000001_merge_requests_into_membership_history.sql` copied every request into `membership_history` with the original UUID, member/plan links, typed request fields, and an exact `to_jsonb` copy of the old row in `details.original_request`. It rewired submission, review, staff queue, and Realtime. A rollback-only local test passed renewal submit/approve, plan-change submit/reject, and registration reject. The linked dry run and push succeeded; remote verification found 70 copied requests, 70 original history events, and zero mismatches.
+- Admin/member scripts were changed to read `membership_history`, passed `node --check`, and were pushed to `v2-revisions` as `f820e7b`. The live domain served the new HTML asset versions and JS readers by HTTP 200; signed-in UI behavior was not tested.
+- Migration `20261206000002_retire_duplicate_request_table.sql` verified every old row against the exact stored copy before dropping the duplicate table. It passed on local V2; its linked dry run and push succeeded. Final remote counts: 11 public tables, 70 request events, 70 prior history events, zero archived-snapshot mismatches, and no `membership_request_history` table. The original 70 JSON snapshot arrays in `members.profile_details` remain untouched.
+- The V2 grouped ERD generator now outputs 11 public tables and 17 declared relationships, with report query-source links shown separately and no PK/FK badges. The presentation/manuscript figure still needs a document update. Live login, admin MFA, staff, member, and report browser flows remain unverified.
 
 ## Safe next implementation order
 
