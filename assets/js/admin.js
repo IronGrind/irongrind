@@ -1203,15 +1203,11 @@ function mapSupabaseMember(row, username = '', email = '') {
 async function loadSupabaseMembershipData() {
     const client = window.ironGrindSupabase;
     if (!client) return;
-    const [{ data: memberData, error }, { data: requestData, error: requestError },
-        { data: archiveData, error: archiveError }] = await Promise.all([
+    const [{ data: memberData, error }, { data: requestData, error: requestError }] = await Promise.all([
         client.from('members').select('*, membership_plans(id,name,price,duration_days)')
             .order('applied_at', { ascending: false }),
         client.from('membership_history').select('*, membership_plans(name,price)')
-            .eq('event_type', 'request').order('recorded_at', { ascending: false }),
-        client.from('membership_snapshot_archive')
-            .select('member_id,request_history_id,snapshot_kind,snapshot')
-            .eq('snapshot_kind', 'application')
+            .eq('event_type', 'request').order('recorded_at', { ascending: false })
     ]);
     if (error) {
         console.error('Could not load V2 members:', error);
@@ -1223,18 +1219,12 @@ async function loadSupabaseMembershipData() {
         toast(`Could not load membership requests: ${requestError.message}`, 'error');
         return;
     }
-    if (archiveError) {
-        console.error('Could not load V2 membership archive:', archiveError);
-        toast(`Could not load membership archive: ${archiveError.message}`, 'error');
-        return;
-    }
-    const snapshotsByRequest = new Map((archiveData || []).map(row => [row.request_history_id, row.snapshot]));
     membershipRequestRows = (requestData || []).map(row => ({
         id: row.id, member_id: row.member_id, request_type: row.request_type,
         status: row.request_status, plan_id: row.plan_id, quoted_price: row.amount,
         requested_start_date: row.start_date, requested_end_date: row.expiry_date,
         submitted_at: row.recorded_at, reviewed_at: row.reviewed_at,
-        archived_snapshot: snapshotsByRequest.get(row.id) || {},
+        archived_snapshot: row.details?.legacy_snapshots?.application?.snapshot || {},
         membership_plans: row.membership_plans
     }));
     const snapshotsByMember = new Map();
