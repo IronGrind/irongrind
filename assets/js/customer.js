@@ -171,12 +171,14 @@ async function checkMemberApplicationNotifications(client, userId) {
     catch { return; }
     const ids = pending.filter(item => item?.userId === userId).map(item => item.id);
     if (!ids.length) return;
-    const { data, error } = await client.from('membership_request_history')
-        .select('id, request_type, status, membership_plans(name)')
+    const { data, error } = await client.from('membership_history')
+        .select('id, request_type, request_status, membership_plans(name)')
+        .eq('event_type', 'request')
         .eq('member_id', supabaseMember?.id).in('id', ids);
     if (error) { console.error('Could not check reviewed application notices:', error); return; }
-    const reviewed = (data || []).find(application => ['approved', 'rejected'].includes(application.status));
-    if (reviewed) showMemberApplicationResult({ ...reviewed, application_type: reviewed.request_type,
+    const reviewed = (data || []).find(application => ['approved', 'rejected'].includes(application.request_status));
+    if (reviewed) showMemberApplicationResult({ ...reviewed, status: reviewed.request_status,
+        application_type: reviewed.request_type,
         plan: reviewed.membership_plans?.name }, userId);
 }
 
@@ -786,11 +788,12 @@ async function submitMembershipForm(event) {
     if (nameInput) nameInput.value = name;
 
         const { data: existing, error: lookupError } = await client
-            .from('membership_request_history')
+            .from('membership_history')
             .select('id')
+            .eq('event_type', 'request')
             .eq('member_id', member.id)
             .eq('request_type', 'renewal')
-            .eq('status', 'pending')
+            .eq('request_status', 'pending')
             .limit(1)
             .maybeSingle();
         if (lookupError) {
@@ -863,8 +866,9 @@ async function submitPlanChangeRequest(event) {
         const planPrice = Number(planPriceText);
         if (member.plan === plan && Number(member.planPrice) === planPrice) throw new Error('Choose a different plan from your current membership.');
 
-        const { data: existing, error: lookupError } = await client.from('membership_request_history').select('id')
-            .eq('member_id', member.id).eq('request_type', 'plan_change').eq('status', 'pending').limit(1).maybeSingle();
+        const { data: existing, error: lookupError } = await client.from('membership_history').select('id')
+            .eq('event_type', 'request').eq('member_id', member.id)
+            .eq('request_type', 'plan_change').eq('request_status', 'pending').limit(1).maybeSingle();
         if (lookupError) throw new Error('We could not check your plan-change status right now. Please try again or contact the gym.');
         if (existing) throw new Error('You already have a plan change request waiting for staff or administrator approval.');
 
@@ -1245,11 +1249,13 @@ async function loadSupabaseMember() {
     const [attendanceResult, productsResult, renewalResult, planChangeResult] = await Promise.all([
         client.from('attendance').select('*').eq('member_id', row.id).order('time_in', { ascending: false }),
         client.from('products').select('*').eq('is_active', true).order('name'),
-        client.from('membership_request_history').select('id')
-            .eq('member_id', row.id).eq('request_type', 'renewal').eq('status', 'pending')
+        client.from('membership_history').select('id')
+            .eq('event_type', 'request').eq('member_id', row.id)
+            .eq('request_type', 'renewal').eq('request_status', 'pending')
             .limit(1).maybeSingle(),
-        client.from('membership_request_history').select('id')
-            .eq('member_id', row.id).eq('request_type', 'plan_change').eq('status', 'pending')
+        client.from('membership_history').select('id')
+            .eq('event_type', 'request').eq('member_id', row.id)
+            .eq('request_type', 'plan_change').eq('request_status', 'pending')
             .limit(1).maybeSingle()
     ]);
     if (attendanceResult.error) {
@@ -1290,21 +1296,25 @@ async function loadSupabaseMember() {
         .on('postgres_changes', {
             event: '*',
             schema: 'public',
-            table: 'membership_request_history',
+            table: 'membership_history',
             filter: `member_id=eq.${row.id}`
         }, async payload => {
             const application = payload?.new;
-            if (application?.id && ['approved', 'rejected'].includes(application.status)) {
+            if (application?.event_type !== 'request') return;
+            if (application?.id && ['approved', 'rejected'].includes(application.request_status)) {
                 const { data: requestedPlan } = await client.from('membership_plans').select('name')
                     .eq('id', application.plan_id).maybeSingle();
-                showMemberApplicationResult({ ...application, application_type: application.request_type,
+                showMemberApplicationResult({ ...application, status: application.request_status,
+                    application_type: application.request_type,
                     plan: requestedPlan?.name || '' }, user.id);
             }
-            const shouldRefreshMembership = application?.status === 'approved'
+            const shouldRefreshMembership = application?.request_status === 'approved'
                 && ['renewal', 'plan_change'].includes(application.request_type);
             const [renewalRefresh, planChangeRefresh, membershipRefresh] = await Promise.all([
-                client.from('membership_request_history').select('id').eq('member_id', row.id).eq('request_type', 'renewal').eq('status', 'pending').limit(1).maybeSingle(),
-                client.from('membership_request_history').select('id').eq('member_id', row.id).eq('request_type', 'plan_change').eq('status', 'pending').limit(1).maybeSingle(),
+                client.from('membership_history').select('id').eq('event_type', 'request').eq('member_id', row.id)
+                    .eq('request_type', 'renewal').eq('request_status', 'pending').limit(1).maybeSingle(),
+                client.from('membership_history').select('id').eq('event_type', 'request').eq('member_id', row.id)
+                    .eq('request_type', 'plan_change').eq('request_status', 'pending').limit(1).maybeSingle(),
                 shouldRefreshMembership ? refreshCustomerMembership(client, row.id) : Promise.resolve(true)
             ]);
             if (renewalRefresh.error || planChangeRefresh.error) {

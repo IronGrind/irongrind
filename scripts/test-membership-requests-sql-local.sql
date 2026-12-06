@@ -7,7 +7,8 @@ declare member_user uuid; member_id uuid; member_session uuid:=gen_random_uuid()
 begin
   select m.auth_user_id,m.id into member_user,member_id from public.members m
   where m.application_status='approved' and m.auth_user_id is not null
-    and not exists(select 1 from public.membership_request_history h where h.member_id=m.id and h.status='pending' and h.request_type<>'registration')
+    and not exists(select 1 from public.membership_history h where h.member_id=m.id and h.event_type='request'
+      and h.request_status='pending' and h.request_type<>'registration')
   limit 1;
   select a.auth_user_id into staff_user from public.authorized_accounts a
   where a.role='staff' and a.is_active and a.auth_user_id is not null limit 1;
@@ -31,13 +32,15 @@ begin
   select count(*) into pending_count from public.staff_pending_membership_requests() where id=request_id;
   if pending_count<>1 then raise exception 'Staff queue missing renewal'; end if;
   decision := public.review_membership_request(request_id,'approved');
-  if decision->>'status'<>'approved' or not exists(select 1 from public.membership_request_history where id=request_id and status='approved') then
+  if decision->>'status'<>'approved' or not exists(select 1 from public.membership_history
+    where id=request_id and event_type='request' and request_status='approved') then
     raise exception 'Staff approval failed'; end if;
   perform set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',member_user,'session_id',member_session,'aal','aal1')::text,true);
   request_id := public.submit_member_membership_request('plan_change',other_plan);
   perform set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',staff_user,'session_id',staff_session,'aal','aal1')::text,true);
   decision := public.review_membership_request(request_id,'rejected');
-  if decision->>'status'<>'rejected' or not exists(select 1 from public.membership_request_history where id=request_id and status='rejected') then
+  if decision->>'status'<>'rejected' or not exists(select 1 from public.membership_history
+    where id=request_id and event_type='request' and request_status='rejected') then
     raise exception 'Staff rejection failed'; end if;
   select id into pending_registration from public.members where application_status='pending' and plan_id is not null limit 1;
   if pending_registration is null then raise exception 'No local pending registration fixture'; end if;

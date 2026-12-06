@@ -1188,8 +1188,8 @@ async function loadSupabaseMembershipData() {
     const [{ data: memberData, error }, { data: requestData, error: requestError }] = await Promise.all([
         client.from('members').select('*, membership_plans(id,name,price,duration_days)')
             .order('applied_at', { ascending: false }),
-        client.from('membership_request_history').select('*, membership_plans(name,price)')
-            .order('submitted_at', { ascending: false })
+        client.from('membership_history').select('*, membership_plans(name,price)')
+            .eq('event_type', 'request').order('recorded_at', { ascending: false })
     ]);
     if (error) {
         console.error('Could not load V2 members:', error);
@@ -1201,7 +1201,14 @@ async function loadSupabaseMembershipData() {
         toast(`Could not load membership requests: ${requestError.message}`, 'error');
         return;
     }
-    membershipRequestRows = requestData || [];
+    membershipRequestRows = (requestData || []).map(row => ({
+        id: row.id, member_id: row.member_id, request_type: row.request_type,
+        status: row.request_status, plan_id: row.plan_id, quoted_price: row.amount,
+        requested_start_date: row.start_date, requested_end_date: row.expiry_date,
+        submitted_at: row.recorded_at, reviewed_at: row.reviewed_at,
+        archived_snapshot: row.details?.original_request?.archived_snapshot || {},
+        membership_plans: row.membership_plans
+    }));
     const snapshotsByMember = new Map();
     for (const request of membershipRequestRows) {
         if (!request.archived_snapshot || !Object.keys(request.archived_snapshot).length) continue;
@@ -1277,6 +1284,7 @@ async function loadSupabaseOperationalData(options = {}) {
         client.from('attendance').select('*, members(full_name)').order('time_in', { ascending: false }),
         client.from('membership_history')
             .select('*, membership_plans(name, price)')
+            .neq('event_type', 'request')
             .order('recorded_at', { ascending: false })
     ]);
 
