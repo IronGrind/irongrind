@@ -1838,15 +1838,24 @@ async function submitNewMember() {
     toast('Supabase is unavailable. Member accounts can only be created securely when the database connection is active.', 'error');
 }
 
-function openChangePlanModal(id) {
+async function openChangePlanModal(id) {
     const member = members.find(item => String(item.id) === String(id));
     if (!member) return;
+    if (!window.ironGrindSupabase) { toast('Supabase is unavailable.', 'error'); return; }
+    const { data: planRows, error } = await window.ironGrindSupabase.from('membership_plans')
+        .select('id,name,price,duration_days,promo_price,promo_starts_at,promo_ends_at')
+        .eq('is_active', true).order('name');
+    if (error || !planRows?.length) { toast('Could not load active membership plans.', 'error'); return; }
+    const now = Date.now();
+    const options = planRows.map(plan => {
+        const activePromo = plan.promo_price != null && Date.parse(plan.promo_starts_at) <= now && now < Date.parse(plan.promo_ends_at);
+        const price = activePromo ? Number(plan.promo_price) : Number(plan.price);
+        return `<option value="${escapeHTML(plan.name)}" data-plan-id="${plan.id}" data-days="${Number(plan.duration_days)}" data-price="${price}">${escapeHTML(plan.name)} — ${formatPeso(price)}${activePromo ? ' promo' : ''} / ${Number(plan.duration_days)} days</option>`;
+    }).join('');
     openModal(`<h3><i class="fas fa-exchange-alt"></i> Change Membership Plan</h3>
         <p class="modal-sub">Changing ${escapeHTML(member.name)} from <strong>${escapeHTML(member.plan || 'No plan')}</strong>. The new plan starts today and replaces the current expiry; the previous plan and dates will be kept in the archive. The previous payment is non-refundable, including unused days.</p>
         <div class="form-group" style="margin-bottom:14px;"><label>New Plan</label><select id="changePlanSelect" onchange="updatePlanChangePrice()">
-            <option value="Monthly" data-days="30" data-price="800">Monthly — ₱800 / 30 days</option>
-            <option value="Half Month" data-days="15" data-price="400">Half Month — ₱400 / 15 days</option>
-            <option value="Walk-in" data-days="1" data-price="80">Walk-in — ₱80 / day</option>
+            ${options}
         </select></div>
         <div class="form-group"><label>New Plan Charge (₱)</label><input type="number" id="changePlanPrice" min="0" step="0.01" placeholder="Enter amount"></div>
         <p style="font-size:0.75rem; color:#8b95a9;">Previous plan: ${escapeHTML(member.plan || '—')} · Expires ${escapeHTML(member.expiry || '—')}</p>
@@ -1867,12 +1876,24 @@ async function submitMemberPlanChange(encodedId) {
     const id = decodeURIComponent(encodedId);
     const member = members.find(item => String(item.id) === id);
     const select = document.getElementById('changePlanSelect');
-    const priceValue = document.getElementById('changePlanPrice')?.value.trim();
-    const price = Number(priceValue);
     if (!member || !select) return;
     const newPlan = select.value;
-    const duration = Number(select.selectedOptions[0]?.dataset.days) || getPlanDurationDays(newPlan);
-    if (!priceValue || !Number.isFinite(price) || price <= 0) { toast('Enter an amount greater than zero for the new plan.', 'error'); return; }
+    const selectedPlanId = select.selectedOptions[0]?.dataset.planId;
+    const { data: plan, error: planError } = await window.ironGrindSupabase.from('membership_plans')
+        .select('id,name,price,duration_days,promo_price,promo_starts_at,promo_ends_at')
+        .eq('id', selectedPlanId).eq('is_active', true).single();
+    if (planError || !plan || plan.name !== newPlan) { toast('Could not confirm the selected plan.', 'error'); return; }
+    const now = Date.now();
+    const activePromo = plan.promo_price != null && Date.parse(plan.promo_starts_at) <= now && now < Date.parse(plan.promo_ends_at);
+    const price = activePromo ? Number(plan.promo_price) : Number(plan.price);
+    const duration = Number(plan.duration_days);
+    if (!Number.isFinite(price) || price < 0 || !Number.isInteger(duration) || duration <= 0) { toast('The selected plan has invalid pricing.', 'error'); return; }
+    if (Number(select.selectedOptions[0]?.dataset.price) !== price) {
+        select.selectedOptions[0].dataset.price = String(price);
+        updatePlanChangePrice();
+        toast('The plan price changed. Review it before saving.', 'error');
+        return;
+    }
     if (newPlan === member.plan && price === Number(member.planPrice || getPlanPrice(member.plan, member))) {
         toast('The member already has this plan and price.', 'error');
         return;
