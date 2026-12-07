@@ -22,8 +22,16 @@ begin
 end;
 $function$;
 
-alter table public.reports add constraint reports_source_links_valid_shape
-  check (public.report_source_links_shape_valid(source_links)) not valid;
+do $shape_constraint$
+begin
+  if not exists(select from pg_catalog.pg_constraint
+      where conrelid='public.reports'::regclass
+        and conname='reports_source_links_valid_shape') then
+    alter table public.reports add constraint reports_source_links_valid_shape
+      check (public.report_source_links_shape_valid(source_links)) not valid;
+  end if;
+end;
+$shape_constraint$;
 alter table public.reports validate constraint reports_source_links_valid_shape;
 
 create or replace function private.assert_report_source_links(p_links jsonb)
@@ -68,9 +76,17 @@ end;
 $function$;
 revoke all on function private.validate_report_source_links_trigger()
   from public,anon,authenticated,service_role;
-create trigger reports_validate_source_links
-  before insert or update of source_links on public.reports
-  for each row execute function private.validate_report_source_links_trigger();
+do $validation_trigger$
+begin
+  if not exists(select from pg_catalog.pg_trigger
+      where tgrelid='public.reports'::regclass
+        and tgname='reports_validate_source_links' and not tgisinternal) then
+    create trigger reports_validate_source_links
+      before insert or update of source_links on public.reports
+      for each row execute function private.validate_report_source_links_trigger();
+  end if;
+end;
+$validation_trigger$;
 
 -- Check all pre-existing links before changing the report writer.
 do $verify$
@@ -236,8 +252,8 @@ begin
   end if;
 end;
 $view_dependencies$;
-drop view public.staff_accounts restrict;
-drop view public.scanner_devices restrict;
+drop view if exists public.staff_accounts restrict;
+drop view if exists public.scanner_devices restrict;
 
 notify pgrst,'reload schema';
 commit;
