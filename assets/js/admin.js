@@ -747,21 +747,12 @@ function isPastMembershipArchiveGrace(member) {
 function isMembershipArchiveReady(record) {
     if (record?.renewedAt) return true;
     const member = members.find(item => String(item.id) === String(record?.memberId));
-    return Boolean(record?.expiry && todayStr() >= addDays(record.expiry, 5) && !hasPendingRenewalForMember(member));
+    return Boolean(record?.expiry && (todayStr() >= addDays(record.expiry, 5)
+        || (member?.expiry && member.expiry > record.expiry)));
 }
 
-function hasPendingRenewalForMember(member) {
-    return pendingApprovals.some(application =>
-        application.source === 'dashboard-renewal'
-        && String(application.memberId || '') === String(member?.id || '')
-        && application.status === 'pending'
-    );
-}
-
-function isInactiveMember(member, today = todayStr()) {
-    if (hasPendingRenewalForMember(member)) return false;
-    return String(member?.status || '').toLowerCase() === 'inactive'
-        || Boolean(member?.expiry && today >= addDays(member.expiry, 5));
+function isInactiveMember(member) {
+    return String(member?.status || '').toLowerCase() === 'inactive';
 }
 
 function renderMemberSuggestions(input, matches, query) {
@@ -792,10 +783,9 @@ function renderMembers() {
     const isExpiredTab = currentMemberTab === 'expired';
     const searchEl = document.getElementById(isExpiredTab ? 'expiredMemberSearch' : 'memberSearch');
     const query = searchEl ? searchEl.value.trim().toLowerCase() : '';
-    const today = todayStr();
     let filtered = members.filter(m => {
-        if (isExpiredTab) return Boolean(m.expiry && m.expiry < today && !isInactiveMember(m, today));
-        return Boolean(m.expiry && m.expiry >= today) && !isInactiveMember(m, today);
+        if (isExpiredTab) return Boolean(m.expiry && getMemberActivityStatus(m) === 'Expired');
+        return Boolean(m.expiry && getMemberActivityStatus(m) === 'Active');
     }).filter(m => {
         if (currentPlanFilter !== 'all' && m.plan !== currentPlanFilter) return false;
         if (query && !String(m.name || '').toLowerCase().includes(query)) return false;
@@ -804,7 +794,7 @@ function renderMembers() {
 
     if (searchEl) renderMemberSuggestions(searchEl, filtered, query);
     const listEl = document.getElementById(isExpiredTab ? 'expiredMembersList' : 'membersList');
-    document.getElementById('expiredMembersCount').textContent = members.filter(m => m.expiry && m.expiry < today && !isInactiveMember(m, today)).length;
+    document.getElementById('expiredMembersCount').textContent = members.filter(m => m.expiry && getMemberActivityStatus(m) === 'Expired').length;
     if (filtered.length === 0) {
         const groupName = isExpiredTab ? 'recently expired' : 'active';
         listEl.innerHTML = `<div class="empty-state">No ${groupName} members match these filters.</div>`;
@@ -3783,14 +3773,10 @@ function renderSales() {
 
 function getMemberActivityStatus(member) {
     const savedStatus = String(member.status || '').toLowerCase();
-    const pendingRenewal = hasPendingRenewalForMember(member);
-    const explicitlyInactive = ['inactive', 'disabled', 'suspended'].includes(savedStatus);
-    if (explicitlyInactive && !pendingRenewal) return 'Inactive';
-    if (savedStatus === 'expired' || (member.expiry && member.expiry < todayStr())) {
-        if (!member.expiry) return 'Inactive';
-        return todayStr() >= addDays(member.expiry, 5) && !pendingRenewal ? 'Inactive' : 'Expired';
-    }
-    return 'Active';
+    if (['inactive', 'disabled', 'suspended'].includes(savedStatus)) return 'Inactive';
+    if (savedStatus === 'expired') return 'Expired';
+    if (savedStatus === 'active') return 'Active';
+    return 'Unknown';
 }
 
 function getMemberReportRows(period, status = 'All') {
@@ -4147,7 +4133,7 @@ function viewReport(type) {
         const statusTable = (items, status) => `<h4 style="margin:18px 0 8px; color:${status === 'Active' ? '#2ecc71' : '#ff6b6b'};">${status} Members (${items.length})</h4>
             <table class="attendance-table"><thead><tr><th>Name</th><th>Registration Source</th><th>Plan</th><th>Expires</th></tr></thead><tbody>
             ${items.map(member => `<tr><td>${escapeHTML(member.name)}</td><td>${escapeHTML(member.registrationSource || 'Not recorded')}</td><td>${escapeHTML(member.plan || '—')}</td><td>${escapeHTML(member.expiry || '—')}</td></tr>`).join('') || '<tr><td colspan="4">No members in this group.</td></tr>'}</tbody></table>`;
-        body = `<p class="modal-sub">Expired memberships remain in the five-day renewal window. After that, records without a pending renewal are tracked as inactive.</p>
+        body = `<p class="modal-sub">Expired memberships remain in the five-day renewal window. After five days, they become inactive until a renewal is approved; the prior membership stays in Archives.</p>
             ${statusTable(activeMembers, 'Active')}${statusTable(expiredMembers, 'Expired')}${statusTable(inactiveMembers, 'Inactive')}`;
     } else if (type === 'archives') {
         captureExpiredMemberships();
