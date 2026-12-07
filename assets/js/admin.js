@@ -1236,7 +1236,6 @@ async function loadSupabaseMembershipData() {
     const rowsById = new Map(data.map(row => [row.id, row]));
     pendingApprovals = members.filter(member => member.applicationStatus === 'pending').map(member => {
         const row = rowsById.get(member.id) || {};
-        const details = row.profile_details && typeof row.profile_details === 'object' ? row.profile_details : {};
         const request = (Array.isArray(row.application_snapshots) ? row.application_snapshots : [])
             .filter(application => application?.application_type === 'registration' && application?.status === 'pending')
             .sort((a, b) => Date.parse(b.submitted_at || '') - Date.parse(a.submitted_at || ''))[0] || null;
@@ -1252,9 +1251,10 @@ async function loadSupabaseMembershipData() {
             otherMedicalConditions: member.otherMedicalConditions || request?.other_medical_conditions || '',
             signature: member.signature || request?.signature_path || null,
             plan: member.plan || request?.plan,
-            planPrice: details.requested_price ?? request?.plan_price ?? member.planPrice,
-            supabaseRecord: { id: member.id }, startDate: request?.start_date || member.startDate,
-            endDate: request?.end_date || member.expiry,
+            planPrice: row.requested_price ?? request?.plan_price ?? member.planPrice,
+            supabaseRecord: { id: member.id },
+            startDate: row.requested_start_date || request?.start_date || member.startDate,
+            endDate: row.requested_expiry_date || request?.end_date || member.expiry,
             submittedAt: request?.submitted_at || member.registeredAt,
             status: 'pending', source: 'v2-member-application', memberId: member.id
         };

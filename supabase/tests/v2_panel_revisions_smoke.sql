@@ -82,12 +82,18 @@ begin
   insert into public.members(full_name,email,application_status,plan_id,emergency_name,emergency_mobile,profile_details)
     values('Test Pending Member','pending-fixture-'||gen_random_uuid()||'@example.test','pending',plan_id,
       'Fixture Contact','9000000000',
-      jsonb_build_object('requested_price',700,'height','170','fitness_goals',jsonb_build_array('strength')))
+      jsonb_build_object('requested_price',700,'height','170',
+        'fitness_goals',jsonb_build_array('strength'),'age',25,
+        'signature_path','test-signature-path',
+        'requested_start_date',start_day::text,
+        'requested_expiry_date',(start_day+30)::text))
     returning members.id into member_id;
   if not exists(select 1 from public.members where id=member_id and emergency_name='Fixture Contact'
       and emergency_mobile='9000000000' and height=170 and fitness_goals=array['strength']::text[]
-      and not (profile_details ? 'height')
-      and not (profile_details ? 'fitness_goals')) then
+      and requested_price=700 and signature_path='test-signature-path'
+      and requested_start_date=start_day
+      and requested_expiry_date=start_day+30
+      and profile_details='{}'::jsonb) then
     raise exception 'Typed member profile bridge or JSON cleanup failed'; end if;
   review_result:=public.review_registration_member_request(member_id,'approved');
   if review_result->>'status'<>'approved' or review_result->>'sale_id' is null or

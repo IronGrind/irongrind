@@ -137,11 +137,10 @@ Deno.serve(async request => {
       height, height_unit: heightUnit, weight_kg: weight,
       fitness_goals: goals, health_conditions: conditions, other_medical_conditions: other,
       plan_id: plan.id, application_status: 'pending',
-      profile_details: {
-        age: app.age, signature_path: signature,
-        requested_start_date: app.startDate, requested_expiry_date: app.endDate,
-        requested_price: effectivePrice,
-      },
+      signature_path: signature,
+      requested_start_date: app.startDate,
+      requested_expiry_date: app.endDate,
+      requested_price: effectivePrice,
     };
     const { data: saved, error: saveError } = await admin.from('members').insert(row).select('id').single();
     if (saveError || !saved?.id) {
