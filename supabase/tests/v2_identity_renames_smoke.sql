@@ -11,7 +11,7 @@ begin
      or (select count(*) from public.attendance)<>27
      or (select count(*) from public.sales)<>97
      or (select count(*) from public.membership_history)<>140
-     or (select count(*) from public.report_sources)<>22 then
+     or (select coalesce(sum(jsonb_array_length(source_links)),0) from public.reports)<>22 then
     raise exception 'Imported row counts changed';
   end if;
   if exists(select 1 from public.members where id in
