@@ -16,7 +16,7 @@ begin
     raise exception 'Historical reports or embedded links changed';
   end if;
 
-  select id into v_operator_id from public.staff_accounts limit 1;
+  select id into v_operator_id from public.authorized_accounts limit 1;
   select id into v_sale_id from public.sales limit 1;
   select id into v_product_id from public.products limit 1;
   select id into v_member_id from public.members limit 1;
@@ -73,7 +73,7 @@ begin
 
   insert into auth.users(id,email)
     values(v_admin_user,'report-fixture-'||v_admin_user||'@example.test');
-  insert into public.staff_accounts(auth_user_id,full_name,username,role)
+  insert into public.authorized_accounts(auth_user_id,full_name,username,role)
     values(v_admin_user,'Report Fixture Admin',
       'report_fixture_'||left(v_admin_user::text,8),'admin');
   perform set_config('request.jwt.claim.sub',v_admin_user::text,true);

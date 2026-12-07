@@ -309,7 +309,7 @@ async function handleLogin(event) {
 
             if (isAdmin) {
                 try {
-                    const { data: staff, error: staffError } = await supabaseClient.from('staff_accounts')
+                    const { data: staff, error: staffError } = await supabaseClient.from('authorized_accounts')
                         .select('full_name,username,role,is_active').eq('auth_user_id', data.user.id).maybeSingle();
                     if (staffError || !staff?.is_active || !['admin', 'staff'].includes(staff.role)) throw new Error('Active administrator or staff access is required.');
                     if (staff.role === 'admin') {
@@ -401,7 +401,7 @@ async function handleLogin(event) {
             }
 
             const profileQuery = supabaseClient
-                .from(isAdmin ? 'staff_accounts' : 'members')
+                .from(isAdmin ? 'authorized_accounts' : 'members')
                 .select(isAdmin ? 'role, username, full_name' : 'id, username, full_name, application_status')
                 .eq('auth_user_id', data.user.id);
             const { data: profile, error: profileError } = await profileQuery.maybeSingle();

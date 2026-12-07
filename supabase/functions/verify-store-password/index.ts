@@ -35,7 +35,7 @@ Deno.serve(async (request) => {
   if (authError || !authData.user) return response({ error: 'Sign in again to continue.' }, 401);
 
   const { data: profile, error: profileError } = await client
-    .from('staff_accounts').select('role').eq('auth_user_id', authData.user.id).maybeSingle();
+    .from('authorized_accounts').select('role').eq('auth_user_id', authData.user.id).maybeSingle();
   if (profileError || profile?.role !== 'admin') {
     return response({ error: 'Admin access required.' }, 403);
   }

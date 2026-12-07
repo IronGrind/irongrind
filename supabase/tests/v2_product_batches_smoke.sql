@@ -7,7 +7,7 @@ declare staff_user uuid:=gen_random_uuid(); session_id uuid:=gen_random_uuid();
   sale_result jsonb; business_day date:=(now() at time zone 'Asia/Manila')::date;
 begin
   insert into auth.users(id,email) values(staff_user,'batch-fixture-'||staff_user||'@example.test');
-  insert into public.staff_accounts(auth_user_id,full_name,username,role)
+  insert into public.authorized_accounts(auth_user_id,full_name,username,role)
   values(staff_user,'Batch Test Staff','batch_fixture_'||left(staff_user::text,8),'staff')
   returning id into operator_id;
   insert into auth.sessions(id,user_id) values(session_id,staff_user);
@@ -53,7 +53,7 @@ begin
     raise exception 'Failed checkout changed stock';
   end if;
   insert into auth.users(id,email) values(admin_user,'admin-batch-fixture-'||admin_user||'@example.test');
-  insert into public.staff_accounts(auth_user_id,full_name,username,role)
+  insert into public.authorized_accounts(auth_user_id,full_name,username,role)
   values(admin_user,'Batch Test Admin','admin_batch_'||left(admin_user::text,8),'admin');
   insert into auth.sessions(id,user_id) values(admin_session,admin_user);
   insert into public.activity_logs(actor_auth_user_id,action,entity_type,entity_id,details)

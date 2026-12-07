@@ -39,7 +39,7 @@ Deno.serve(async (request) => {
   const { data: authData, error: authError } = await callerClient.auth.getUser();
   if (authError || !authData.user) return response({ error: 'Sign in again to continue.' }, 401);
   const { data: profile, error: profileError } = await callerClient
-    .from('staff_accounts').select('role,is_active').eq('auth_user_id', authData.user.id).maybeSingle();
+    .from('authorized_accounts').select('role,is_active').eq('auth_user_id', authData.user.id).maybeSingle();
   if (profileError || !profile?.is_active || !['admin', 'staff'].includes(profile.role)) {
     return response({ error: 'Active admin or staff access required.' }, 403);
   }

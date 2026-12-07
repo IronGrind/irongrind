@@ -5,7 +5,7 @@ declare staff_user uuid; staff_session uuid := gen_random_uuid(); member_id uuid
   member_user uuid; member_session uuid := gen_random_uuid(); plan_row public.membership_plans%rowtype;
   target_product_id uuid; initial_stock integer; result jsonb; initial_sales bigint; proof jsonb;
 begin
-  select auth_user_id into staff_user from public.staff_accounts
+  select auth_user_id into staff_user from public.authorized_accounts
   where role='staff' and is_active and auth_user_id is not null limit 1;
   select id,auth_user_id into member_id,member_user from public.members
   where application_status='approved' and auth_user_id is not null limit 1;

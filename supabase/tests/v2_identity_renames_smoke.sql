@@ -7,7 +7,7 @@ declare admin_user uuid:=gen_random_uuid(); admin_session uuid:=gen_random_uuid(
   pairing jsonb; settings jsonb; registered jsonb; charge numeric;
 begin
   if (select count(*) from public.members)<>58
-     or (select count(*) from public.member_archive)<>58
+     or (select count(*) from public.archives)<>58
      or (select count(*) from public.attendance)<>27
      or (select count(*) from public.sales)<>97
      or (select count(*) from public.membership_history)<>140
@@ -20,9 +20,9 @@ begin
        '650b9e72-29f0-4d1d-aba1-0a2236aa3ec3') and email is not null)
      or not exists(select 1 from public.members where id='197e816f-c76b-442d-8274-1a83500dd8d1'
        and username='roshe2')
-     or not exists(select 1 from public.member_archive where member_id='392262fc-d6c2-4139-a03e-a3c83d020961'
+     or not exists(select 1 from public.archives where member_id='392262fc-d6c2-4139-a03e-a3c83d020961'
        and original_email='anajeanseripa14@gmail.com')
-     or not exists(select 1 from public.member_archive where member_id='197e816f-c76b-442d-8274-1a83500dd8d1'
+     or not exists(select 1 from public.archives where member_id='197e816f-c76b-442d-8274-1a83500dd8d1'
        and original_username='juan') then
     raise exception 'Identity correction or archive preservation failed';
   end if;
@@ -38,7 +38,7 @@ begin
     raise exception 'Duplicate member username unexpectedly succeeded';
   exception when unique_violation then null;
   end;
-  if (select count(*) from pg_indexes where schemaname='public' and tablename='staff_accounts'
+  if (select count(*) from pg_indexes where schemaname='public' and tablename='authorized_accounts'
       and indexdef like '%UNIQUE%' and indexdef like '%lower(btrim(%')<2
      or exists(select 1 from information_schema.columns where table_schema='public'
        and table_name='products' and column_name='product_id')
@@ -50,7 +50,7 @@ begin
   end if;
 
   insert into auth.users(id,email) values(admin_user,'rename-fixture-'||admin_user||'@example.test');
-  insert into public.staff_accounts(auth_user_id,full_name,username,role)
+  insert into public.authorized_accounts(auth_user_id,full_name,username,role)
     values(admin_user,'Rename Test Admin','rename_'||left(admin_user::text,8),'admin');
   insert into auth.sessions(id,user_id) values(admin_session,admin_user);
   insert into public.activity_logs(actor_auth_user_id,action,entity_type,entity_id,details)
@@ -63,7 +63,7 @@ begin
   if (settings->>'max_pairs')::integer<>2 then raise exception 'Scanner settings failed'; end if;
   pairing:=public.create_mobile_attendance_scan_session(true);
   if pairing->>'session_id' is null
-     or not exists(select 1 from public.scanner_devices
+     or not exists(select 1 from public.devices
        where id=(pairing->>'session_id')::uuid and pairing_status='pending')
      or not public.validate_mobile_attendance_scan_session(
        (pairing->>'session_id')::uuid,pairing->>'token') then
