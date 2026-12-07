@@ -7,7 +7,7 @@ declare admin_user uuid:=gen_random_uuid(); admin_session uuid:=gen_random_uuid(
   pairing jsonb; settings jsonb; registered jsonb; charge numeric;
 begin
   if (select count(*) from public.members)<>58
-     or (select count(*) from public.archives)<>58
+     or (select count(*) from public.member_archives)<>58
      or (select count(*) from public.attendance)<>27
      or (select count(*) from public.sales)<>97
      or (select count(*) from public.membership_history)<>140
@@ -20,11 +20,18 @@ begin
        '650b9e72-29f0-4d1d-aba1-0a2236aa3ec3') and email is not null)
      or not exists(select 1 from public.members where id='197e816f-c76b-442d-8274-1a83500dd8d1'
        and username='roshe2')
-     or not exists(select 1 from public.archives where member_id='392262fc-d6c2-4139-a03e-a3c83d020961'
+     or not exists(select 1 from public.member_archives where member_id='392262fc-d6c2-4139-a03e-a3c83d020961'
        and original_email='anajeanseripa14@gmail.com')
-     or not exists(select 1 from public.archives where member_id='197e816f-c76b-442d-8274-1a83500dd8d1'
+     or not exists(select 1 from public.member_archives where member_id='197e816f-c76b-442d-8274-1a83500dd8d1'
        and original_username='juan') then
     raise exception 'Identity correction or archive preservation failed';
+  end if;
+  if exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+      where n.nspname='public' and c.relname in ('archives','member_archive')
+        and c.relkind in ('r','v'))
+     or not exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+      where n.nspname='public' and c.relname='member_archives' and c.relkind='r') then
+    raise exception 'More than one member archive relation is visible';
   end if;
   begin
     update public.members set email='jmbi001122@gmail.com'
