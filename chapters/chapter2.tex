@@ -1,8 +1,8 @@
-\chapter{REVIEW OF RELATED LITERATURE AND STUDIES}
+\chapter{REVIEW OF RELATED LITERATURE}
 
 This chapter reviews literature, applications, and studies relevant to gym membership, attendance monitoring, inventory management, and daily operations. Related Literature discusses technical concepts and frameworks that inform the project. Related Applications examines existing commercial gym management platforms, while Related Studies presents research on comparable systems. Together, these sources provide a basis for IronGrind: A Fitness Gym Membership and Operations Management System for Iron Grind Fitness Gym in Purok Mangga, Sulangon, Dapitan City, Zamboanga del Norte.
 
-\section{Related Literature}
+\section{Review of Related Literature}
 
 Supabase is a hosted platform whose projects include a dedicated PostgreSQL database, Auth and user management, Edge Functions, Realtime, and Storage (Supabase, n.d.-c). These services are relevant to IronGrind because its member records, applications, attendance, inventory, and sales records need a centralized data store and controlled access. IronGrind uses Supabase Auth to identify users and database authorization to restrict operations according to administrator, staff, and member roles. The platform is discussed here as supporting technology rather than as a competing gym management application.
 
@@ -14,18 +14,18 @@ The National Privacy Commission was constituted on March 7, 2016, under the Phil
 
 Supabase documentation describes Row Level Security as a mechanism for restricting row access through policies, explains that an Auth access token includes a session identifier associated with an Auth session, and recommends reviewing query indexes and conducting load testing in a staging environment before production use (Supabase, n.d.-a, n.d.-b, n.d.-d). These points support IronGrind's database authorization, session checks, and the distinction between functional verification and performance evaluation.
 
-% Related-system screenshots are outside the manuscript's numbered figure list.
+% Related-system screenshots use the template's numbered figure captions.
 \newcommand{\relatedsystemscreenshot}[3]{%
   \begin{figure}[H]
     \centering
     \IfFileExists{images/#1}{%
       \includegraphics[width=\linewidth,height=0.45\textheight,keepaspectratio]{images/#1}%
-    }{\imgplaceholder{Upload images/\detokenize{#1}}}
-    \caption*{#2}
+    }{\imgplaceholder{[Insert screenshot of #2]}}
+    \caption{#2}
     {\small #3\par}
   \end{figure}}
 
-\section{Related Applications}
+\section{Review of Related Systems}
 
 Gymdesk presents a commercial approach to centralized gym administration. Its founder account describes the development of the platform from a side project into a service used by gyms (Gymdesk, 2025). Its relevance to IronGrind lies in bringing membership and operational information into an organized system. IronGrind applies that principle to a single gym through linked member, attendance, inventory, and transaction records. Features offered by a commercial platform are points of comparison; they do not establish which functions IronGrind implements or demonstrate the performance of the local system.
 
@@ -33,7 +33,7 @@ GymMaster advertises member management, billing, point-of-sale, inventory, acces
 
 \relatedsystemscreenshot{gymmaster-dashboard.png}{GymMaster Dashboard}{\href{https://www.gymmaster.com/pdf/ClientSupportDocumentation.pdf#page=12}{Source: GymMaster Client Support Documentation}}
 
-\section{Related Studies}
+\subsection{Related Studies}
 
 Villanueva, Sevilla, and Verecio (2025) examined manual attendance, subscription monitoring, sales recording, and reporting at Olympic Fitness Gym in Tacloban City. Their study proposed a management system integrating QR code technology. It is relevant to IronGrind because both projects organize membership and attendance information, while IronGrind uses operator-scanned member QR codes and stores attendance separately from current membership details.
 
