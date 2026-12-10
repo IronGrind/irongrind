@@ -610,6 +610,12 @@ html[data-dashboard-theme="light"] .member-search-suggestions {
 .staff-account-details dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 20px; margin:0; }
 .staff-account-details dt { font-size:.75rem; opacity:.7; margin-bottom:4px; }
 .staff-account-details dd { margin:0; font-size:.88rem; overflow-wrap:anywhere; }
+.staff-password-reset-form { display:grid; gap:9px; max-width:440px; margin-top:16px; padding:14px; border:1px solid #8884; border-radius:12px; background:#8881; }
+.staff-password-reset-form[hidden] { display:none !important; }
+.staff-password-reset-form > label:not(.staff-password-show) { font-size:.78rem; font-weight:600; }
+.staff-password-reset-form > input { width:100%; min-height:42px; padding:9px 12px; border:1px solid #8886; border-radius:9px; background:#101010; color:inherit; font:inherit; }
+.staff-password-show { display:flex; align-items:center; gap:7px; font-size:.8rem; cursor:pointer; }
+.staff-password-actions { display:flex; flex-wrap:wrap; gap:8px; }
 @media(max-width:520px) { .staff-account-details dl { grid-template-columns:minmax(0,1fr); } }
 .password-input-group { gap:12px; }
 .password-input-group > input { flex:1 1 0; width:0; min-width:0; box-sizing:border-box; }

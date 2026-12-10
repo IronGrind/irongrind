@@ -320,11 +320,16 @@ function updateStaffSaleSummary() {
 
 async function loadStaffProducts() {
     const select = document.getElementById('staffSaleProduct');
-    const { data, error } = await staffClient.from('products')
-        .select('id,name,category,size,price_per_unit,unit,stock_unit,stock,is_active,image_path,supplement_form,supplement_type,expiry_date,promo_discount_percent,promo_start_date,promo_end_date')
-        .eq('is_active', true).order('name');
+    const { data, error } = await fetchProductCatalog(staffClient, true);
     if (error) throw error;
-    staffProducts = (data || []).map(row => ({ ...row, ...mapProductOffer(row), price: Number(row.price_per_unit) }));
+    staffProducts = (data || []).map(row => {
+        const unit = row.category === 'supplement' ? (row.supplement_form === 'drinkable' ? 'milliliter'
+            : row.supplement_form === 'capsule' || row.supplement_form === 'tablet' ? 'piece' : 'gram') : 'item';
+        const batches = productBatchSummary(row);
+        return { ...row, ...mapProductOffer(row), ...batches, id: row.id,
+            unit: row.sale_unit || unit, stock_unit: row.stock_unit || unit,
+            price: Number(row.selling_price) };
+    });
     staffProductGroups = groupStaffProducts(staffProducts);
     renderStaffProductCatalog();
     select.replaceChildren(new Option(staffProductGroups.length ? 'Select a product' : 'No active products available', ''));
@@ -388,7 +393,7 @@ async function refreshStaffProductSales() {
         const total = document.createElement('strong'); total.textContent = formatStaffPeso(sale.total);
         heading.append(name, total);
         const detail = document.createElement('p'); detail.textContent = (sale.items || []).map(item => `${item.item_name} · ${item.quantity} ${item.unit}`).join(', ');
-        const meta = document.createElement('small'); meta.textContent = `${sale.receipt_number} · ${new Date(sale.sold_at).toLocaleString('en-PH', { timeZone: 'Asia/Manila' })}`;
+        const meta = document.createElement('small'); meta.textContent = new Date(sale.sold_at).toLocaleString('en-PH', { timeZone: 'Asia/Manila' });
         card.append(heading, detail, meta); target.append(card);
     });
 }
@@ -627,7 +632,7 @@ document.getElementById('staffLogout').onclick = async () => {
     window.stopAccountSessionMonitor?.(staffClient);
     await staffClient.auth.signOut({ scope: 'local' });
     localStorage.removeItem('irongrind_session'); sessionStorage.removeItem('irongrind_session');
-    location.replace('index.html?role=admin');
+    location.replace('operator-login.html');
 };
 document.querySelectorAll('[data-staff-view]').forEach(button => button.addEventListener('click', () => setStaffView(button.dataset.staffView)));
 document.querySelectorAll('[data-staff-membership-action]').forEach(button => button.addEventListener('click', () => setStaffMembershipAction(button.dataset.staffMembershipAction)));
@@ -849,9 +854,9 @@ document.addEventListener('visibilitychange', () => {
 (async () => {
     try {
         const { data: { user }, error } = await staffClient.auth.getUser();
-        if (error || !user) return location.replace('index.html?role=admin');
-        const { data: profile, error: profileError } = await staffClient.from('profiles').select('role,is_active,full_name').eq('id', user.id).single();
-        if (profileError || profile?.role !== 'staff' || !profile.is_active) return location.replace('index.html?role=admin');
+        if (error || !user) return location.replace('operator-login.html');
+        const { data: profile, error: profileError } = await staffClient.from('authorized_accounts').select('role,is_active,full_name').eq('auth_user_id', user.id).single();
+        if (profileError || profile?.role !== 'staff' || !profile.is_active) return location.replace('operator-login.html');
         staffUser = user;
         document.getElementById('staffIdentity').textContent = profile.full_name;
         const results = await Promise.allSettled([refreshStaffAttendance(), loadStaffProducts(), refreshStaffProductSales()]);

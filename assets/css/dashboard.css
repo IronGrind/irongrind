@@ -1,0 +1,417 @@
+body.portal-dashboard {
+    --portal-background: #111114;
+    --portal-surface: #1a1a1e;
+    --portal-inset: #151519;
+    --portal-border: #333238;
+    --portal-text: #f8f5f7;
+    --portal-muted: #b8b2bd;
+    --portal-accent: #ff9fa9;
+    --portal-accent-surface: #3a242b;
+    --portal-button: #b9182d;
+    --portal-button-hover: #a31528;
+    --portal-shadow: 0 10px 28px rgb(0 0 0 / 16%);
+    --portal-gap: clamp(14px, 1.65vw, 24px);
+    padding: clamp(12px, 2vw, 28px);
+    background: var(--portal-background);
+    color: var(--portal-text);
+    color-scheme: dark;
+}
+
+html[data-dashboard-theme="light"] body.portal-dashboard.dashboard-body {
+    --portal-background: #f4f2f4;
+    --portal-surface: #fff;
+    --portal-inset: #f8f6f7;
+    --portal-border: #e0dce1;
+    --portal-text: #242128;
+    --portal-muted: #615b67;
+    --portal-accent: #a4152a;
+    --portal-accent-surface: #fae9ed;
+    --portal-shadow: 0 8px 24px rgb(42 25 34 / 6%);
+    background: var(--portal-background) !important;
+    color: var(--portal-text) !important;
+    color-scheme: light;
+}
+
+.portal-dashboard .app { max-width: 1480px; gap: var(--portal-gap); }
+.portal-dashboard:is(.member-dashboard, .staff-dashboard) .app { max-width: 1240px; }
+
+.portal-dashboard.dashboard-body .app-header {
+    flex-flow: row nowrap;
+    gap: 12px;
+    min-height: 70px;
+    padding: 10px 17px;
+    background: var(--portal-surface);
+    border: 1px solid var(--portal-border);
+    border-radius: 16px;
+    box-shadow: var(--portal-shadow);
+}
+.portal-dashboard .app-header .logo-area { width: auto; flex: 0 0 auto; gap: 11px; }
+.portal-dashboard .app-header .logo-icon { width: 44px; height: 44px; border-radius: 10px; }
+.portal-dashboard .app-header .logo-text h1 { color: var(--portal-text); font-size: 1.35rem; line-height: 1.04; letter-spacing: -.045em; }
+.portal-dashboard .app-header .logo-text h1 span { color: inherit; }
+.portal-dashboard .app-header .logo-text p { margin-top: 4px; color: var(--portal-muted); font-size: .75rem; line-height: 1.2; }
+.portal-dashboard .app-header .header-actions { flex: 0 1 auto; justify-content: flex-end; min-width: 0; gap: 8px; }
+.portal-dashboard .app-header .user-chip {
+    max-width: min(24vw, 255px);
+    min-height: 40px;
+    padding: 7px 12px;
+    border-color: var(--portal-border);
+    background: var(--portal-inset);
+    color: var(--portal-text);
+    border-radius: 11px;
+}
+.portal-dashboard .app-header .user-chip i { color: var(--portal-accent); }
+.portal-dashboard .app-header .btn-settings { width: 44px; height: 44px; border-radius: 11px; }
+.portal-dashboard .dashboard-footer { border-color: var(--portal-border); color: var(--portal-muted); }
+
+.portal-dashboard.dashboard-body :is(.panel, .membership-form-card, .stat-card, .sidebar) {
+    min-width: 0;
+    background-color: var(--portal-surface);
+    border-color: var(--portal-border);
+    border-radius: 16px;
+    box-shadow: var(--portal-shadow);
+    backdrop-filter: none;
+}
+.portal-dashboard.dashboard-body .panel { padding: clamp(16px, 2vw, 24px); }
+.portal-dashboard .panel-header { align-items: center; gap: 9px 14px; margin-bottom: 17px; }
+.portal-dashboard .panel-header h2 { font-weight: 700; color: var(--portal-text); letter-spacing: -.014em; }
+.portal-dashboard .panel-header h2 i { color: var(--portal-accent); }
+.portal-dashboard .panel-header .btn-sm { min-height: 36px; }
+.portal-dashboard .panel-header .btn-logout { min-height: 38px; border-radius: 10px; }
+.portal-dashboard .panel-header button { flex-shrink: 0; }
+.portal-dashboard.dashboard-body :is(.btn-primary, .btn-submit) { min-height: 43px; border-radius: 10px; }
+.portal-dashboard.dashboard-body .btn-primary { background: var(--portal-button); color: #fff; }
+.portal-dashboard.dashboard-body .btn-primary:hover { background: var(--portal-button-hover); }
+.portal-dashboard :is(button, a, summary, input, select, textarea):focus-visible {
+    outline: 2px solid var(--portal-accent);
+    outline-offset: 2px;
+}
+
+.portal-section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 7px 16px;
+}
+.portal-section-heading h2 {
+    color: var(--portal-text);
+    font-size: clamp(1.55rem, 2.8vw, 2.15rem);
+    font-weight: 750;
+    line-height: 1.15;
+    letter-spacing: -.04em;
+}
+.portal-section-heading time { color: var(--portal-muted); font-size: .82rem; }
+
+.portal-dashboard.admin-dashboard .dashboard { grid-template-columns: 214px minmax(0, 1fr); gap: var(--portal-gap); }
+.portal-dashboard.admin-dashboard .sidebar { padding: 12px; gap: 5px; }
+.portal-dashboard.admin-dashboard .sidebar .nav-item {
+    min-height: 44px;
+    padding: 9px 10px;
+    gap: 8px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    color: var(--portal-muted);
+    font-weight: 650;
+}
+.portal-dashboard .sidebar .nav-item i { flex: 0 0 19px; width: 19px; color: inherit; font-size: .9rem; }
+.portal-dashboard .sidebar .nav-item .badge { flex: none; padding: 2px 6px; }
+.portal-dashboard .sidebar .nav-item:hover { color: var(--portal-text); background: var(--portal-inset); }
+.portal-dashboard .sidebar .nav-item.active { color: var(--portal-accent); background: var(--portal-accent-surface); }
+.portal-dashboard .sidebar .nav-item.active::before { display: none; }
+.portal-dashboard .sidebar .nav-section-label { padding: 12px 10px 4px; color: var(--portal-muted); }
+.portal-dashboard .admin-section { gap: var(--portal-gap); }
+.portal-dashboard.admin-dashboard .dashboard-overview-stats { gap: var(--portal-gap); }
+.portal-dashboard .dashboard-overview-stats .stat-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    align-items: start;
+    gap: 5px 12px;
+    min-height: 128px;
+    padding: clamp(14px, 1.7vw, 22px);
+}
+.portal-metric-icon {
+    grid-row: 1 / span 3;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: var(--portal-accent-surface);
+    color: var(--portal-accent);
+}
+.portal-dashboard .dashboard-overview-stats :is(.stat-label, .stat-value, .stat-sub) { margin: 0; }
+.portal-dashboard .dashboard-overview-stats .stat-label { color: var(--portal-muted); font-size: .8rem; text-transform: none; letter-spacing: 0; }
+.portal-dashboard .dashboard-overview-stats .stat-value { font-size: clamp(1.5rem, 2.6vw, 2.1rem); font-variant-numeric: tabular-nums; line-height: 1.08; }
+.portal-dashboard .dashboard-overview-stats .stat-sub { color: var(--portal-muted); font-size: .75rem; }
+.portal-dashboard .portal-stock-metric.needs-restock #dashboardStockStatus { color: var(--portal-accent); }
+.dashboard-overview-panels {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--portal-gap);
+}
+.dashboard-overview-panels .low-stock-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 10px;
+    border-left-width: 1px;
+    padding: 10px 12px;
+}
+.dashboard-overview-panels .low-stock-item .low-stock-manage { padding: 8px 10px; }
+.portal-dashboard #dashboardAttendanceTable { max-width: 100%; overflow-x: auto; }
+
+.portal-dashboard .customer-main { gap: var(--portal-gap); }
+.portal-dashboard.member-dashboard .customer-hero {
+    position: relative;
+    isolation: isolate;
+    min-height: 190px;
+    overflow: hidden;
+    border: 1px solid var(--portal-border);
+    border-radius: 16px;
+    padding: clamp(20px, 4vw, 38px);
+    background-color: var(--portal-surface) !important;
+    box-shadow: var(--portal-shadow);
+}
+.portal-dashboard .customer-hero::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 0 36%;
+    background: linear-gradient(to right, var(--portal-surface), transparent 72%),
+        url("../images/login-strength-training.jpg") center 64% / cover;
+    opacity: .65;
+}
+html[data-dashboard-theme="light"] .portal-dashboard .customer-hero::before { opacity: .22; }
+.portal-dashboard .member-hero-copy { flex: 1 1 290px; min-width: 0; }
+.portal-dashboard .customer-hero h2 { font-size: clamp(1.45rem, 3.2vw, 2.45rem); line-height: 1.16; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.portal-dashboard .customer-hero h2 span { color: var(--portal-accent); }
+.portal-dashboard .customer-hero p { color: var(--portal-muted); line-height: 1.5; }
+.portal-dashboard .customer-hero p.member-expired { color: var(--portal-accent); }
+.portal-dashboard .member-qr-button { flex: 0 1 auto; margin: 0; white-space: nowrap; }
+.portal-dashboard .member-insights-grid { gap: var(--portal-gap); }
+.portal-dashboard .member-tools-grid { gap: var(--portal-gap); }
+.portal-dashboard .member-tools-grid #member-store { grid-column: 1 / -1; }
+.portal-dashboard .member-collapse-summary { min-height: 46px; }
+
+.portal-dashboard .staff-main { padding: 0; gap: var(--portal-gap); }
+.portal-dashboard.staff-dashboard .staff-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+    padding: 6px;
+    border-color: var(--portal-border);
+    border-radius: 14px;
+    background: var(--portal-surface);
+}
+.portal-dashboard.staff-dashboard .staff-tab { justify-content: center; min-height: 45px; padding: 8px; font-size: .88rem; }
+.portal-dashboard.staff-dashboard .staff-tab[aria-current="page"],
+html[data-dashboard-theme="light"] .portal-dashboard.staff-dashboard .staff-tab[aria-current="page"] {
+    color: var(--portal-accent);
+    background: var(--portal-accent-surface);
+    border-color: transparent;
+    box-shadow: none;
+}
+.portal-dashboard.staff-dashboard .staff-workspace { gap: var(--portal-gap); }
+.portal-dashboard.staff-dashboard :is(.staff-workspace > .panel, .staff-view.panel)::before { content: none; }
+.portal-dashboard #staffScanForm { margin-top: 14px; padding: 14px; border-color: var(--portal-border); background: var(--portal-inset); }
+.portal-dashboard .staff-table-scroll { border: 1px solid var(--portal-border); border-radius: 10px; }
+.portal-dashboard .staff-history .attendance-table th { color: var(--portal-muted); }
+
+@media (max-width: 1220px) {
+    .dashboard-overview-panels { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 700px) {
+    .portal-dashboard.dashboard-body .app-header { min-height: 62px; padding: 8px 10px; }
+    .portal-dashboard .app-header .logo-area { gap: 8px; }
+    .portal-dashboard .app-header .logo-icon { width: 37px; height: 37px; }
+    .portal-dashboard .app-header .logo-text h1 { font-size: 1.12rem; }
+    .portal-dashboard .app-header .logo-text p { font-size: .7rem; }
+    .portal-dashboard .app-header .user-chip { max-width: min(30vw, 136px); min-height: 38px; padding: 6px 8px; font-size: .74rem; }
+    .portal-dashboard .customer-hero::before { inset-inline-start: 24%; opacity: .22; }
+    .portal-dashboard .customer-hero { gap: 11px; }
+    .portal-dashboard .member-hero-copy { flex-basis: 100%; }
+    .portal-dashboard .member-qr-button { min-height: 44px; }
+    .portal-dashboard.staff-dashboard .staff-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .portal-dashboard .staff-history .attendance-table { min-width: 0; width: 100%; table-layout: fixed; }
+    .portal-dashboard .staff-history .attendance-table :is(th, td) {
+        padding: 9px 7px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        font-size: .75rem;
+    }
+}
+
+@media (max-width: 420px) {
+    .portal-dashboard.admin-dashboard .sidebar .nav-item { font-size: .73rem; }
+    body.portal-dashboard.admin-dashboard .dashboard-overview-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .portal-dashboard .dashboard-overview-stats .stat-card { min-height: 104px; gap: 4px 7px; }
+    .portal-dashboard .dashboard-overview-stats .portal-stock-metric { grid-column: 1 / -1; min-height: 80px; }
+    .portal-metric-icon { width: 28px; height: 28px; font-size: .78rem; }
+}
+
+/* Admin workspace polish: align legacy sections with the V2 portal shell. */
+body.portal-dashboard.admin-dashboard {
+    --portal-background: #111216;
+    --portal-surface: #191b20;
+    --portal-inset: #13151a;
+    --portal-border: #2b2e36;
+    --portal-muted: #aeb5c3;
+    --portal-accent: #ef7c88;
+    --portal-accent-surface: #302126;
+    --portal-button: #b9182d;
+    --portal-button-hover: #a31528;
+    --portal-gap: clamp(14px, 1.45vw, 20px);
+    background-image: radial-gradient(ellipse at 86% 0%, rgb(111 24 38 / 10%), transparent 34rem);
+}
+html[data-dashboard-theme="light"] body.portal-dashboard.admin-dashboard {
+    --portal-background: #f3f5f8;
+    --portal-surface: #fff;
+    --portal-inset: #f7f8fa;
+    --portal-border: #dfe3ea;
+    --portal-muted: #626d7e;
+    --portal-accent: #a4152a;
+    --portal-accent-surface: #fae9ed;
+    background-image: radial-gradient(ellipse at 88% 0%, rgb(164 21 42 / 5%), transparent 34rem);
+}
+body.portal-dashboard.admin-dashboard .app { max-width: 1560px; }
+body.portal-dashboard.admin-dashboard .app-header { border-radius: 14px; }
+body.portal-dashboard.admin-dashboard .dashboard { align-items: stretch; }
+body.portal-dashboard.admin-dashboard .sidebar {
+    border-radius: 14px;
+    padding: 10px;
+    gap: 4px;
+}
+body.portal-dashboard.admin-dashboard .sidebar .nav-item {
+    min-height: 43px;
+    border-radius: 9px;
+    font-size: .84rem;
+    transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+}
+body.portal-dashboard.admin-dashboard .sidebar .nav-item.active {
+    border-color: color-mix(in srgb, var(--portal-accent) 22%, transparent);
+    font-weight: 700;
+}
+body.portal-dashboard.admin-dashboard .sidebar .nav-section-label {
+    padding: 13px 10px 5px;
+    font-size: .64rem;
+    letter-spacing: .09em;
+}
+body.portal-dashboard.admin-dashboard .main-content { gap: var(--portal-gap); }
+body.portal-dashboard.admin-dashboard .admin-section { gap: var(--portal-gap); }
+body.portal-dashboard.admin-dashboard .admin-section > .section-heading-block { margin: 0; }
+body.portal-dashboard.admin-dashboard .section-heading-block h1,
+body.portal-dashboard.admin-dashboard .portal-section-heading h2 {
+    color: var(--portal-text);
+    font-size: clamp(1.45rem, 2vw, 1.85rem);
+    font-weight: 750;
+    letter-spacing: -.035em;
+    line-height: 1.2;
+}
+body.portal-dashboard.admin-dashboard .section-heading-block p,
+body.portal-dashboard.admin-dashboard .portal-section-heading time { color: var(--portal-muted); }
+body.portal-dashboard.admin-dashboard .panel {
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 10%);
+}
+html[data-dashboard-theme="light"] body.portal-dashboard.admin-dashboard .panel {
+    box-shadow: 0 6px 20px rgb(31 42 60 / 5%);
+}
+body.portal-dashboard.admin-dashboard .panel-header { align-items: center; margin-bottom: 15px; }
+body.portal-dashboard.admin-dashboard .panel-header h2 { font-size: 1.02rem; }
+body.portal-dashboard.admin-dashboard :is(.form-group input, .form-group select, .form-group textarea, .activity-filters input, .activity-filters select) {
+    min-height: 42px;
+    border-color: var(--portal-border);
+    border-radius: 9px;
+    background: var(--portal-inset);
+    color: var(--portal-text);
+}
+body.portal-dashboard.admin-dashboard :is(.form-group input, .form-group select, .form-group textarea, .activity-filters input, .activity-filters select):focus {
+    border-color: var(--portal-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--portal-accent) 15%, transparent);
+}
+body.portal-dashboard.admin-dashboard .admin-tabs {
+    gap: 6px;
+    padding: 5px;
+    border: 1px solid var(--portal-border);
+    border-radius: 11px;
+    background: var(--portal-inset);
+}
+body.portal-dashboard.admin-dashboard .admin-tab {
+    min-height: 39px;
+    border-radius: 8px;
+    color: var(--portal-muted);
+    font-weight: 650;
+}
+body.portal-dashboard.admin-dashboard .admin-tab.active {
+    background: var(--portal-button);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+}
+body.portal-dashboard.admin-dashboard :is(.table-scroll, .activity-table, #attendanceLogTable, #dashboardAttendanceTable, #salesTable) {
+    border-color: var(--portal-border);
+    border-radius: 11px;
+}
+body.portal-dashboard.admin-dashboard :is(.table-scroll, .activity-table) table { border-collapse: separate; border-spacing: 0; }
+body.portal-dashboard.admin-dashboard :is(.table-scroll, .activity-table) th {
+    background: var(--portal-inset);
+    color: var(--portal-muted);
+    font-size: .72rem;
+    letter-spacing: .035em;
+}
+body.portal-dashboard.admin-dashboard .admin-trusted-device-info {
+    border-color: var(--portal-border);
+    border-radius: 10px;
+    background: var(--portal-inset);
+}
+body.portal-dashboard.admin-dashboard :is(.btn-sm, .btn-logout, .btn-settings) { border-radius: 9px; }
+body.portal-dashboard.admin-dashboard .registration-notice { border-radius: 12px; }
+body.portal-dashboard.admin-dashboard .approval-plan-filter {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin: 14px 0 2px;
+    color: var(--portal-muted);
+    font-size: .85rem;
+}
+body.portal-dashboard.admin-dashboard .approval-plan-filter select {
+    min-width: 170px;
+    min-height: 40px;
+    padding: 8px 34px 8px 12px;
+    border: 1px solid var(--portal-border);
+    border-radius: 9px;
+    background: var(--portal-inset);
+    color: var(--portal-text);
+    font: inherit;
+}
+body.portal-dashboard.admin-dashboard .approval-plan-filter-summary {
+    min-height: 1.2em;
+    margin: 4px 0 12px;
+    color: var(--portal-muted);
+    font-size: .78rem;
+    text-align: right;
+}
+@media (max-width: 1024px) {
+    body.portal-dashboard.admin-dashboard .sidebar { max-height: none; }
+    body.portal-dashboard.admin-dashboard .dashboard { gap: 12px; }
+}
+@media (max-width: 640px) {
+    body.portal-dashboard.admin-dashboard { padding: 10px; }
+    body.portal-dashboard.admin-dashboard .app-header { flex-wrap: nowrap; }
+    body.portal-dashboard.admin-dashboard .sidebar { gap: 6px; }
+    body.portal-dashboard.admin-dashboard .sidebar .nav-item { min-height: 42px; padding: 8px; font-size: .76rem; }
+    body.portal-dashboard.admin-dashboard .admin-section > .panel { padding: 16px 13px; }
+    body.portal-dashboard.admin-dashboard .panel-header { gap: 10px; }
+    body.portal-dashboard.admin-dashboard .membership-header-actions { width: 100%; flex-wrap: wrap; }
+    body.portal-dashboard.admin-dashboard .membership-header-actions > button { flex: 1 1 145px; }
+    body.portal-dashboard.admin-dashboard .approval-plan-filter { align-items: stretch; flex-direction: column; }
+    body.portal-dashboard.admin-dashboard .approval-plan-filter select { width: 100%; }
+    body.portal-dashboard.admin-dashboard .approval-plan-filter-summary { text-align: left; }
+}
+.inventory-batch-list{display:grid;gap:.4rem;margin:.75rem 0;padding:.7rem;border:1px solid var(--border-color,#343845);border-radius:.7rem;font-size:.78rem}
+.inventory-batch-row{display:grid;grid-template-columns:1fr auto;gap:.25rem .65rem;align-items:center}
+.inventory-batch-row span:last-child{grid-column:1/-1;opacity:.78}

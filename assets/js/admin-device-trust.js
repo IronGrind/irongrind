@@ -75,6 +75,8 @@ window.forgetAdminDevice = async client => {
 window.loadAdminTrustedDeviceInfo = async () => {
     const target = document.getElementById('adminTrustedDeviceInfo');
     if (!target || !window.ironGrindSupabase) return;
+    const forgetAction = document.querySelector('.admin-forget-device-action');
+    forgetAction?.classList.add('hidden');
     const detail = target.querySelector('small');
     if (detail) detail.textContent = 'Checking registered browser…';
     let result;
@@ -83,7 +85,9 @@ window.loadAdminTrustedDeviceInfo = async () => {
     const { data, error } = result;
     if (!target.isConnected) return;
     if (error) {
-        if (detail) detail.textContent = 'Device details are unavailable.';
+        if (detail) detail.textContent = ['PGRST202', '42883'].includes(error.code)
+            ? 'Trusted browser setup is pending. New sign-ins require your authenticator.'
+            : 'Could not check browser trust. Try again.';
         return;
     }
     const device = Array.isArray(data) ? data[0] : data;
@@ -91,8 +95,9 @@ window.loadAdminTrustedDeviceInfo = async () => {
         if (detail) detail.textContent = 'No trusted browser is currently registered.';
         return;
     }
+    forgetAction?.classList.remove('hidden');
     const ua = device.device_label;
     const browser = /Edg\//.test(ua) ? 'Microsoft Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
     const platform = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iPhone/iPad' : /Windows/i.test(ua) ? 'Windows' : /Macintosh|Mac OS/i.test(ua) ? 'Mac' : /Linux/i.test(ua) ? 'Linux' : 'device';
-    if (detail) detail.textContent = `${browser} on ${platform} · registered browser`;
+    if (detail) detail.textContent = `${browser} on ${platform} · trusted browser`;
 };

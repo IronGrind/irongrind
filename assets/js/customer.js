@@ -11,7 +11,6 @@ let memberHasPendingRenewal = false;
 let memberHasPendingPlanChange = false;
 let customerAttendanceChannel = null;
 let customerRenewalChannel = null;
-let memberApplicationNoticeShown = false;
 let planChangeSubmissionConfirmed = false;
 (function guardCustomer() {
     session = JSON.parse(
@@ -148,7 +147,6 @@ function memberApplicationNoticeSeen(userId, applicationId) {
 
 function showMemberApplicationResult(application, userId) {
     if (!application?.id || !['approved', 'rejected'].includes(application.status) || memberApplicationNoticeSeen(userId, application.id)) return;
-    memberApplicationNoticeShown = true;
     const pendingKey = 'ig_member_application_notifications_pending';
     try {
         const pending = JSON.parse(localStorage.getItem(pendingKey) || '[]').filter(item => item?.id !== application.id);
@@ -173,12 +171,15 @@ async function checkMemberApplicationNotifications(client, userId) {
     catch { return; }
     const ids = pending.filter(item => item?.userId === userId).map(item => item.id);
     if (!ids.length) return;
-    const { data, error } = await client.from('membership_applications')
-        .select('id, application_type, status, plan')
-        .eq('auth_user_id', userId).in('id', ids);
+    const { data, error } = await client.from('membership_history')
+        .select('id, request_type, request_status, membership_plans(name)')
+        .eq('event_type', 'request')
+        .eq('member_id', supabaseMember?.id).in('id', ids);
     if (error) { console.error('Could not check reviewed application notices:', error); return; }
-    const reviewed = (data || []).find(application => ['approved', 'rejected'].includes(application.status));
-    if (reviewed) showMemberApplicationResult(reviewed, userId);
+    const reviewed = (data || []).find(application => ['approved', 'rejected'].includes(application.request_status));
+    if (reviewed) showMemberApplicationResult({ ...reviewed, status: reviewed.request_status,
+        application_type: reviewed.request_type,
+        plan: reviewed.membership_plans?.name }, userId);
 }
 
 function saveExpiredMembershipSnapshot(member, renewed = false) {
@@ -331,53 +332,13 @@ function openModal(html) {
     document.getElementById('modalOverlay').classList.remove('hidden');
 }
 function closeModal() {
-    if (memberTourActive) finishMemberTour();
     document.getElementById('modalOverlay').classList.add('hidden');
 }
-
-// ===== FIRST-VISIT MEMBER WELCOME =====
-let memberTourActive = false;
 
 function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, char => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[char]);
-}
-
-function memberTourStorageKey() {
-    const member = getCurrentMember();
-    const identity = member?.authUserId || member?.id || session?.username;
-    return identity ? `ig_member_tour_seen_${String(identity).toLowerCase()}` : null;
-}
-
-function showMemberWelcome() {
-    const storageKey = memberTourStorageKey();
-    if (!storageKey || memberTourActive || memberApplicationNoticeShown) return;
-    let alreadySeen = false;
-    try {
-        const legacyKey = `ig_member_tour_seen_${String(session?.username || 'member').toLowerCase()}`;
-        alreadySeen = localStorage.getItem(storageKey) === 'true'
-            || localStorage.getItem(legacyKey) === 'true';
-        // Record the first display immediately, including refreshes before dismissal.
-        localStorage.setItem(storageKey, 'true');
-    }
-    catch { alreadySeen = true; }
-    if (alreadySeen) return;
-    memberTourActive = true;
-    const firstName = escapeHTML((session?.fullName || session?.username || 'Member').trim().split(/\s+/)[0]);
-    openModal(`<section class="member-onboarding" role="dialog" aria-modal="true" aria-labelledby="memberTourTitle">
-        <div class="onboarding-mark"><i class="fas fa-dumbbell"></i></div>
-        <h2 id="memberTourTitle">Welcome, ${firstName}!</h2>
-        <p class="onboarding-copy">Show your QR code at the gym to check in and out.</p>
-        <div class="onboarding-actions"><button class="btn-primary" onclick="finishMemberTour()">Got it</button></div>
-    </section>`);
-}
-
-function finishMemberTour() {
-    memberTourActive = false;
-    const storageKey = memberTourStorageKey();
-    try { if (storageKey) localStorage.setItem(storageKey, 'true'); } catch {}
-    document.getElementById('modalOverlay').classList.add('hidden');
 }
 
 function printQRCode() {
@@ -438,12 +399,17 @@ function updateMemberStatus() {
     }
     const today = todayStr();
     const expired = m.expiry < today;
+    const expiryDate = new Date(`${m.expiry}T12:00:00+08:00`);
+    const expiry = Number.isNaN(expiryDate.getTime()) ? m.expiry : expiryDate.toLocaleDateString('en-PH', {
+        timeZone: 'Asia/Manila', month: 'short', day: 'numeric', year: 'numeric'
+    });
+    statusEl.classList.toggle('member-expired', expired);
     if (memberHasPendingRenewal) {
-        statusEl.textContent = `Your renewal request is waiting for gym approval. Membership expiry: ${m.expiry}.`;
+        statusEl.textContent = `Your renewal request is waiting for gym approval. Membership expires ${expiry}.`;
     } else if (expired) {
-        statusEl.innerHTML = `Your membership <strong style="color:#e74c3c;">expired</strong> on ${m.expiry}. You can request renewal below.`;
+        statusEl.textContent = `Your membership expired on ${expiry}. You can request renewal below.`;
     } else {
-        statusEl.innerHTML = `Your <strong>${m.plan}</strong> membership is active · Expires ${m.expiry}`;
+        statusEl.textContent = `Your ${m.plan} membership is active through ${expiry}.`;
     }
 }
 
@@ -822,11 +788,12 @@ async function submitMembershipForm(event) {
     if (nameInput) nameInput.value = name;
 
         const { data: existing, error: lookupError } = await client
-            .from('membership_applications')
+            .from('membership_history')
             .select('id')
-            .eq('auth_user_id', user.id)
-            .eq('application_type', 'renewal')
-            .eq('status', 'pending')
+            .eq('event_type', 'request')
+            .eq('member_id', member.id)
+            .eq('request_type', 'renewal')
+            .eq('request_status', 'pending')
             .limit(1)
             .maybeSingle();
         if (lookupError) {
@@ -839,33 +806,16 @@ async function submitMembershipForm(event) {
             return;
         }
 
-        const submittedAt = new Date().toISOString();
-        const estimatedEndDate = addDays(todayStr(), plan === 'Monthly' ? 30 : plan === 'Half Month' ? 15 : 1);
-        const { data: insertedApplication, error: insertError } = await client.from('membership_applications').insert({
-            auth_user_id: user.id,
-            member_id: member.id,
-            application_type: 'renewal',
-            full_name: name,
-            email: member.email || user.email,
-            username: member.username || session.username,
-            mobile: member.contact || null,
-            plan,
-            plan_price: planPrice,
-            start_date: todayStr(),
-            end_date: estimatedEndDate,
-            fitness_goals: member.fitnessGoals || [],
-            health_conditions: member.healthConditions || [],
-            other_medical_conditions: member.otherMedicalConditions || '',
-            status: 'pending',
-            submitted_at: submittedAt
-        }).select('id').single();
+        const { data: insertedApplication, error: insertError } = await client.rpc('submit_member_membership_request', {
+            p_request_type: 'renewal', p_plan: plan
+        });
         if (insertError) {
             console.error('Supabase renewal request failed:', insertError);
             renewalFormMessage(getRenewalSubmissionErrorMessage(insertError), 'error');
             return;
         }
 
-        rememberMemberApplicationNotification(insertedApplication?.id, user.id);
+        rememberMemberApplicationNotification(insertedApplication, user.id);
         renewalFormMessage('Renewal request submitted for staff or administrator approval.', 'success');
         memberHasPendingRenewal = true;
         renderRenewalEligibility(member);
@@ -916,21 +866,17 @@ async function submitPlanChangeRequest(event) {
         const planPrice = Number(planPriceText);
         if (member.plan === plan && Number(member.planPrice) === planPrice) throw new Error('Choose a different plan from your current membership.');
 
-        const { data: existing, error: lookupError } = await client.from('membership_applications').select('id')
-            .eq('auth_user_id', user.id).eq('application_type', 'plan_change').eq('status', 'pending').limit(1).maybeSingle();
+        const { data: existing, error: lookupError } = await client.from('membership_history').select('id')
+            .eq('event_type', 'request').eq('member_id', member.id)
+            .eq('request_type', 'plan_change').eq('request_status', 'pending').limit(1).maybeSingle();
         if (lookupError) throw new Error('We could not check your plan-change status right now. Please try again or contact the gym.');
         if (existing) throw new Error('You already have a plan change request waiting for staff or administrator approval.');
 
-        const estimatedEndDate = addDays(todayStr(), plan === 'Monthly' ? 30 : plan === 'Half Month' ? 15 : 1);
-        const { data: insertedApplication, error: insertError } = await client.from('membership_applications').insert({
-            auth_user_id: user.id, member_id: member.id, application_type: 'plan_change',
-            full_name: member.name, email: member.email || user.email, username: member.username || session.username,
-            mobile: member.contact || null, plan, plan_price: planPrice, start_date: todayStr(), end_date: estimatedEndDate,
-            fitness_goals: member.fitnessGoals || [], health_conditions: member.healthConditions || [],
-            other_medical_conditions: member.otherMedicalConditions || '', status: 'pending', submitted_at: new Date().toISOString()
-        }).select('id').single();
+        const { data: insertedApplication, error: insertError } = await client.rpc('submit_member_membership_request', {
+            p_request_type: 'plan_change', p_plan: plan
+        });
         if (insertError) throw new Error(insertError.message || 'The plan change request could not be submitted.');
-        rememberMemberApplicationNotification(insertedApplication?.id, user.id);
+        rememberMemberApplicationNotification(insertedApplication, user.id);
         memberHasPendingPlanChange = true;
         planChangeFormMessage('Plan change request submitted. Pay at the gym, then wait for staff or administrator approval.', 'success');
         renderMembershipProgress();
@@ -1221,7 +1167,6 @@ document.addEventListener('DOMContentLoaded', () => {
     renderMembershipProgress();
     renderAttendanceHistory();
     renderStore();
-    window.setTimeout(showMemberWelcome, 2600);
     });
 });
 
@@ -1232,39 +1177,42 @@ async function loadSupabaseMember() {
     if (authError || !user) return;
     const { data: row, error } = await client
         .from('members')
-        .select('*')
+        .select('*, membership_plans(name, price)')
         .eq('auth_user_id', user.id)
         .maybeSingle();
     if (error || !row) {
         console.error('Could not load Supabase membership:', error);
         return;
     }
+    const details = row.profile_details && typeof row.profile_details === 'object' && !Array.isArray(row.profile_details)
+        ? row.profile_details : {};
     supabaseMember = {
         id: row.id,
         authUserId: row.auth_user_id,
         name: row.full_name,
-        dateOfBirth: row.date_of_birth,
-        sex: row.sex,
-        plan: row.plan,
-        planPrice: Number(row.plan_price) || (typeof row.paid === 'number' ? row.paid : 0),
+        dateOfBirth: row.date_of_birth || details.date_of_birth || details.dob || '',
+        sex: row.sex || details.sex || details.gender || '',
+        plan: row.membership_plans?.name || row.plan,
+        planPrice: Number(row.membership_plans?.price ?? row.plan_price) || 0,
         startDate: row.start_date,
         expiry: row.expiry_date || row.end_date,
-        status: row.status,
-        paid: typeof row.paid === 'boolean' ? row.paid : Number(row.paid) > 0,
-        goal: (row.fitness_goals || [])[0] || 'General Fitness',
-        contact: row.mobile,
+        status: row.membership_status || row.status,
+        paid: row.application_status === 'approved' || (typeof row.paid === 'boolean' ? row.paid : Number(row.paid) > 0),
+        goal: (row.fitness_goals || details.fitness_goals || [])[0] || 'General Fitness',
+        contact: row.mobile || details.mobile || details.contact || details.phone || '',
         email: user.email || row.email,
         username: row.username || session.username,
-        height: row.height,
-        heightUnit: row.height_unit,
-        weight: row.weight_kg ?? row.weight,
-        healthConditions: row.health_conditions || [],
-        otherMedicalConditions: row.other_medical_conditions || '',
-        fitnessGoals: row.fitness_goals || [],
-        emergencyContact: row.emergency_contact && typeof row.emergency_contact === 'object'
-            ? row.emergency_contact
-            : { name: row.emergency_name || '', relationship: row.emergency_relationship || '', contact: row.emergency_contact || '' },
-        signature: row.signature_path || row.signature_data || null,
+        height: row.height ?? details.height,
+        heightUnit: row.height_unit || details.height_unit || 'cm',
+        weight: row.weight_kg ?? row.weight ?? details.weight_kg ?? details.weight,
+        healthConditions: row.health_conditions || details.health_conditions || [],
+        otherMedicalConditions: row.other_medical_conditions || details.other_medical_conditions || '',
+        fitnessGoals: row.fitness_goals || details.fitness_goals || [],
+        emergencyContact: row.emergency_name || row.emergency_relationship || row.emergency_mobile || row.emergency_legacy_contact
+            ? { name: row.emergency_name || '', relationship: row.emergency_relationship || '',
+                contact: row.emergency_mobile || row.emergency_legacy_contact || '' }
+            : {},
+        signature: row.signature_path || row.signature_data || details.signature_path || details.signature_data || null,
         qrCode: `IRONGRIND|${row.id}`
     };
     updateCustomerName(supabaseMember.name, true);
@@ -1301,12 +1249,14 @@ async function loadSupabaseMember() {
 
     const [attendanceResult, productsResult, renewalResult, planChangeResult] = await Promise.all([
         client.from('attendance').select('*').eq('member_id', row.id).order('time_in', { ascending: false }),
-        client.from('products').select('*').eq('is_active', true).order('name'),
-        client.from('membership_applications').select('id')
-            .eq('auth_user_id', user.id).eq('application_type', 'renewal').eq('status', 'pending')
+        fetchProductCatalog(client, true),
+        client.from('membership_history').select('id')
+            .eq('event_type', 'request').eq('member_id', row.id)
+            .eq('request_type', 'renewal').eq('request_status', 'pending')
             .limit(1).maybeSingle(),
-        client.from('membership_applications').select('id')
-            .eq('auth_user_id', user.id).eq('application_type', 'plan_change').eq('status', 'pending')
+        client.from('membership_history').select('id')
+            .eq('event_type', 'request').eq('member_id', row.id)
+            .eq('request_type', 'plan_change').eq('request_status', 'pending')
             .limit(1).maybeSingle()
     ]);
     if (attendanceResult.error) {
@@ -1322,10 +1272,10 @@ async function loadSupabaseMember() {
             id: product.id,
             name: product.name,
             category: product.category === 'supplement' ? 'Supplement' : 'Merch',
-            price: Number(product.price_per_unit) || 0,
+            price: Number(product.selling_price ?? product.price_per_unit) || 0,
             ...mapProductOffer(product),
-            inventoryUnit: product.unit || (product.category === 'supplement' ? 'gram' : 'item'),
-            stock: Number(product.stock) || 0,
+            ...productBatchSummary(product),
+            inventoryUnit: product.sale_unit || product.unit || (product.category === 'supplement' ? 'gram' : 'item'),
             size: product.size || '',
             image: product.image_path || ''
         }));
@@ -1347,18 +1297,25 @@ async function loadSupabaseMember() {
         .on('postgres_changes', {
             event: '*',
             schema: 'public',
-            table: 'membership_applications',
-            filter: `auth_user_id=eq.${user.id}`
+            table: 'membership_history',
+            filter: `member_id=eq.${row.id}`
         }, async payload => {
             const application = payload?.new;
-            if (application?.id && ['approved', 'rejected'].includes(application.status)) {
-                showMemberApplicationResult(application, user.id);
+            if (application?.event_type !== 'request') return;
+            if (application?.id && ['approved', 'rejected'].includes(application.request_status)) {
+                const { data: requestedPlan } = await client.from('membership_plans').select('name')
+                    .eq('id', application.plan_id).maybeSingle();
+                showMemberApplicationResult({ ...application, status: application.request_status,
+                    application_type: application.request_type,
+                    plan: requestedPlan?.name || '' }, user.id);
             }
-            const shouldRefreshMembership = application?.status === 'approved'
-                && ['renewal', 'plan_change'].includes(application.application_type);
+            const shouldRefreshMembership = application?.request_status === 'approved'
+                && ['renewal', 'plan_change'].includes(application.request_type);
             const [renewalRefresh, planChangeRefresh, membershipRefresh] = await Promise.all([
-                client.from('membership_applications').select('id').eq('auth_user_id', user.id).eq('application_type', 'renewal').eq('status', 'pending').limit(1).maybeSingle(),
-                client.from('membership_applications').select('id').eq('auth_user_id', user.id).eq('application_type', 'plan_change').eq('status', 'pending').limit(1).maybeSingle(),
+                client.from('membership_history').select('id').eq('event_type', 'request').eq('member_id', row.id)
+                    .eq('request_type', 'renewal').eq('request_status', 'pending').limit(1).maybeSingle(),
+                client.from('membership_history').select('id').eq('event_type', 'request').eq('member_id', row.id)
+                    .eq('request_type', 'plan_change').eq('request_status', 'pending').limit(1).maybeSingle(),
                 shouldRefreshMembership ? refreshCustomerMembership(client, row.id) : Promise.resolve(true)
             ]);
             if (renewalRefresh.error || planChangeRefresh.error) {

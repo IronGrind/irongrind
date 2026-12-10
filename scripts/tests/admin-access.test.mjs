@@ -14,9 +14,9 @@ const context = vm.createContext({
     window: { location: { replace(value) { redirectedTo = value; } } }
 });
 vm.runInContext(readFileSync(new URL('../../assets/js/admin-access.js', import.meta.url), 'utf8'), context);
-function client(role, profileError = null, isActive = true) {
+function client(role, profileError = null, isActive = true, assurance = 'aal2') {
     return {
-        auth: { getUser: async () => ({ data: { user: role ? { id: 'verified-user' } : null } }) },
+        auth: { getUser: async () => ({ data: { user: role ? { id: 'verified-user' } : null } }), mfa: { getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: assurance } }) } },
         from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { role, username: 'account', is_active: isActive }, error: profileError }) }) }) })
     };
 }
@@ -26,6 +26,7 @@ test('pairing requires a verified admin login independently of UI storage', asyn
     await assert.rejects(check(client('staff')), /current account has staff access/);
     await assert.rejects(check(client('member')), /current account has member access/);
     await assert.rejects(check(client('admin', { message: 'Network unavailable' })), /Could not verify your account: Network unavailable/);
+    await assert.rejects(check(client('admin', null, true, 'aal1')), /Verify your administrator authenticator/);
     assert.equal((await check(client('admin'))).user.id, 'verified-user');
     await assert.rejects(check(client('admin',null,false)),/inactive/);
 });

@@ -21,19 +21,19 @@ Deno.serve(async request => {
       const { data, error } = await admin.rpc('consume_admin_login_attempt', { p_bucket: bucket, p_limit: limit });
       if (error) return respond({ error: 'Sign-in is unavailable.' }, 503);
       if (data !== true) {
-        await admin.rpc('record_security_failure', { p_event: 'sign_in_throttled' });
+        await admin.from('activity_logs').insert({ action: 'sign_in_throttled', entity_type: 'security' });
         return respond({ error: 'Too many sign-in attempts. Please wait five minutes.' }, 429);
       }
     }
     const { data, error } = await login.auth.signInWithPassword({ email, password });
     if (error || !data.session || !data.user) {
-      const audit = await admin.rpc('record_security_failure', { p_event: 'member_sign_in_failed' });
+      const audit = await admin.from('activity_logs').insert({ action: 'member_sign_in_failed', entity_type: 'security' });
       if (audit.error) console.error('Member failure audit unavailable:', audit.error.code);
       return respond({ error: 'Invalid email or password.', code: error?.code }, 401);
     }
-    const { data: profile, error: profileError } = await admin.from('profiles')
-      .select('role').eq('id', data.user.id).single();
-    if (profileError || profile?.role !== 'member') {
+    const { data: member, error: memberError } = await admin.from('members')
+      .select('id').eq('auth_user_id', data.user.id).maybeSingle();
+    if (memberError || !member) {
       await login.auth.signOut({ scope: 'local' });
       return respond({ error: 'Invalid email or password.' }, 401);
     }

@@ -1,0 +1,280 @@
+% !TEX program = xelatex
+% ---------------------------------------------------------------
+%  IS 412 Capstone 1 Manuscript -- JRMSU College of Computing Studies
+%  Compatible with Overleaf (pdfLaTeX, XeLaTeX, LuaLaTeX) and local TeX.
+%  Run twice to update Table of Contents and references.
+%  Fonts: Times New Roman (XeLaTeX/LuaLaTeX when installed) or
+%  TeX Gyre Termes / Times (pdfLaTeX & Overleaf).
+% ---------------------------------------------------------------
+\documentclass[12pt,letterpaper]{report}
+
+% ---------- Page layout (matches Word: 1" top/bottom/right, 1.5" left) ----------
+\usepackage[letterpaper,top=1in,bottom=1in,right=1in,left=1.5in,
+            headheight=16pt,headsep=0.3in,footskip=0.4in]{geometry}
+
+% ---------- Font: Times New Roman / Times 12 pt (pdfLaTeX + XeLaTeX/LuaLaTeX) ----------
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{mathptmx}
+\else
+  \usepackage{fontspec}
+  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}
+    {\IfFontExistsTF{TeX Gyre Termes}{\setmainfont{TeX Gyre Termes}}
+    {\setmainfont{Liberation Serif}}}
+\fi
+
+\usepackage{setspace}
+\setstretch{1.5}            % True 1.5 line spacing (matches Word; \onehalfspacing is ~1.24)
+\setlength{\parindent}{0.5in}
+\setlength{\parskip}{0pt}
+\raggedbottom
+\hyphenpenalty=10000        % Stop end-of-line word hyphenation (matches Word)
+\exhyphenpenalty=10000
+\emergencystretch=3em       % Avoid right-margin overflow without hyphenation
+
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{array,tabularx,float,longtable}
+\usepackage{enumitem}
+\usepackage{indentfirst}   % first paragraph after a heading is indented, as in Word
+\usepackage{chngcntr}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+
+
+% ===============================================================
+%  >>>  EDIT YOUR DETAILS HERE (they fill in everywhere)  <<<
+% ===============================================================
+\newcommand{\CapstoneTitle}{ 
+IRONGRIND: A FITNESS GYM MEMBERSHIP AND OPERATIONS MANAGEMENT SYSTEM
+}
+\newcommand{\CapstoneTitleShort}{\CapstoneTitle}            % used inside sentences
+\newcommand{\SystemName}{IronGrind}
+\newcommand{\OfficeName}{Iron Grind Fitness Gym}
+\newcommand{\PartnerOffice}{Iron Grind Fitness Gym}
+\newcommand{\ResearcherOne}{BONGCAO, JAMAICA H.}
+\newcommand{\ResearcherTwo}{CASTRO, GLENERINE MAE I.}
+\newcommand{\ResearcherThree}{GOMEZ, ROSHE MAE I.}
+\newcommand{\ResearcherFour}{SERIPA, ANA JEAN D.}
+\newcommand{\ResearcherNames}{JAMAICA H. BONGCAO, GLENERINE MAE I. CASTRO, ROSHE MAE I. GOMEZ, and ANA JEAN D. SERIPA}
+   % used inside sentences
+\newcommand{\MonthYear}{November 2026}
+\newcommand{\Semester}{first}
+\newcommand{\SchoolYear}{2026--2027}
+\newcommand{\DefenseType}{pre}
+\newcommand{\DefenseDate}{\rule{1.2in}{0.4pt}}
+\newcommand{\ProfessorName}{MEDELYN S. GAHUMAN, MIS}
+\newcommand{\AdviserName}{MEDELYN S. GAHUMAN, MIS}
+\newcommand{\PanelOne}{EDGARDO D. OLMOGUEZ}
+\newcommand{\PanelTwo}{NOREEN M. LAGAHIT}
+\newcommand{\PanelThree}{HENZON PAUL S. DIONSAY}
+\newcommand{\PanelFour}{JOHN SAGAPSAPAN}
+\newcommand{\DeanName}{MEDELYN S. GAHUMAN, MIS}
+
+% Set to true to build the List of Figures / Tables automatically from captions
+\newif\ifautolists \autoliststrue
+% ===============================================================
+
+% ---------- Headings (all 12 pt bold, chapters centred) ----------
+\setcounter{secnumdepth}{0}
+\setcounter{tocdepth}{3}
+\titleformat{\chapter}[display]{\centering\bfseries\normalsize}
+  {\chaptertitlename\ \thechapter}{0pt}{\bfseries\normalsize}
+\titlespacing*{\chapter}{0pt}{0pt}{12pt}
+\titleformat{\section}{\bfseries\normalsize}{}{0pt}{}
+\titlespacing*{\section}{0pt}{6pt}{0pt}
+\titleformat{\subsection}{\bfseries\normalsize}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{6pt}{0pt}
+
+% Figures and tables are numbered continuously through the whole manuscript
+\counterwithout{figure}{chapter}
+\counterwithout{table}{chapter}
+\captionsetup{font=normalsize,labelfont=bf,textfont=bf,labelsep=period}
+\captionsetup[table]{skip=4pt,position=top,justification=raggedright,singlelinecheck=false}
+\captionsetup[figure]{skip=4pt}
+
+% ---------- Page numbers: roman (bottom centre) then arabic (top right) ----------
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+\pagestyle{plain}
+
+% ---------- Table of contents look ----------
+\renewcommand{\contentsname}{TABLE OF CONTENTS}
+\renewcommand{\cfttoctitlefont}{\hfill\bfseries\normalsize}
+\renewcommand{\cftaftertoctitle}{\hfill}
+\setlength{\cftbeforetoctitleskip}{-16pt}
+\setlength{\cftaftertoctitleskip}{12pt}
+\setlength{\cftbeforeloftitleskip}{-16pt}
+\setlength{\cftafterloftitleskip}{10pt}
+\setlength{\cftbeforelottitleskip}{-16pt}
+\setlength{\cftafterlottitleskip}{10pt}
+% Centre the LoF/LoT titles directly. tocloft builds its title from a font
+% group and an after-title group, so neither \centering nor \hfill there
+% reliably centres the line. Replace the title hooks instead.
+\makeatletter
+\renewcommand{\@cftmakeloftitle}{%
+  \vspace*{\cftbeforeloftitleskip}%
+  {\centering\bfseries\normalsize\listfigurename\par}%
+  \vspace{\cftafterloftitleskip}\vspace{12pt}%
+  \noindent\textbf{Figures}\hfill\textbf{Page}\par}
+\renewcommand{\@cftmakelottitle}{%
+  \vspace*{\cftbeforelottitleskip}%
+  {\centering\bfseries\normalsize\listtablename\par}%
+  \vspace{\cftafterlottitleskip}\vspace{12pt}%
+  \noindent\textbf{Tables}\hfill\textbf{Page}\par}
+\makeatother
+\renewcommand{\cftfigpresnum}{}
+\setlength{\cftfigindent}{0pt}
+\setlength{\cftfignumwidth}{1.05in}
+\renewcommand{\cftfigleader}{\hfill}
+\setlength{\cftbeforefigskip}{6pt}
+\renewcommand{\cfttabpresnum}{}
+\setlength{\cfttabindent}{0pt}
+\setlength{\cfttabnumwidth}{1.05in}
+\renewcommand{\cfttableader}{\hfill}
+\setlength{\cftbeforetabskip}{6pt}
+\renewcommand{\cftchapfont}{\bfseries}
+\renewcommand{\cftchappagefont}{\bfseries}
+\renewcommand{\cftchapleader}{\hfill}
+\renewcommand{\cftchappresnum}{Chapter~}
+\setlength{\cftchapnumwidth}{1.05in}
+\setlength{\cftbeforechapskip}{6pt}
+\setlength{\cftbeforesecskip}{0pt}
+\setlength{\cftbeforesubsecskip}{0pt}
+\setlength{\cftsecindent}{0.25in}
+\setlength{\cftsubsecindent}{0.5in}
+\renewcommand{\cftsecleader}{\hfill}
+\renewcommand{\cftsubsecleader}{\hfill}
+
+% ---------- Helper macros ----------
+% Unnumbered, centred, bold heading that also appears in the Table of Contents
+\newcommand{\unnumberedhead}[1]{\phantomsection
+  \addcontentsline{toc}{chapter}{#1}%
+  \begin{center}\bfseries #1\end{center}\vspace{6pt}}
+\newcommand{\unnumbered}[1]{\clearpage\unnumberedhead{#1}}
+
+% Dashed placeholder box for a diagram / screenshot / scan  (replace with \includegraphics)
+\newcommand{\imgplaceholder}[1]{\begin{center}\fbox{\parbox[c][1.4in][c]{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\centering\itshape #1}}\end{center}}
+
+% Figure with caption below, e.g. \figbox{[Insert ...]}{Title}
+\newcommand{\figbox}[2]{\begin{figure}[H]\centering
+  \fbox{\parbox[c][1.4in][c]{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\centering\itshape #1}}
+  \caption{#2}\end{figure}}
+
+% Table helpers: plain black grid, bold header text
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcommand{\hd}[1]{\textbf{#1}}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{5pt}
+
+% Tables are never shrunk. If one does not fit here it moves to the top of
+% the next page; cells are single-spaced so a detailed table stays compact.
+% For a table longer than one page, use longtable instead of table: it
+% continues on the following pages and repeats its header.
+\let\origTable\table
+\let\origEndTable\endtable
+\renewenvironment{table}[1][H]{%
+  \origTable[#1]%
+  \setstretch{1}\renewcommand{\arraystretch}{1.0}%
+}{%
+  \origEndTable%
+}
+
+% Signature block on the right half of the page
+\newcommand{\sigblock}[2]{\par\vspace{14pt}\noindent\hspace*{3in}\begin{minipage}[t]{\dimexpr\textwidth-3in\relax}
+  \centering\underline{#1}\\ #2\end{minipage}\par}
+
+% University letterhead used on the Certification and Approval pages:
+% JRSU seal at left, typed institutional text in the middle, CCS shield at right.
+\definecolor{JRSUblue}{HTML}{003366}
+\definecolor{JRSUred}{HTML}{C00000}
+\newcommand{\letterhead}[2]{%
+  \noindent\begin{minipage}{\textwidth}
+    \begin{minipage}[c]{0.95in}\centering
+      \includegraphics[width=0.9in]{images/#1}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{3.9in}\centering\setstretch{1}
+      Republic of the Philippines\\
+      {\color{JRSUblue}\bfseries JOSE RIZAL MEMORIAL STATE UNIVERSITY}\\
+      {\itshape\color{JRSUred}The Premier University in Zamboanga del Norte}\\
+      Main Campus, Dapitan
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.95in}\centering
+      \includegraphics[width=0.9in]{images/#2}
+    \end{minipage}
+  \end{minipage}\par\vspace{18pt}}
+
+\usepackage[hidelinks,pdftitle={Capstone 1 Manuscript}]{hyperref}
+
+% ===============================================================
+\begin{document}
+\pagenumbering{Roman}          % the cover is page I (number not shown)
+
+\input{frontmatter/cover}
+\input{frontmatter/certification}
+\clearpage
+\letterhead{image3.png}{image4.jpeg}
+\unnumberedhead{APPROVAL SHEET}
+
+\noindent This Capstone entitled ``\CapstoneTitleShort'' has been prepared and submitted by \ResearcherNames. It has been reviewed and is recommended for acceptance and approval for pre-defense on \DefenseDate.
+
+\sigblock{\AdviserName}{Capstone Adviser}
+
+\vspace{12pt}
+\noindent Approved by the committee in ORAL EXAMINATION on \DefenseDate\ with the PANEL OF EXAMINERS.
+
+\begin{center}\bfseries PANEL OF EXAMINERS\end{center}
+\vspace{6pt}
+\noindent\begin{minipage}[t]{0.5\textwidth}\centering\underline{\PanelOne}\\ Member\end{minipage}%
+\begin{minipage}[t]{0.5\textwidth}\centering\underline{\PanelTwo}\\ Member\end{minipage}
+
+\vspace{14pt}
+\noindent\begin{minipage}[t]{0.5\textwidth}\centering\underline{\PanelThree}\\ Member\end{minipage}%
+\begin{minipage}[t]{0.5\textwidth}\centering\underline{\PanelFour}\\ Member\end{minipage}
+
+\vspace{6pt}
+\noindent Accepted and approved in partial fulfillment for the degree of Bachelor of Science in Information Systems during the \Semester\ semester, AY \SchoolYear\ by the Associate Dean of the College of Computing Studies.
+
+\sigblock{\DeanName}{Associate Dean, College of Computing Studies}
+
+\input{frontmatter/acknowledgement}
+\input{frontmatter/dedication}
+\input{frontmatter/abstract}
+
+\clearpage\phantomsection
+{\setstretch{1.15}\tableofcontents}
+\input{frontmatter/lists}
+
+% ---------- Main body: arabic numbers, top right (hidden on chapter first pages) ----------
+\clearpage
+\pagenumbering{arabic}
+\fancyhf{}\fancyhead[R]{\thepage}\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}} % \chapter uses plain
+\pagestyle{fancy}
+
+\input{chapters/chapter1}
+\input{chapters/chapter2}
+\input{chapters/chapter3}
+\input{chapters/chapter4}
+\input{chapters/chapter5}
+\input{chapters/references}
+
+% ---------- Appendices ----------
+\input{appendices/appendices}
+\appendix
+\addtocontents{toc}{\protect\renewcommand{\protect\cftchappresnum}{Appendix~}}
+\input{appendices/appendixA}
+\input{appendices/appendixB}
+\input{appendices/appendixC}
+\input{appendices/appendixD}
+\input{appendices/appendixE}
+\input{appendices/appendixF}
+\input{appendices/appendixG}
+\input{appendices/appendixH}
+\input{appendices/appendixI}
+
+\end{document}

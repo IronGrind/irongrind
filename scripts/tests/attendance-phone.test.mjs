@@ -85,7 +85,7 @@ test('first pairing and expired saved pairing accept a fresh QR', () => {
 test('lost connection recovery explains administrator removal and separate installation', () => {
     const fixture = app();
     const message = fixture.run("phonePairingRecoveryMessage({message:'This phone already has an active pairing. End that pairing before using another QR.'})");
-    assert.match(message, /removal PIN/);
+    assert.match(message, /administrator to end the old pairing/);
     assert.match(message, /fresh pairing QR/);
     assert.match(message, /Install attendance app/);
 });
@@ -101,7 +101,7 @@ test('every camera entry requires operator identity', async () => {
 
 test('transient validation failure retains saved pairing and does not start pairing camera', async () => {
     const fixture = app();
-    fixture.run("phoneOperator = {id:'operator'}; window.isSecureContext = true; navigator.mediaDevices = {getUserMedia(){}}; phonePairingClient.rpc = async () => ({error:{message:'Network unavailable'}}); savePhonePairing('session','secret',true)");
+    fixture.run("phoneOperator = {id:'operator'}; window.isSecureContext = true; navigator.mediaDevices = {getUserMedia(){}}; phoneOperatorClient = {functions:{invoke:async()=>({error:{message:'Network unavailable'}})}}; savePhonePairing('session','secret',true)");
     await fixture.run("startPhoneMemberScanner('session','secret',false)");
     assert.equal(fixture.run('readPhonePairing().token'), 'secret');
     assert.match(fixture.element('phoneQrStatus').textContent, /saved connection was kept/);

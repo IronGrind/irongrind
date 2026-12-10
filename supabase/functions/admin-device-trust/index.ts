@@ -22,7 +22,9 @@ Deno.serve(async request=>{
   if(body.action==='challenge'){
    const {data,error}=await admin.rpc('create_admin_device_challenge',{p_user:user.id,p_session:claims.session_id,p_device:body.deviceId,p_scope:body.scope,p_key:body.publicKey});
    if(error)return reply({error:'Could not prepare device verification. Check that device-trust setup is deployed.'},403);
-   return reply(data);
+   const {data:reusable,error:reuseError}=await admin.rpc('admin_device_is_reusable',{p_user:user.id,p_session:claims.session_id});
+   if(reuseError)return reply({error:'Could not check browser trust.'},503);
+   return reply({...data,reusable:reusable===true});
   }
   if(body.action!=='complete')return reply({error:'Unsupported action.'},400);
   const {data:challenge,error}=await admin.rpc('get_admin_device_challenge',{p_user:user.id,p_session:claims.session_id});

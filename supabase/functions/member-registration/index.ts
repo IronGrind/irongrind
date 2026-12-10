@@ -9,7 +9,6 @@ const respond = (body: unknown, status = 200) => new Response(JSON.stringify(bod
   status,
   headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
 });
-const plans = Object.freeze({ Monthly: { price: 800, days: 30 }, 'Half Month': { price: 400, days: 15 }, 'Walk-in': { price: 80, days: 1 } });
 const allowedGoals = new Set(['Weight Loss', 'Muscle Gain', 'Strength', 'General Fitness']);
 const allowedConditions = new Set(['High Blood Pressure', 'Heart Condition', 'Asthma', 'Recent Injury']);
 
@@ -65,9 +64,9 @@ function validate(body: Record<string, unknown>) {
     || (height != null && !['cm', 'ft'].includes(String(heightUnit)))
     || (height == null && heightUnit != null)
     || (weight != null && (!Number.isFinite(weight) || weight <= 0 || weight > 1000))) return { error: 'Check the height and weight values.' };
-  const plan = plans[String(app.plan) as keyof typeof plans];
-  if (!plan || Number(app.planPrice) !== plan.price || !validDate(app.startDate) || !validDate(app.endDate)
-    || app.startDate !== today || app.endDate !== addDays(today, plan.days)) return { error: 'The membership plan, price or dates are invalid. Refresh the form and try again.' };
+  if (typeof app.plan !== 'string' || !app.plan.trim() || app.plan.length > 100
+    || !validDate(app.startDate) || !validDate(app.endDate) || app.startDate !== today)
+    return { error: 'The membership plan or dates are invalid. Refresh the form and try again.' };
   const goals = Array.isArray(app.goals) ? app.goals : [];
   const conditions = Array.isArray(app.healthConditions) ? app.healthConditions : [];
   if (goals.some(item => typeof item !== 'string' || !allowedGoals.has(item))
@@ -98,9 +97,22 @@ Deno.serve(async request => {
       if (error) return respond({ error: 'Registration service is unavailable.' }, 503);
       if (data !== true) return respond({ error: 'Too many registration attempts. Wait five minutes and try again.' }, 429);
     }
-    const { data: available, error: availabilityError } = await admin.rpc('is_registration_email_available', { p_email: email });
+    const { data: existingMembers, error: availabilityError } = await admin.from('members')
+      .select('id').ilike('email', email.replace(/[\\%_]/g, '\\$&')).limit(1);
     if (availabilityError) return respond({ error: 'Could not verify this email. Please try again.' }, 503);
-    if (!available) return respond({ code: 'EMAIL_IN_USE', error: 'This email is already associated with an account. Sign in or use Forgot Password to continue.' }, 409);
+    if (existingMembers?.length) return respond({ code: 'EMAIL_IN_USE', error: 'This email is already associated with an account. Sign in or use Forgot Password to continue.' }, 409);
+    const { data: plan, error: planError } = await admin.from('membership_plans')
+      .select('id,price,duration_days,promo_price,promo_starts_at,promo_ends_at')
+      .eq('name', app.plan).eq('is_active', true).maybeSingle();
+    if (planError) return respond({ error: 'Could not load the membership plan.' }, 503);
+    const now = Date.now();
+    const promoActive = plan?.promo_price != null && Date.parse(plan.promo_starts_at) <= now
+      && now < Date.parse(plan.promo_ends_at);
+    const effectivePrice = Number(promoActive ? plan.promo_price : plan?.price);
+    if (!plan || effectivePrice !== Number(app.planPrice)
+      || app.endDate !== addDays(String(app.startDate), plan.duration_days)) {
+      return respond({ error: 'The membership plan has changed. Refresh the form and try again.' }, 409);
+    }
 
     const mailClient = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: signup, error: signupError } = await mailClient.auth.signUp({
@@ -117,22 +129,31 @@ Deno.serve(async request => {
     }
     const userId = signup.user.id;
     const row = {
-      auth_user_id: userId, member_id: null, application_type: 'registration',
-      full_name: app.fullName, email, mobile: app.mobile, date_of_birth: app.dob, age: app.age, sex: app.sex,
-      height, height_unit: heightUnit, weight_kg: weight, emergency_contact_data: emergency,
-      plan: app.plan, plan_price: app.planPrice, start_date: app.startDate, end_date: app.endDate,
+      auth_user_id: userId,
+      full_name: app.fullName, email, mobile: app.mobile, date_of_birth: app.dob, sex: app.sex,
+      emergency_name: String(emergency.name).trim(),
+      emergency_relationship: String(emergency.relationship).trim(),
+      emergency_mobile: String(emergency.contact).trim(),
+      height, height_unit: heightUnit, weight_kg: weight,
       fitness_goals: goals, health_conditions: conditions, other_medical_conditions: other,
-      signature_path: signature, status: 'pending', submitted_at: new Date().toISOString(), reviewed_at: null, reviewed_by: null,
+      plan_id: plan.id, application_status: 'pending',
+      signature_path: signature,
+      requested_start_date: app.startDate,
+      requested_expiry_date: app.endDate,
+      requested_price: effectivePrice,
     };
-    const { data: saved, error: saveError } = await admin.from('membership_applications').insert(row).select('id').single();
+    const { data: saved, error: saveError } = await admin.from('members').insert(row).select('id').single();
     if (saveError || !saved?.id) {
       const { error: cleanupError } = await admin.auth.admin.deleteUser(userId);
       console.error('Member application insert failed:', saveError?.code || 'unknown', 'Auth rollback:', cleanupError?.code || 'ok');
+      if (!cleanupError && saveError?.code === '23505') {
+        return respond({ code: 'IDENTITY_IN_USE', error: 'This email or username is already linked to a member. Sign in, reset your password, or use another identity.' }, 409);
+      }
       return respond({ error: cleanupError
         ? 'The application could not be saved, and automatic account cleanup failed. Contact gym staff to remove the incomplete account.'
         : 'The application could not be saved. The new account was removed; please try again.' }, 500);
     }
-    return respond({ applicationId: saved.id, email, fullName: app.fullName, plan: app.plan, planPrice: Number(app.planPrice), status: 'pending' }, 201);
+    return respond({ applicationId: saved.id, email, fullName: app.fullName, plan: app.plan, planPrice: effectivePrice, status: 'pending' }, 201);
   } catch (error) {
     console.error('Member registration failed:', error instanceof Error ? error.message : 'unknown');
     return respond({ error: 'Registration could not be completed. Please try again.' }, 500);

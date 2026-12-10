@@ -39,9 +39,15 @@ function hideError() {
     document.getElementById('loginError').classList.add('hidden');
 }
 
-let loginMode = new URLSearchParams(window.location.search).get('role') === 'admin' ? 'admin' : 'member';
+const loginMode = /(?:^|\/)operator-login\.html$/.test(window.location.pathname) ? 'admin' : 'member';
+if (loginMode === 'member' && new URLSearchParams(window.location.search).get('role') === 'admin') {
+    const destination = new URL('operator-login.html', window.location.href);
+    const params = new URLSearchParams(window.location.search);
+    params.delete('role');
+    destination.search = params.toString();
+    window.location.replace(destination.href);
+}
 let loginInProgress = false;
-const loginDrafts = {};
 const loginLinks = {
     member: document.getElementById('memberLoginLink'),
     admin: document.getElementById('operatorLoginLink')
@@ -70,12 +76,6 @@ function restoreRememberedLogin() {
     const key = rememberedLoginKey();
     identifier.value = '';
     remember.checked = false;
-    const draft = loginDrafts[loginMode];
-    if (draft) {
-        identifier.value = draft.identifier;
-        remember.checked = draft.remember;
-        return;
-    }
     try {
         const legacyIdentifier = localStorage.getItem('ig_remembered_login_identifier');
         if (legacyIdentifier && legacyIdentifier.includes('@') === (loginMode === 'member')) {
@@ -101,26 +101,6 @@ function forgetRememberedLogin() {
 renderLoginMode();
 restoreRememberedLogin();
 
-for (const [mode, link] of Object.entries(loginLinks)) {
-    link.addEventListener('click', event => {
-        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
-        event.preventDefault();
-        if (mode === loginMode || loginInProgress) return;
-
-        const identifier = document.getElementById('loginEmail');
-        const remember = document.getElementById('rememberMe');
-        const password = document.getElementById('loginPassword');
-        loginDrafts[loginMode] = { identifier: identifier.value, remember: remember.checked };
-        if (password.type === 'text') togglePassword();
-        password.value = '';
-        loginMode = mode;
-        window.history.replaceState(null, '', link.href);
-        renderLoginMode();
-        restoreRememberedLogin();
-        hideError();
-    });
-}
-
 document.getElementById('rememberMe').addEventListener('change', event => {
     if (!event.currentTarget.checked) forgetRememberedLogin();
 });
@@ -138,7 +118,7 @@ document.getElementById('loginEmail')?.addEventListener('keydown', event => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('auth') === 'device') {
         showError('This browser’s administrator trust ended or moved to another device. Sign in and verify to register it again.');
-        window.history.replaceState(null, '', loginMode === 'admin' ? 'index.html?role=admin' : 'index.html');
+        window.history.replaceState(null, '', loginMode === 'admin' ? 'operator-login.html' : 'index.html');
         return;
     }
     if (params.get('auth') === 'replaced') {
@@ -149,7 +129,7 @@ document.getElementById('loginEmail')?.addEventListener('keydown', event => {
     showError('Your session expired. Sign in again to continue.');
     const username = document.getElementById('loginEmail');
     username?.focus();
-    window.history.replaceState(null, '', loginMode === 'admin' ? 'index.html?role=admin' : 'index.html');
+    window.history.replaceState(null, '', loginMode === 'admin' ? 'operator-login.html' : 'index.html');
 })();
 
 function showForgotPassword() {
@@ -204,9 +184,8 @@ async function sendPasswordReset(event) {
     label.textContent = 'Sending…';
     emailInput.readOnly = true;
     try {
-        // Supabase allows the production recovery route, but local/preview
-        // origins fall back to the Site URL (the login page). Always use the
-        // allowlisted recovery page so the email works from every app origin.
+        // Send recovery emails to the live page even when this request starts
+        // from a local or preview build.
         const redirectTo = 'https://irongrind.vercel.app/reset-password.html';
         const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
         if (error) throw error;
@@ -221,9 +200,18 @@ async function sendPasswordReset(event) {
     } catch (error) {
         console.error('Could not send password reset email:', error);
         status.dataset.state = 'error';
-        status.textContent = error?.status === 429
-            ? 'Too many reset requests. Wait a moment before trying again.'
-            : 'Could not send a reset link. Check your connection and try again.';
+        const errorCode = String(error?.code || '');
+        if (errorCode === 'over_email_send_rate_limit') {
+            status.textContent = 'The email service has reached its sending limit. Please try later or contact the gym administrator.';
+        } else if (errorCode === 'over_request_rate_limit') {
+            status.textContent = 'Too many requests from this connection. Please try again in a few minutes.';
+        } else if (errorCode === 'email_address_not_authorized') {
+            status.textContent = 'Reset emails cannot be sent to this address with the current email settings. Please contact the gym administrator.';
+        } else if (error?.status === 429) {
+            status.textContent = 'The reset request was rate-limited. Please try later or contact the gym administrator.';
+        } else {
+            status.textContent = 'Could not send a reset link. Check your connection and try again.';
+        }
     } finally {
         emailInput.readOnly = false;
         button.disabled = false;
@@ -243,10 +231,9 @@ async function recoverConfirmedRegistration(client, user) {
     }
 
     const { data: existing, error: lookupError } = await client
-        .from('membership_applications')
+        .from('members')
         .select('id')
         .eq('auth_user_id', user.id)
-        .eq('application_type', 'registration')
         .limit(1)
         .maybeSingle();
     if (lookupError) return { recovered: false, error: lookupError };
@@ -255,40 +242,7 @@ async function recoverConfirmedRegistration(client, user) {
         return { recovered: false, alreadySubmitted: true };
     }
 
-    const app = draft.application || {};
-    const emergency = app.emergencyContact || {};
-    const submittedAt = new Date().toISOString();
-    const { error: insertError } = await client.from('membership_applications').insert({
-        auth_user_id: user.id,
-        member_id: null,
-        application_type: 'registration',
-        full_name: app.fullName,
-        email: app.email || user.email,
-        mobile: app.mobile,
-        date_of_birth: app.dob,
-        age: app.age,
-        sex: app.sex,
-        height: app.height,
-        height_unit: app.heightUnit,
-        weight_kg: app.weight,
-        emergency_contact_data: emergency,
-        plan: app.plan,
-        plan_price: app.planPrice,
-        start_date: app.startDate,
-        end_date: app.endDate,
-        fitness_goals: app.goals || [],
-        health_conditions: app.healthConditions || [],
-        other_medical_conditions: app.otherMedicalConditions || '',
-        signature_path: app.signature || null,
-        status: 'pending',
-        submitted_at: submittedAt,
-        reviewed_at: null,
-        reviewed_by: null
-    });
-    if (insertError) return { recovered: false, error: insertError };
-
-    localStorage.removeItem('ig_registration_draft');
-    return { recovered: true };
+    return { recovered: false, error: new Error('This account has no linked V2 registration. Contact gym staff.') };
 }
 
 function setLoginProgress(message = '') {
@@ -352,8 +306,69 @@ async function handleLogin(event) {
 
         if (!error && data?.user) {
             setLoginProgress('Verifying sign-in…');
+
+            if (isAdmin) {
+                try {
+                    const { data: staff, error: staffError } = await supabaseClient.from('authorized_accounts')
+                        .select('full_name,username,role,is_active').eq('auth_user_id', data.user.id).maybeSingle();
+                    if (staffError || !staff?.is_active || !['admin', 'staff'].includes(staff.role)) throw new Error('Active administrator or staff access is required.');
+                    if (staff.role === 'admin') {
+                        let browserTrust;
+                        try { browserTrust = await window.prepareAdminDeviceTrust(supabaseClient, 'dashboard'); }
+                        catch (error) { console.warn('Trusted browser could not be prepared:', error.message); }
+                        if (browserTrust?.reusable) {
+                            await browserTrust.complete();
+                        } else {
+                        await window.waitForAdminDeviceApproval(supabaseClient, 'dashboard');
+                        await window.verifyAdminAuthenticator(supabaseClient, Boolean(browserTrust));
+                        const { error: activationError } = await supabaseClient.rpc('activate_account_session');
+                        if (activationError?.message === 'ADMIN_BROWSER_STILL_ACTIVE') {
+                            throw new Error('The other admin browser became active again. Sign in again and approve the request there.');
+                        }
+                        if (activationError?.message === 'ADMIN_APPROVAL_REQUIRED') {
+                            throw new Error('This browser has no active approval. Close this login page, reopen IronGrind, and start a new sign-in request.');
+                        }
+                        if (activationError?.message === 'ACCOUNT_SESSION_REPLACED') {
+                            throw new Error('This sign-in session has ended. Open a fresh login page and sign in again.');
+                        }
+                        if (activationError) {
+                            console.warn('Administrator session activation failed:', activationError.code, activationError.message);
+                            throw new Error(`Could not secure your administrator session (${activationError.code || 'unknown'}). Please sign in again.`);
+                        }
+                            if (browserTrust) {
+                                try { await browserTrust.complete(); }
+                                catch (error) { console.warn('Browser could not be registered as trusted:', error.message); }
+                            }
+                        }
+                        try {
+                            const { error: auditError } = await supabaseClient.rpc('admin_log_session_event', { p_event: 'signed_in' });
+                            if (auditError) console.warn('Could not record administrator sign-in:', auditError.code);
+                        } catch (auditError) {
+                            console.warn('Could not record administrator sign-in:', auditError);
+                        }
+                        setLoginProgress('Opening dashboard…');
+                        saveLoginSession({
+                            role: 'admin', username: staff.username, fullName: staff.full_name, loginTime: new Date().toISOString()
+                        }, remember, email);
+                        navigating = true;
+                        return;
+                    }
+                } catch (verificationError) {
+                    await supabaseClient.auth.signOut({ scope: 'local' });
+                    showError(verificationError.message || 'Administrator verification failed.');
+                    return;
+                }
+            }
+
             if (loginMode === 'member') {
-                try { await window.requireMemberDeviceApproval(supabaseClient); }
+                const { data: memberAccount, error: memberLookupError } = await supabaseClient.from('members')
+                    .select('application_status').eq('auth_user_id', data.user.id).maybeSingle();
+                if (memberLookupError || !memberAccount) {
+                    await supabaseClient.auth.signOut({ scope: 'local' });
+                    showError('We could not find your linked membership. Contact gym staff.');
+                    return;
+                }
+                try { if (memberAccount.application_status === 'approved') await window.requireMemberDeviceApproval(supabaseClient); }
                 catch (deviceError) {
                     await supabaseClient.auth.signOut({ scope: 'local' });
                     showError(deviceError.message || 'Member device approval is required.');
@@ -385,11 +400,11 @@ async function handleLogin(event) {
                 return;
             }
 
-            const { data: profile, error: profileError } = await supabaseClient
-                .from('profiles')
-                .select('role, username, full_name')
-                .eq('id', data.user.id)
-                .single();
+            const profileQuery = supabaseClient
+                .from(isAdmin ? 'authorized_accounts' : 'members')
+                .select(isAdmin ? 'role, username, full_name' : 'id, username, full_name, application_status')
+                .eq('auth_user_id', data.user.id);
+            const { data: profile, error: profileError } = await profileQuery.maybeSingle();
 
             if (profileError || !profile) {
                 await supabaseClient.auth.signOut({ scope: 'local' });
@@ -405,35 +420,16 @@ async function handleLogin(event) {
                 return;
             }
             if (role === 'customer') {
-                const { data: member, error: memberError } = await supabaseClient
-                    .from('members')
-                    .select('id')
-                    .eq('auth_user_id', data.user.id)
-                    .maybeSingle();
-                if (memberError) {
+                if (!profile.id) {
                     await supabaseClient.auth.signOut({ scope: 'local' });
                     showError('We could not check your membership. Please contact the gym admin.');
                     return;
                 }
-                if (!member) {
-                    const { data: application, error: applicationError } = await supabaseClient
-                        .from('membership_applications')
-                        .select('id, status, application_type, plan')
-                        .eq('auth_user_id', data.user.id)
-                        .order('submitted_at', { ascending: false })
-                        .limit(1)
-                        .maybeSingle();
+                if (profile.application_status !== 'approved') {
                     await supabaseClient.auth.signOut({ scope: 'local' });
-                    if (applicationError) {
-                        showError('We could not check your application status. Please contact the gym admin.');
-                        return;
-                    }
-                    if (application?.status === 'rejected' && showRejectedApplicationPopup(application, data.user.id)) return;
-                    showError(application?.status === 'rejected'
+                    showError(profile.application_status === 'rejected'
                         ? 'Your application was not approved. Please contact the gym admin.'
-                        : application
-                            ? 'Your membership application is awaiting admin approval.'
-                            : 'No registration application was found for this account. Please contact the gym admin to recover your registration.');
+                        : 'Your membership application is awaiting admin approval.');
                     return;
                 }
             }
