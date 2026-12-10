@@ -1,0 +1,812 @@
+\chapter{RESEARCH METHODOLOGY}
+
+This chapter discusses the methodology used to develop IronGrind: A Fitness Gym Membership and Operations Management System for Iron Grind Fitness Gym in Purok Mangga, Sulangon, Dapitan City, Zamboanga del Norte. IronGrind is a web application with an installable attendance-scanner component. This chapter describes the development process, system requirements, design, and data organization. The system organizes membership applications and records, membership periods and renewals, attendance, products, sales, reports, and activity review. Its development is organized using Agile, with work planned and delivered incrementally.
+
+\section{System Development Methodology}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-01.png}\par
+\caption{Agile Development Cycle. Adapted from Pavlović (2018).}
+\end{figure}
+
+This study used the Agile approach to guide the development of IronGrind: A Fitness Gym Membership and Operations Management System. Figure 1 presents the development cycle adapted from Pavlović (2018), consisting of Planning, Design, Development, Testing, Review, and Launch. The cycle is iterative: feedback and findings from testing and review are used to refine requirements and guide the next round of planning, design, and development.
+
+\subsection{Planning}
+
+This phase focuses on identifying the project's goals, requirements, scope, and objectives. The team gathers information from the client, identifies the problems that need to be addressed, and determines the features and functionalities to be included in the IronGrind system.
+
+\subsection{Design}
+
+This phase involves creating the system's layout, user interface, database structure, and overall design. The team prepares prototypes and diagrams to visualize how the IronGrind system will look and function before proceeding with development.
+
+\subsection{Development}
+
+This phase focuses on the actual development and coding of the IronGrind system. The team implements the planned features, including membership management, QR code attendance, product and inventory management, sales transactions, and report generation..
+
+\subsection{Testing}
+
+This phase involves checking and evaluating the system to ensure that all features work properly. The team identifies and fixes errors, tests system functionality, and verifies that the system meets the requirements and expectations of the client.
+
+\subsection{Deployment}
+
+This phase involves preparing and installing the completed and tested IronGrind system in its intended operating environment. The team configures the system, database, and necessary components to ensure that it is ready for actual use.
+
+\subsection{Review}
+
+This phase focuses on evaluating the system's performance and gathering feedback from the client and users. The team reviews the system's functionality, identifies areas that need improvement, and makes necessary adjustments based on the feedback received.
+
+\subsection{Launch}
+
+This phase marks the official introduction and implementation of the IronGrind system for actual use. Once the system is ready, it is made available to the intended users to support the gym's daily operations and improve the management of its service.
+
+\section{Requirement Specifications}
+
+This section presents the system's functional, input, output, software, and hardware requirements. These requirements describe the system functions, the information provided to and produced by the system, and the tools and equipment used in its development and operation.
+
+\subsection{Functionality Requirements}
+
+Functional requirements are grouped into seven main functions according to related business responsibilities and shared processing: User Account Management, Membership Management, Attendance Management, Products and Inventory Management, Sales Management, Report Generation, and Activity Log Management. Login and account maintenance are subfunctions of User Account Management. New applications, counter registration, renewals and plan changes are subfunctions of Membership Management. Tables 1-3, the use-case figure and the Level 1 DFD use these seven function groups. The prototype figures retain more detailed screen-section labels, but those sections map to the same seven functions. Grouping does not broaden role permissions: inventory maintenance, staff-account controls, phone-pairing administration, reports and activity-log review remain administrator responsibilities.
+
+\begingroup
+\setstretch{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{.26\linewidth}|>{\raggedright\arraybackslash}p{.69\linewidth}|}
+\caption{Functional Requirements}\\
+\hline
+\textbf{Functional Requirements} & \textbf{Description} \\ \hline
+\endhead
+Membership Management & Manage new membership applications, direct counter registration, membership renewals and active-member plan changes as related membership services. Applicants submit registration and health details; members submit renewal or plan-change requests. Authorized staff and administrators review submitted forms, confirm applicable in-person payment and approve or reject requests. Authorized counter operations use limited member lookup details. Successful processing creates or updates the membership, records the applicable payment and preserves membership history where applicable; rejection retains the request decision. No online payment gateway is provided. Membership plans may have scheduled promotional prices. The discount applied to each paid membership item is saved in sale\_\allowbreak{}items. \\ \hline
+User Account Management & Authenticate administrators, staff and members and enforce role-based access, active-account status and supported sign-out. Website administrator access includes trusted-browser verification and TOTP enrollment or replacement; member browser registration and approval apply when required by the existing login workflow. Administrators control staff-account access and view member records without editing personal details. Members update only their own permitted personal details. Staff have no general member-profile viewing or editing permission. Membership registration, renewal and plan-change processing are grouped under Membership Management. \\ \hline
+Attendance Management & Administrators record QR attendance through the dashboard or an administrator-paired phone scanner. Staff use a paired phone scanner after operator sign-in, or search by member name/Gmail in the staff dashboard, explicitly select the matching member and submit attendance. The system validates the member and records the applicable attendance entry. Members view only their own visits. Administrators manage phone pairing; installation, pairing and scanner operator sign-in are distinct operations. Check-in and check-out are stored in attendance, which links to devices when a paired phone is used. \\ \hline
+Products and Inventory Management & Administrators maintain product details, selling prices, units, stock quantities, and active status through the Inventory dashboard. The system applies configured low-stock thresholds based on product type and unit and displays alerts when stock reaches those levels. Members browse active products. Staff view the sales catalogue and product availability but cannot maintain inventory or change alert thresholds. Stock is tracked by product batch, with an expiry date for each batch. The admin can see batches near expiry or already expired. Products may have scheduled promotional prices. \\ \hline
+Sales Management & Authorized operators record in-person product sales and the corresponding stock deductions. Membership payments created through Membership Management are retained in the shared sales and sale-item records. Staff review only their own product sales. The system records transactions and internal references without issuing customer receipts. Each sale item stores the discount applied to its product or membership plan. \\ \hline
+Report Generation & Administrators select a reporting period, supported report type, and available record filters, then preview, print, or export selected records. The system saves a structured report snapshot and generation metadata in reports. Supported report groups are sales, sale items, attendance, members, membership history, and membership applications. Member status is current at report generation; membership-history event and application-request filters refine the selected period. Saved reports can identify the sales, sale items, products, members, and membership\_\allowbreak{}history records used through reports.source\_\allowbreak{}links. \\ \hline
+Activity Log Management & Record operational and configured security events from authorized workflows. Administrators review activity records using date, account, category, and action filters and pagination. Readable action labels, affected-record identifiers, and expandable changed-field details support review. Configured report-export log entries represent requests and do not confirm successful downloads. Viewing logs does not itself perform the recorded operations. \\ \hline
+\end{longtable}
+\endgroup
+
+This section describes the main operations such as managing memberships, processing applications, recording attendance via QR, managing inventory, and generating reports. These functions ensure accurate record-keeping, efficient administration, and secure system operation.
+
+\begingroup
+\setstretch{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{.26\linewidth}|>{\raggedright\arraybackslash}p{.69\linewidth}|}
+\caption{Input Requirements}\\
+\hline
+\textbf{Input Requirements} & \textbf{Description} \\ \hline
+\endhead
+Membership Management & .New-applicant or counter-registration personal and health details; selected membership plan; existing member identifier from limited lookup; renewal or active-plan-change request; authorized review decision; applicable counter payment details. Staff and administrator operations remain subject to their implemented role permissions. \\ \hline
+User Account Management & Administrator, staff or member credentials and applicable session, trusted-browser, approval or authenticator verification data; administrator staff-account creation/access controls and member-profile view queries; member own-profile queries and permitted personal-detail edits. Scanner operator authentication follows its separate implemented sign-in workflow. \\ \hline
+Attendance Management & Scanned membership QR data; staff member-name/Gmail lookup and explicit matched-member selection; authorized attendance submission or query; member own-history query; administrator phone-pairing setup, settings or removal request. \\ \hline
+Products and Inventory Management & Administrator product details, selling price, unit, stock quantity, and active state; supported product searches/status filters; member active-catalogue query or staff sales-catalogue query. Restocking also records a batch code, received date, expiry date, and stock quantity for each batch. \\ \hline
+Sales Management & For product sales: customer name, selected product, quantity and sale unit. For membership payment records: membership-service type, member, plan and applicable payment amount from Membership Management. Totals and internal transaction references are generated by the authorized transaction workflow. \\ \hline
+Report Generation & Administrator report type, day/date range/year and supported record filters, including member status, membership-history event, application-request type, sales type or sale-item category as applicable. \\ \hline
+Activity Log Management & Operational or configured security-event data generated by authorized workflows; administrator date, account, category/action filters, pagination and reset requests. \\ \hline
+\end{longtable}
+\endgroup
+
+Input requirements are the essential data and information that the IronGrind system needs to function properly. By ensuring that all required inputs are complete and accurate, the system can deliver reliable outputs and support effective decision-making.
+
+\begingroup
+\setstretch{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{.26\linewidth}|>{\raggedright\arraybackslash}p{.69\linewidth}|}
+\caption{Output Requirements}\\
+\hline
+\textbf{Output Requirements} & \textbf{Description} \\ \hline
+\endhead
+Membership Management & Application or request status, approved or rejected request and permitted processing confirmation; successful counter registration or updated membership plan/dates; applicable payment and membership-history records. Applicants and members receive their own results; staff receive submitted forms, limited lookup data and authorized operation results. Related records: members, membership\_\allowbreak{}history, sales, sale\_\allowbreak{}items and activity\_\allowbreak{}logs. Plan details are stored in membership\_\allowbreak{}plans, and the member's current plan and dates are stored in members. \\ \hline
+User Account Management & Authentication result, permitted dashboard or sign-in error; role-permitted account confirmations; administrator staff-account states and read-only member details; member personal details or saved permitted edits. Related records: authorized\_\allowbreak{}accounts, members, and activity\_\allowbreak{}logs. Credentials and authentication sessions are managed by Supabase Auth; private browser/session verification records remain outside the public-store diagram. \\ \hline
+Attendance Management & Role-permitted check-in or check-out result, attendance history, and administrator phone-pairing status. Check-in and check-out are recorded in attendance. A record links to devices when a paired phone is used. Related records: members, attendance, devices, and activity\_\allowbreak{}logs. \\ \hline
+Products and Inventory Management & Active or role-permitted product catalog and availability; administrator product and batch updates; stock levels, low-stock alerts, and batches near expiry or already expired. Related records: products, product\_\allowbreak{}batches, and activity\_\allowbreak{}logs. \\ \hline
+Sales Management & Saved sale and sale-item records, the internal transaction reference, stock deduction, and the discount applied to each item; staff own product-sale records. Membership payments remain linked to the membership service that created them. No customer receipt is issued. Related records: products, product\_\allowbreak{}batches, membership\_\allowbreak{}plans, sales, sale\_\allowbreak{}items, and activity\_\allowbreak{}logs. \\ \hline
+Report Generation & Selected report preview, print layout, PDF or ZIP export, and confirmation that report details were saved. Supported period and record filters apply. Reports can identify the sales, sale items, products, members, and membership\_\allowbreak{}history records used through reports.source\_\allowbreak{}links. Related records: sales, sale\_\allowbreak{}items, products, attendance, members, membership\_\allowbreak{}history, and reports. Member status reflects the time the report is generated. \\ \hline
+Activity Log Management & Filtered events with Philippine date/time, actor, readable action, category, and affected record; expandable descriptions, account/record identifiers and changed fields; paging/reset results. Configured report-export entries identify requests, not completed downloads. Related records: activity\_\allowbreak{}logs. \\ \hline
+\end{longtable}
+\endgroup
+
+These are the main results or information that the system produces after processing the input data:
+
+\begingroup
+\setstretch{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{.26\linewidth}|>{\raggedright\arraybackslash}p{.69\linewidth}|}
+\caption{Software Requirements}\\
+\hline
+\textbf{Requirement} & \textbf{Description} \\ \hline
+\endhead
+Visual Studio Code & For coding and development. \\ \hline
+HTML, CSS, JavaScript & For frontend design and user interface. \\ \hline
+Supabase / PostgreSQL & For backend services, authentication, and PostgreSQL database management. \\ \hline
+PgAdmin & Used to inspect and manage the PostgreSQL database and execute queries during development. \\ \hline
+Git / GitHub & For version control and code repository. \\ \hline
+Vercel & Hosts and deploys the web client through the connected Git repository. \\ \hline
+Operating System & Supported OS and browser with security updates. Windows 10 Home/Pro no longer in general support. \\ \hline
+Google Chrome, Microsoft Edge, Brave & For accessing and testing the system interface. \\ \hline
+Internet Connection & Internet access, preferably stable broadband, for cloud-hosted Supabase; no measured bandwidth minimum. \\ \hline
+\end{longtable}
+\endgroup
+
+The software requirements distinguish development tools, system technologies, and hosting or access tools used to build and operate IronGrind.
+
+\begingroup
+\setstretch{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{.16\linewidth}|>{\raggedright\arraybackslash}p{.21\linewidth}|>{\raggedright\arraybackslash}p{.21\linewidth}|>{\raggedright\arraybackslash}p{.32\linewidth}|}
+\caption{Hardware Requirements}\\
+\hline
+\textbf{Component} & \textbf{Practical baseline (indicative)} & \textbf{Higher-capacity example} & \textbf{Purpose and limitations} \\ \hline
+\endhead
+Local storage & 500 GB available & 500 GB SSD or higher & For local development files and browser operations; no storage minimum has been benchmarked. \\ \hline
+Memory (RAM) & 8 GB RAM (example) & 16 GB RAM or higher (example) & Example workstation capacities only; no minimum client-memory requirement has been measured. \\ \hline
+Processor (CPU) & Intel Core i3-class (example) & Intel Core i5-class or equivalent (example) & Example workstation processors only; system performance has not been benchmarked on these configurations. \\ \hline
+Operator computer & Browser-capable computer & Camera-capable computer & Used for browser-based member and administrative workflows; no hardware performance threshold has been established. \\ \hline
+Front-desk Device & Browser-capable computer & Computer with supported camera & Supports counter entry and QR attendance; dedicated POS hardware is not required. \\ \hline
+Printer & Optional & Available office printer & Optional printing of operational reports; receipt printing is not a requirement. \\ \hline
+Smart Phone/ Tablet & Supported camera enabled device & Camera with clear focus and current browser support & Camera requires access permission browser and a secure browser context. Phone attendance also requires administrator and managed pairing \\ \hline
+\end{longtable}
+\endgroup
+
+The hardware requirements describe practical development and operating equipment rather than benchmarked minimum performance. A browser-capable computer and stable internet connection support the main system; a supported camera-enabled phone or computer supports QR attendance. Printing is optional for operational reports. A dedicated POS terminal or receipt printer is not required.
+
+\section{Data Process Modeling}
+
+The data-process model follows information from an actor, through an authorized system function, to the records it reads or changes. Applicant registration, member renewal, and active-member plan-change requests are reviewed before approval updates the applicable member and records the payment and membership-history event. Attendance scans are checked against the member and any open visit before timestamps and operator identities are stored. Product sales read catalog and stock data, save transaction lines, and deduct stock. Report Generation reads selected operational records and saves a structured report snapshot and generation details in reports. Activity Log Management reads and filters configured event records; operational and security workflows write those events through configured database triggers and functions.
+
+\subsection{Diagrams}
+
+The diagrams answer different design questions: the context diagram shows the system boundary and its actors; the Level 1 DFD traces actor inputs through processes to data stores; the use-case diagram summarizes role permissions; and the physical ERD shows declared table relationships. Interface figures are prototypes, while the Gantt chart records a planned schedule. No one diagram replaces the implementation or its authorization rules.
+
+Read the diagrams together to follow the same operation at different levels. For example, a member renewal begins as an authenticated request, enters the pending-request review process, and on approval updates the application, member dates, history, and transaction records. The diagrams describe the documented design; the workflow explanations and data dictionary identify its implementation boundaries and current limits.
+
+Figure 2 is the context diagram. It contains one process, numbered 0, representing IronGrind and three external actor groups: Member / Applicant, Administrator, and Authorized Staff. Databases, authentication services, and phone-pairing storage remain internal to the system boundary.
+
+The Member/Applicant provides inputs such as sign-in credentials, registration details, membership applications, renewal or active-member plan-change requests, and profile updates. A plan change is paid for at the gym and requires staff or administrator approval. In return, the system provides outputs including authentication results, application statuses, membership details, attendance history, the active product catalog, and account information.
+
+The Administrator provides application review decisions, membership and inventory updates, sales entries, staff account controls, phone-pairing administration, and report or activity-log queries.
+
+The system returns the corresponding records, status confirmations, account information, activity logs, and reports. Authorized staff provide attendance scans, walk-in registration details, direct renewal and plan-change inputs, online request decisions, and product sales entries; they receive only the confirmations and records permitted for thei
+
+\subsection{Context Diagram}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-02.png}\par
+\caption{Context - Gane-Sarson}
+\end{figure}
+
+Figure 2 defines the external boundary of the IronGrind Membership and Operations Management System using a Gane-Sarson context diagram. Process 0 represents the system as a single unit, while the rectangles identify its three external user groups: Member / Applicant, Administrator, and Authorized Staff. Each directed arrow describes information entering or leaving the system. An arrow pointing toward Process 0 represents submitted data or a request; an arrow pointing toward an external entity represents information or a result returned to that user group. The diagram provides an overview of responsibilities and information exchange, rather than the sequence of screens, database operations, or implementation steps.
+
+The Member / Applicant entity combines two stages of the customer relationship: a person applying for membership and an existing member using personal account services. Its incoming flow consists of credentials, registration details, renewal and plan-change requests, and permitted profile changes. A member may request a plan change only while the membership is active; the member pays at the gym, and the change takes effect only after authorized review. Registration details describe the information submitted for review; submission alone does not mean that membership has been approved. Renewal requests concern an existing membership and must be reviewed before their result is applied. Permitted profile changes concern the signed-in member's own editable personal information and do not include authority to approve requests, alter product stock, record sales, or modify another member's account.
+
+The corresponding outgoing flow returns sign-in and application results, the member's own membership information and QR code, attendance history, and the active product catalog. Access results indicate whether account access is permitted, while application results communicate the recorded review status. Membership information enables the member to check the plan, status, and applicable membership dates. The QR code supports identification during an authorized operator's attendance scan; showing the QR code does not give the member attendance-recording privileges. Attendance history is limited to the member's own visits. The catalog allows products to be viewed, while product-sale entries are handled through the administrator or authorized staff workflow rather than through a member checkout process.
+
+The Administrator entity exchanges credentials, application and renewal review decisions, membership operations, product and stock updates, product-sale entries, staff-account controls, phone-pairing controls, and report or activity-log queries. These are separate authorized requests rather than one combined transaction. Phone-pairing controls concern the attendance camera connection only. Website trusted-browser and authenticator verification are a separate website-login security workflow; they neither authorize nor replace the attendance scanner's independent operator session. Queries retrieve information; they do not themselves change the underlying business records.
+
+The system returns administrator access results, operation confirmations, member and staff information, phone-pairing states, reports, and recorded activity. The return flow lets the administrator confirm a submitted operation or inspect information within the permitted scope. Viewing an existing member personal profile remains read-only. Membership approval, renewal, and plan changes are operational responsibilities and do not authorize editing that member's personal profile. The scanner's password-based operator session is deliberately separate from the administrator's website trusted-browser session, so a scanner sign-in does not silently transfer or revoke website access.
+
+The Authorized Staff entity exchanges credentials, counter details, request-review decisions, QR scans, and product-sale entries. After staff identity and active-account status have been verified, the permitted tasks include walk-in member registration, limited member lookup for counter transactions, direct renewal, active-member plan changes, review of online registration, renewal, and plan-change requests after confirming payment at the gym, attendance scanning, and product-sale recording. A member lookup supplies the limited details needed to select the correct person for an authorized transaction; it is not general access to the member's personal profile. Staff review decisions are based on the request information made available by the staff interface. The QR scan flow submits a member identifier for the system to validate and record the applicable attendance result.
+
+The system returns staff access results, pending-request information or status, counter-operation results, scan results, permitted attendance records, and the staff operator's own product-sale records. These outputs support the assigned task and allow its result to be checked. Staff access does not include viewing or editing existing member records, maintaining inventory, administering staff accounts or phone pairings, or opening administrator reports and activity logs. The narrower staff outputs distinguish the staff workspace from the administrator workspace even when both roles can initiate a supported membership or attendance operation. The diagram represents these information exchanges; authentication, role checks, database policies, and authorized functions enforce the access boundaries in the implementation.
+
+Walk-in customers are not drawn as a separate direct system user because an administrator or authorized staff operator enters their counter transactions. The customer supplies the relevant details to that operator, who submits the supported system entry and receives its confirmation. A saved sale or membership transaction is an internal operational record; the confirmation does not establish that the system issues a customer receipt. Likewise, the context diagram's arrows represent information exchange rather than a physical payment channel, an online payment gateway, or the transfer of goods.
+
+Figure 3 presents the seven-process Level 1 DFD in Gane-Sarson notation. It decomposes the system into Membership Management (1.0), User Account Management (2.0), Attendance Management (3.0), Products and Inventory Management (4.0), Sales Management (5.0), Report Generation (6.0), and Activity Log Management (7.0), following the seven functional groups in Requirements Tables 1-3 and the use-case diagram.
+
+\subsection{Data Flow Diagram}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-03.png}\par
+\caption{Level 1 Data Flow Diagram - Gane-Sarson}
+\end{figure}
+
+Figure 3 presents the Level 1 data flow of IronGrind V2. The three external users are the Member / Applicant, Authorized Staff, and Admin. Processes 1.0 to 7.0 handle the main system activities, while D1 to D13 identify the public data stores. Each arrow shows what information moves into a process, what the process reads from a store, or what it saves there.
+
+In Process 1.0, Membership Management receives registration, renewal, and plan-change details from the member or applicant and a review decision from the admin. It reads an existing plan from D3 (membership\_\allowbreak{}plans) and saves new plan information to D3. It reads earlier events from D4 (membership\_\allowbreak{}history) and saves new request, renewal, plan-change, or expiry events to D4. D9 (member\_\allowbreak{}archives) holds earlier member details that the process can retrieve or preserve. Approved member information then moves from Process 1.0 to Process 2.0.
+
+Process 2.0, User Account Management, receives approved member information from Process 1.0 and permitted profile or account information from authorized staff and the admin. It reads existing administrator and staff records from D1 (authorized\_\allowbreak{}accounts) and saves new account records there. It also reads existing member records from D2 (members) and saves new member records to D2. The active membership information needed for a visit then moves from Process 2.0 to Process 3.0.
+
+Process 3.0, Attendance Management, receives active membership information and visit or control data from the admin. It reads existing visits from D5 (attendance) so a member can be checked in or out correctly, then saves the new visit data to D5. D6 (devices) holds paired-phone information used when a phone camera performs a scan. The attendance record remains in D5 whether the visit was recorded with a paired phone or another supported scanner.
+
+Process 4.0, Products and Inventory Management, receives price and stock-quantity updates from the admin. It reads current product details from D8 (products) and saves updated product details there. It reads existing stock batches from D7 (product\_\allowbreak{}batches) and saves batch updates to D7, including stock and expiry information. Product and available-stock information then moves from Process 4.0 to Process 5.0 for a sale.
+
+Process 5.0, Sales Management, receives walk-in sale information from authorized staff or the admin and product or stock information from Process 4.0. It reads existing transactions from D10 (sales) and saves each new transaction to D10. It reads existing line items from D11 (sale\_\allowbreak{}items) and saves the products or membership plans included in the new transaction to D11. These stored transactions provide the sales information used for reporting.
+
+Process 6.0, Report Generation, receives the admin's report filters. It combines the membership summary, attendance summary, and sales summary shown in the diagram to prepare a report. It saves the generated report in D12 (reports) and can read an earlier saved report from D12. The report contains the selected period and the records or summaries used to produce its results.
+
+Process 7.0, Activity Log Management, receives log filters from the admin. It reads existing records from D13 (activity\_\allowbreak{}logs) for review and shows a new log record being saved to D13. This store keeps a history of recorded system actions. Together, D1 to D13 show where the main account, membership, attendance, inventory, sales, report, and activity information is retrieved and stored.
+
+\subsection{Use Case Diagram}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-04.png}\par
+\caption{Use Case Diagram}
+\end{figure}
+
+Figure 4 presents seven function-level use cases consistent with Tables 1-3: User Account Management, Membership Management, Attendance Management, Products and Inventory Management, Sales Management, Report Generation, and Activity Log Management. The rectangle identifies the IronGrind system boundary; the ovals identify broad capabilities. The external actors are Member / Applicant, Authorized Staff and Administrator. Related operations remain subfunctions within these groups.
+
+The diagram contains sixteen plain actor-to-use-case associations: four for Member / Applicant, five for Authorized Staff and seven for Administrator. The solid, undirected lines indicate participation, not data movement, screen navigation or processing order. Crossings do not create relationships. No include, extend or actor-generalization relationship is asserted. Participation does not authorize every subfunction within an oval.
+
+Member / Applicant participates in User Account Management, Membership Management, Attendance Management, and Products and Inventory Management. Applicants submit registration details and check their own request status. Registered members use their permitted account/profile features, membership requests, QR and visit history and browse active products. This actor is not connected to Sales Management, Report Generation or Activity Log Management; being a paying customer does not grant operator access.
+
+Authorized Staff participates in User Account Management, Membership Management, Attendance Management, Products and Inventory Management, and Sales Management. Administrator participates in all seven use cases. Staff participation covers sign-in, authorized request review, counter membership services, attendance, catalogue access and product-sale recording/review of their own sales. Staff do not gain general member-profile access, inventory maintenance, staff-account controls, pairing administration, reports or activity-log review. Administrators view member personal information without editing their personal details.
+
+User Account Management combines login, logout, role-based access and permitted account/profile operations. Website administrator access includes trusted-browser proof, TOTP enrollment/replacement, eligible current-session approval when available, fresh authenticator verification and explicit trust revocation. Member browser registration and approval remain part of member access. Scanner operators use a separate password-based attendance session; scanner handoff and recovery do not transfer website dashboard access. Security scenarios do not create additional organizational actors.
+
+Membership Management combines applications, counter registration, renewals and active-member plan changes. Applicants and members submit required registration, health, plan or request details and receive their own status. Staff and administrators review submitted forms, confirm applicable in-person payment and approve or reject requests. Server-side operations recheck operator permission and pending state and prevent repeat processing. Successful transactions create or update the applicable member, membership, request, history and payment records. Membership plans may offer promotional prices during set dates, and the applied discount is stored with the paid sale item.
+
+Account/profile permissions remain distinct within User Account Management. Administrators control supported staff-account access and view member records without editing personal details. Members update only their own permitted personal information. Staff participate through their own sign-in/access workflow. Limited member lookup and submitted-form review belong to authorized Membership Management services; they do not provide a general existing-member profile viewer or editor.
+
+Counter registration, direct renewal and direct active-plan change are Membership Management subfunctions rather than User Account Management operations. They remain separate processing paths from online request review. An active renewal extends from the current expiry; an expired renewal starts on the approval or applicable counter-processing date. An approved plan change replaces the plan and dates from the approval or applicable counter-processing date. Members cannot approve their own requests or directly edit membership dates.
+
+Attendance Management has different member and operator responsibilities. Members display their own QR and view their own visits; they cannot record attendance. Operators scan member QRs, while staff may search by member name/Gmail, select the matching record and explicitly submit attendance. Searching alone does not record a visit or grant profile access. The unique member identifier and current visit state are validated before check-in/check-out is recorded. Phone pairing is administrator-managed and separate from scanner installation and operator sign-in. A check-in and check-out share one attendance record, which links to a device when a paired phone is used.
+
+Products and Inventory Management combines catalog browsing with administrator maintenance. Members browse active products, and staff access product information for sales tasks. Only administrators maintain product details, prices, units, stock quantities, and active status. The system applies configured low-stock alert levels based on product type and unit; administrators cannot change these thresholds in the Inventory interface. The three actor associations do not grant staff inventory-editing rights or provide an online member checkout. The system tracks stock and expiry dates by product batch, and the admin can see batches near expiry or already expired. Products may offer promotional prices during set dates.
+
+Sales Management is associated with Administrator and Authorized Staff. Operators enter customer and product-sale details; the system validates product, unit, quantity, price and stock, saves the sale/items and deducts stock. Staff review only their own product sales. Membership payments created through Membership Management use shared sales and sale-item records without duplicate payment entry. Members are customers rather than sales operators. An internal transaction reference does not mean a customer receipt is issued. A valid product or membership-plan promotion lowers the sale price, and sale\_\allowbreak{}items stores the discount applied.
+
+Report Generation and Activity Log Management are administrator-only. Reports retrieve sales, sale items, attendance, members, membership history and membership applications using supported periods/filters for preview, print, PDF or combined ZIP export. Member status is current at generation. Activity Log Management reviews operational and configured security events with filters, details and pagination. Viewing a log does not perform its recorded action. Successful report-history recording creates the configured generated-report activity-log entry. A saved report can identify the sales, sale items, products, members, and membership\_\allowbreak{}history records used through reports.source\_\allowbreak{}links.
+
+Figure 4, Tables 1-3 and Figure 3 use the same seven main function groups. The use-case diagram identifies actor participation; the DFD identifies data exchanged with processes and public stores; the ERD and data dictionary describe persistent records and declared relationships. Prototype headings retain detailed screen groupings, which are subfunctions of the same seven groups. Database policies, active-role checks, authorized functions and server-side services enforce permissions; diagram associations are not access controls.
+
+End-to```````-end system flow. Each protected operation begins with authentication and an active-role check. Page visibility alone does not authorize a database change; database policies, role-checked functions, or authorized server-side services validate privileged operations.
+
+1. Applicant account and request. A prospective member submits an online application with an email and password. Registration creates a Supabase Auth account and a linked pending record in members. The member record stores the submitted details and selected plan. Submission does not activate the membership; staff or the administrator must review it.
+
+2. Review and membership activation. Authorized staff or an administrator loads limited pending-request details, confirms payment at the gym, and approves or rejects the request. The server checks the operator role and prevents repeat processing. A rejection records the decision. Approval updates the existing pending member record and its membership dates, then records the payment in sales and sale\_\allowbreak{}items and the applicable event in membership\_\allowbreak{}history. Renewal and plan-change requests are also kept in membership\_\allowbreak{}history.
+
+3. Member self-service. A member signs in with email to view their own membership, progress, QR code, attendance history, and active catalog. They may update permitted personal details and submit a renewal request. A member can access only their own records; administrator profile viewing is read-only, and staff have no member-profile viewing or editing permission.
+
+4. Counter and attendance operations. Administrator and staff walk-in registration collect first name, optional middle initial and last name, combine them into the existing full-name value, and submit the membership details to an authorized service. Direct renewal and active-plan change use limited lookup rather than a profile screen; staff confirm the selected member, current plan, payment amount and replacement dates before saving. Attendance uses a member QR or staff name/Gmail lookup with explicit selection. The service checks the member and open visit before recording check-in/out and the responsible operator. An earlier-date visit without check-out is shown as Incomplete without inventing an exit time. Phone pairing, operator authentication and PWA installation are separate steps.
+
+5. Products, sales, and oversight. Administrators maintain the catalog, prices, product units, stock, and active state. Members and staff read only the catalog permitted for their role. When an operator records an in-person product sale, the service validates the item, unit, and available stock, saves the sale and line item, and deducts the quantity. IronGrind records payment at the gym but does not issue a customer receipt. Staff may review their own product sales. Administrators separately generate reports and read filtered activity logs; the log viewer does not perform the logged operations.
+
+1. Authenticate Account
+
+Supabase Auth verifies credentials. Members sign in with the email address on their account; staff and administrators use their assigned usernames. Member registration collects an email and password, not a separate username, and the member dashboard displays the member's full name. The account role and active-account state determine administrator, staff, or member access, with protected operations checked by server-side authorization. New member registration uses a visible password-strength indicator and blocks passwords that do not meet the Strong requirements: 8 to 128 characters, uppercase and lowercase letters, at least one digit, and at least one symbol. Confirmation must match the selected password. Auth and the member-creation service enforce the password policy on the server; staff-account creation uses a minimum of 12 characters with the same character requirements. Existing sign-in forms continue to accept account credentials without imposing registration validation on login.
+
+Administrator device authorization is part of the website User Login workflow rather than an additional main function. For the administrator website dashboard, password authentication creates an Auth session but trusted-browser proof and, when required, TOTP complete the website authorization process. The attendance scanner is deliberately separate: an authorized administrator or staff account signs in there using the same credentials into a password-based attendance session. The scanner does not use website trusted-browser proof or TOTP, and its scanner-to-scanner approval occurs only between scanner sessions.
+
+First registration and return visits. The genuine administrator privately enrolls a TOTP authenticator when required and verifies a fresh code to register the first trusted browser. The browser creates an ECDSA P-256 key pair and retains a non-extractable private CryptoKey in IndexedDB; the server stores the public JWK. Trust lasts thirty days from registration. A later password login in the same browser and origin proves possession of that key automatically, without requesting a code on every login. Routine reuse does not extend the trust period. This is browser-profile trust, not a hardware identity: a different browser, origin, cleared storage or unavailable key can require registration again.
+
+Replacement while another trusted website session is active. A different browser submits a session-bound approval request after password verification. The currently active trusted browser receives an in-website notification and may approve or deny it. The requesting browser must then complete fresh TOTP verification and sign its server-issued challenge. Approval alone does not authorize access. A successful server transaction replaces the trusted website key and revokes the previous dashboard scope; cancellation, denial, or failed verification preserves the previous trust. The independent attendance-scanner scope is not revoked by website trusted-browser replacement. Requests expire after two minutes, and signing challenges after ten minutes.
+
+Availability, logout and recovery. The application polls for approval notifications while the trusted page is active; a heartbeat within two minutes determines whether an eligible approving session is recently active. This is not SMS, operating-system push, or proof that a physical device is online. When no eligible approving session is available, fresh authenticator verification provides the implemented replacement path. Normal logout retains browser trust, while Log out and forget this device revokes it. Lost authenticator access requires verified project-owner recovery. There is no password-only bypass or custom backup-code recovery. Device-signature authorization does not itself change the Auth JWT assurance level to AAL2.
+
+Implementation and evidence. admin-device-trust.js coordinates website browser-key proof, admin-device-approval.js handles website approval notifications, and admin-mfa.js performs website enrollment and fresh authenticator verification. Attendance-scanner login, scanner handoff approval, and inactive-session recovery use separate scanner code and database functions. Database policies and session guards enforce the relevant boundary independently of visible dialogs. Repository migration history and recorded CLI output distinguish applied database migrations from pending frontend or physical-device acceptance checks. They do not establish successful two-browser transfer, authenticator use, multi-phone scanning, or matching Vercel frontend deployment without separate recorded validation.
+
+Usernames and email addresses are checked for duplicates without regard to capitalization or surrounding spaces. Registration shows availability feedback and rejects identifiers already in use; server checks support this validation. Website dashboard and attendance-scanner sessions are tracked as separate scopes. Website trusted-browser replacement affects the dashboard scope only; a scanner sign-in, handoff, or recovery is governed by the separate attendance session and does not transfer or revoke website access. Online pages check ownership on their documented interval and also on resumption or reconnection. Trust transfer and explicit forget-device revocation are website administrator security controls, not scanner-session controls.
+
+2. Register and Submit Membership Application. An applicant creates an account using an email address and password, then submits personal and health information for review by authorized staff or the administrator. Name fields accept names containing letters and reject numeric characters.
+
+3. Review Membership Applications. Authorized staff and the administrator review pending application summaries and approve or reject requests according to the gym's criteria, confirming in-person payment before approval.
+
+4. Create or Link Member Account. Online registration creates an Auth account linked to a pending members record before review. Approval updates that record. Direct walk-in registration uses a server-side Edge Function to create the appropriate Auth account, members record, and payment records in sales and sale\_\allowbreak{}items.
+
+5. View Application status at Login. The User can check the current status of their membership application when signing in to see if it is pending, approved, or rejected.
+
+6. View Membership Dashboard. This function allows the User to access their personalized dashboard, displaying their active membership plan, time-based progress, and their unique QR code.
+
+7. User Account Management. The administrator can view member records but cannot update their personal details. Only members update their own permitted personal profile fields. Administrator membership operations, staff-account controls, and membership-history review are separate from personal-profile editing. Staff have no general member-profile viewing or editing function; limited lookup is available only inside authorized membership and attendance operations.
+
+8. Record Membership Attendance. An administrator or authorized staff operator scans a member QR using a supported camera. Staff can also search by member name or Gmail, select the matching member and record attendance. The service validates the supplied member identifier and visit state, records check-in/out and the responsible operator, and returns the result.
+
+9. View Personal Attendance History. A member can view their own visit dates and recorded check-in and check-out times. A visit without a recorded check-out does not display an invented exit time.
+
+10. View and Update Own Profile. A member can view their own profile and update permitted personal details. The administrator may view member records but cannot edit them. Staff have no access to member profile viewing or editing.
+
+11. Browse Active Product Catalog. The User can view the available supplements and merchandise sold by the gym.
+
+12. Manage Products and Inventory. The Admin can add, update, and monitor the product catalog, ensuring that merchandise stock quantities and supplement details are accurate. Stock is kept by batch with an expiry date, and the admin can see batches that are near expiry or expired.
+
+Low-stock policy and catalog organization. The administrator inventory view separates selling price from stock on hand and shows low-stock alerts in the configured stock unit. Powder alerts use 1,000 g for protein; 250 g for creatine, pre-workout, amino-acid and vitamin powders; and 500 g for other powders. Liquid alerts use 1,000 ml; individually sold capsules/tablets use 30 pieces; boxed supplements use four boxes; other supplement items use ten items; and merchandise uses four items per product/size. Product form and sale unit take precedence over supplement type. Pounds and ounces are converted before comparison, so the same physical quantity has the same alert status regardless of entry unit. Values at or below the threshold trigger an alert; zero stock is distinguished as unavailable. Thresholds are starting policy values in application code, not stored threshold columns or demand-based reorder forecasts. Staff catalog sections separate Supplements into Powders, Capsules, Tablets, Liquids/drinks and Other, with Merchandise separately. Saved form metadata determines grouping; legacy gram or milliliter products can use a unit-based fallback, while an unidentified form remains Other.
+
+13. Record Product Sale. An administrator or staff operator records an in-person product purchase, with validated quantities, saved sales and line items, and corresponding stock deduction. Staff can review their own product-sale records. No receipt provision is included in the documented operating process. The sale item keeps any discount applied during a valid promotion.
+
+14. Submit Membership Renewal Request. This function allows a member to submit a renewal request at any time, subject to approval by authorized staff or the administrator. If approved while the membership is active, the new membership duration is added after the current expiry date. If approved after expiration, the renewed period begins on the approval date.
+
+15. View Dashboard and Operational Reports. The Admin can view a summarized dashboard showing active members, daily sales, and attendance, as well as access specific operational reports.
+
+16. Export Reports. This function allows the Admin to generate, download, or print detailed reports for record-keeping and business analysis.
+
+17. Activity Logs and Related Administration. The administrator reviews recorded activity through Activity Log Management. Staff-account changes are performed under User Account Management; phone-pairing changes are performed under Attendance Management. Database triggers and explicit security functions create the corresponding log entries, while the log viewer only reads and filters them. Business approval or expiry email notifications are not included as implemented use cases.
+
+Expanded audit coverage and presentation. Operational writes continue to generate database audit events. The security extension adds server-recorded failed credential attempts and rate-limit rejections, member and scanner session events, successful password updates, recovery requests and report-export requests. Failed attempts are attributed to an unverified visitor rather than assumed to be the account owner. Password-change events identify the affected account without storing its password or hash in the activity log; the authenticated actor is used when available, otherwise the authentication service is shown. Recovery requests do not prove that the requester owns an account or that an email was delivered. Report export means a request, not verified browser-download completion. The administrator viewer keeps action labels distinct from descriptions and places technical identifiers and changed-field names inside expandable Details. Account, grouped category, action and Philippine date-range filters operate with server-side pagination. Searches and routine page views are not comprehensively logged. Database and Edge Function deployment, plus enabled Auth database audit storage for recovery requests, are required for this expanded coverage.
+
+\subsection{Entity Relationship Diagram}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-05.png}\par
+\caption{Public-schema Entity Relationship Diagram}
+\end{figure}
+
+Figure 5 shows the main tables and relationships in the IronGrind V2 database. This simplified ERD presents selected attributes from 13 tables. The members table stores member information and current membership details, while membership\_\allowbreak{}plans defines the available plans and promotional rates. The membership\_\allowbreak{}history table records events such as requests, renewals, plan changes, and expiration. The member\_\allowbreak{}archives table preserves earlier member information for reference.
+
+The attendance table records member check-ins and check-outs. It connects to devices when a paired phone is used for scanning. The authorized\_\allowbreak{}accounts table stores administrator and staff accounts, while activity\_\allowbreak{}logs records actions associated with accounts, members, or devices.
+
+For inventory, products stores general product information and promotional prices, while product\_\allowbreak{}batches tracks the stock and expiry date of each batch. Each transaction is stored in sales, and its products or membership plans are listed in sale\_\allowbreak{}items. This allows one sale to contain multiple items and records the discount applied to each item.
+
+Finally, reports stores generated report details. Its source\_\allowbreak{}links field can identify the sales, sale items, products, members, and membership history records used in a report. These are logical references rather than separate foreign key lines in the diagram. Separating these records helps the system track current information, past events, stock batches, and transactions without storing them all in one table.
+
+The database follows normalization principles. Every table has a primary key, and plan, product, and batch details are stored once and linked by ID instead of being repeated in other tables. Prices and discounts are saved with each sale or membership record so past records do not change when current prices change. Some flexible fields, such as member profile details, fitness goals, health conditions, report source links, and activity details, use JSONB or array columns. These are kept for flexibility and are not separated into their own tables.
+
+\section{Data Dictionary}
+
+This data dictionary lists the 13 public tables in the current IronGrind V2 Supabase schema. It explains the fields shown in the database, including fields omitted from the simplified ERD.
+
+Each table shows the field name, type, length, key, and meaning. In Length, 150 means up to 150 characters. For numbers, 12,2 means 12 total digits with 2 decimal places. N/A means no length is needed.
+
+PK is the main ID of a row. FK links to another table. UQ means the value must be unique. A blank Key cell means no key rule. The Meaning column explains what each field stores and where an FK links.
+
+\begingroup
+\setstretch{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{.23\linewidth}|>{\raggedright\arraybackslash}p{.12\linewidth}|>{\raggedright\arraybackslash}p{.08\linewidth}|>{\raggedright\arraybackslash}p{.10\linewidth}|>{\raggedright\arraybackslash}p{.36\linewidth}|}
+\caption{authorized\_\allowbreak{}accounts}\\
+\hline
+\textbf{Field} & \textbf{Type} & \textbf{Length} & \textbf{Key} & \textbf{Description} \\ \hline
+\endhead
+id & uuid & N/A & PK & Unique ID of this row. \\ \hline
+auth\_\allowbreak{}user\_\allowbreak{}id & uuid & N/A & FK/UQ & ID of this person in the sign-in system. Links to the sign-in account. \\ \hline
+full\_\allowbreak{}name & varchar & 150 &  & Full name of the person. \\ \hline
+username & varchar & 50 & UQ & Name admin or staff enters to sign in. Must be unique even if letters have different case. \\ \hline
+role & varchar & 20 &  & Admin or staff role. \\ \hline
+is\_\allowbreak{}active & boolean & N/A &  & Shows if this record can still be used. \\ \hline
+created\_\allowbreak{}at & timestamptz & N/A &  & When this record was created. \\ \hline
+phone\_\allowbreak{}number & varchar & 20 &  & Phone number of the admin or staff member. \\ \hline
+gender & varchar & 30 &  & Gender of the admin or staff member. \\ \hline
+email & varchar & 254 & UQ & Email address. Must be unique even if letters have different case. \\ \hline
+\end{longtable}
+\endgroup
+
+\begingroup
+\setstretch{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{.23\linewidth}|>{\raggedright\arraybackslash}p{.12\linewidth}|>{\raggedright\arraybackslash}p{.08\linewidth}|>{\raggedright\arraybackslash}p{.10\linewidth}|>{\raggedright\arraybackslash}p{.36\linewidth}|}
+\caption{membership\_\allowbreak{}plans}\\
+\hline
+\textbf{Field} & \textbf{Type} & \textbf{Length} & \textbf{Key} & \textbf{Description} \\ \hline
+\endhead
+id & uuid & N/A & PK & Unique ID of this row. \\ \hline
+name & varchar & 100 &  & Name of the plan or product. \\ \hline
+price & numeric & 12,2 &  & Normal price of the membership plan. \\ \hline
+duration\_\allowbreak{}days & integer & N/A &  & Number of days the plan lasts. \\ \hline
+is\_\allowbreak{}active & boolean & N/A &  & Shows if this record can still be used. \\ \hline
+promo\_\allowbreak{}price & numeric & 12,2 &  & Lower price offered during a promotion. \\ \hline
+promo\_\allowbreak{}starts\_\allowbreak{}at & timestamptz & N/A &  & When the promotion starts. \\ \hline
+promo\_\allowbreak{}ends\_\allowbreak{}at & timestamptz & N/A &  & When the promotion ends. \\ \hline
+\end{longtable}
+\endgroup
+
+\begingroup
+\setstretch{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{.23\linewidth}|>{\raggedright\arraybackslash}p{.12\linewidth}|>{\raggedright\arraybackslash}p{.08\linewidth}|>{\raggedright\arraybackslash}p{.10\linewidth}|>{\raggedright\arraybackslash}p{.36\linewidth}|}
+\caption{members}\\
+\hline
+\textbf{Field} & \textbf{Type} & \textbf{Length} & \textbf{Key} & \textbf{Description} \\ \hline
+\endhead
+id & uuid & N/A & PK & Unique ID of this row. \\ \hline
+auth\_\allowbreak{}user\_\allowbreak{}id & uuid & N/A & FK/UQ & ID of this person in the sign-in system. Links to the sign-in account. \\ \hline
+full\_\allowbreak{}name & varchar & 150 &  & Full name of the person. \\ \hline
+email & varchar & 254 & UQ & Email address. Must be unique even if letters have different case. \\ \hline
+username & varchar & 50 & UQ & Older member username; members sign in with email. Must be unique even if letters have different case. \\ \hline
+mobile & varchar & 20 &  & Member phone number. \\ \hline
+date\_\allowbreak{}of\_\allowbreak{}birth & date & N/A &  & Member birth date. \\ \hline
+sex & varchar & 30 &  & Member sex. \\ \hline
+application\_\allowbreak{}status & varchar & 30 &  & Whether the application is pending, approved, or rejected. \\ \hline
+applied\_\allowbreak{}at & timestamptz & N/A &  & When the member applied. \\ \hline
+reviewed\_\allowbreak{}at & timestamptz & N/A &  & When staff reviewed the request. \\ \hline
+reviewed\_\allowbreak{}by & uuid & N/A & FK & Staff account that reviewed the request. Links to authorized\_\allowbreak{}accounts. \\ \hline
+plan\_\allowbreak{}id & uuid & N/A & FK & Membership plan linked to this row. Links to membership\_\allowbreak{}plans. \\ \hline
+start\_\allowbreak{}date & date & N/A &  & Day the membership starts. \\ \hline
+expiry\_\allowbreak{}date & date & N/A &  & End date of the current membership. \\ \hline
+membership\_\allowbreak{}status & varchar & 30 &  & Current state of the membership. \\ \hline
+profile\_\allowbreak{}details & jsonb & Variable &  & Older profile details; a copy is kept in member\_\allowbreak{}archives. \\ \hline
+emergency\_\allowbreak{}name & varchar & 150 &  & Name of the person to call in an emergency. \\ \hline
+emergency\_\allowbreak{}relationship & varchar & 50 &  & How the emergency contact is related to the member. \\ \hline
+emergency\_\allowbreak{}mobile & varchar & 20 &  & Phone number of the emergency contact. \\ \hline
+emergency\_\allowbreak{}legacy\_\allowbreak{}contact & text & Variable &  & Older emergency contact text kept for reference. \\ \hline
+height & numeric & 8,2 &  & Member height. \\ \hline
+height\_\allowbreak{}unit & varchar & 10 &  & Unit used for height. \\ \hline
+weight\_\allowbreak{}kg & numeric & 8,2 &  & Member weight in kilograms. \\ \hline
+fitness\_\allowbreak{}goals & text[] & Variable &  & List of member fitness goals. \\ \hline
+health\_\allowbreak{}conditions & text[] & Variable &  & List of health conditions the member reported. \\ \hline
+other\_\allowbreak{}medical\_\allowbreak{}conditions & text & Variable &  & Other medical information the member entered. \\ \hline
+requested\_\allowbreak{}price & numeric & 12,2 &  & Price quoted when the member applied. \\ \hline
+requested\_\allowbreak{}start\_\allowbreak{}date & date & N/A &  & Start date the member asked for. \\ \hline
+requested\_\allowbreak{}expiry\_\allowbreak{}date & date & N/A &  & End date the member asked for. \\ \hline
+signature\_\allowbreak{}path & text & Variable &  & Where the member signature file is stored. \\ \hline
+\end{longtable}
+\endgroup
+
+\begingroup
+\setstretch{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{.23\linewidth}|>{\raggedright\arraybackslash}p{.12\linewidth}|>{\raggedright\arraybackslash}p{.08\linewidth}|>{\raggedright\arraybackslash}p{.10\linewidth}|>{\raggedright\arraybackslash}p{.36\linewidth}|}
+\caption{membership\_\allowbreak{}history}\\
+\hline
+\textbf{Field} & \textbf{Type} & \textbf{Length} & \textbf{Key} & \textbf{Description} \\ \hline
+\endhead
+id & uuid & N/A & PK & Unique ID of this row. \\ \hline
+member\_\allowbreak{}id & uuid & N/A & FK & Member this row belongs to. Links to members. \\ \hline
+event\_\allowbreak{}type & varchar & 50 &  & What happened to the membership. \\ \hline
+plan\_\allowbreak{}id & uuid & N/A & FK & Membership plan linked to this row. Links to membership\_\allowbreak{}plans. \\ \hline
+start\_\allowbreak{}date & date & N/A &  & Day the membership starts. \\ \hline
+expiry\_\allowbreak{}date & date & N/A &  & Day the membership ends. \\ \hline
+amount & numeric & 12,2 &  & Amount for this membership event. \\ \hline
+recorded\_\allowbreak{}by & uuid & N/A & FK & Staff account that saved this record. Links to authorized\_\allowbreak{}accounts. \\ \hline
+recorded\_\allowbreak{}at & timestamptz & N/A &  & When this event was saved. \\ \hline
+details & jsonb & Variable &  & Extra information about this event. \\ \hline
+request\_\allowbreak{}type & varchar & 50 &  & Kind of request: registration, renewal, or plan change. \\ \hline
+request\_\allowbreak{}status & varchar & 30 &  & Whether the request is pending, approved, or rejected. \\ \hline
+reviewed\_\allowbreak{}at & timestamptz & N/A &  & When staff reviewed the request. \\ \hline
+reviewed\_\allowbreak{}by & uuid & N/A & FK & Staff account that reviewed the request. Links to authorized\_\allowbreak{}accounts. \\ \hline
+\end{longtable}
+\endgroup
+
+\begingroup
+\setstretch{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{.23\linewidth}|>{\raggedright\arraybackslash}p{.12\linewidth}|>{\raggedright\arraybackslash}p{.08\linewidth}|>{\raggedright\arraybackslash}p{.10\linewidth}|>{\raggedright\arraybackslash}p{.36\linewidth}|}
+\caption{devices}\\
+\hline
+\textbf{Field} & \textbf{Type} & \textbf{Length} & \textbf{Key} & \textbf{Description} \\ \hline
+\endhead
+id & uuid & N/A & PK & Unique ID of this row. \\ \hline
+device\_\allowbreak{}label & varchar & 100 &  & Name given to this phone or scanner. \\ \hline
+paired\_\allowbreak{}by & uuid & N/A & FK & Staff account that paired the phone. Links to authorized\_\allowbreak{}accounts. \\ \hline
+paired\_\allowbreak{}at & timestamptz & N/A &  & When the phone was paired. \\ \hline
+session\_\allowbreak{}token\_\allowbreak{}hash & varchar & 64 & UQ & Protected code used to recognize the paired phone. \\ \hline
+expires\_\allowbreak{}at & timestamptz & N/A &  & When the phone pairing stops working. \\ \hline
+last\_\allowbreak{}seen\_\allowbreak{}at & timestamptz & N/A &  & Last time the phone connected. \\ \hline
+revoked\_\allowbreak{}at & timestamptz & N/A &  & When the pairing was ended. \\ \hline
+created\_\allowbreak{}at & timestamptz & N/A &  & When this record was created. \\ \hline
+pairing\_\allowbreak{}status & varchar & 20 &  & Whether pairing is pending or complete. \\ \hline
+device\_\allowbreak{}id & uuid & N/A &  & ID sent by the paired phone. \\ \hline
+remember\_\allowbreak{}phone & boolean & N/A &  & Whether the phone stays paired. \\ \hline
+\end{longtable}
+\endgroup
+
+\begingroup
+\setstretch{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{.23\linewidth}|>{\raggedright\arraybackslash}p{.12\linewidth}|>{\raggedright\arraybackslash}p{.08\linewidth}|>{\raggedright\arraybackslash}p{.10\linewidth}|>{\raggedright\arraybackslash}p{.36\linewidth}|}
+\caption{attendance}\\
+\hline
+\textbf{Field} & \textbf{Type} & \textbf{Length} & \textbf{Key} & \textbf{Description} \\ \hline
+\endhead
+id & uuid & N/A & PK & Unique ID of this row. \\ \hline
+member\_\allowbreak{}id & uuid & N/A & FK & Member this row belongs to. Links to members. \\ \hline
+time\_\allowbreak{}in & timestamptz & N/A &  & When the member entered the gym. \\ \hline
+time\_\allowbreak{}out & timestamptz & N/A &  & When the member left the gym. \\ \hline
+scan\_\allowbreak{}source & varchar & 50 &  & Whether check-in was manual or by QR scan. \\ \hline
+recorded\_\allowbreak{}by & uuid & N/A & FK & Staff account that saved this record. Links to authorized\_\allowbreak{}accounts. \\ \hline
+phone\_\allowbreak{}pairing\_\allowbreak{}id & uuid & N/A & FK & Phone used to scan this visit. Links to devices. \\ \hline
+checked\_\allowbreak{}out\_\allowbreak{}by & uuid & N/A & FK & Staff account that recorded the check-out. Links to authorized\_\allowbreak{}accounts. \\ \hline
+\end{longtable}
+\endgroup
+
+\begingroup
+\setstretch{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{.23\linewidth}|>{\raggedright\arraybackslash}p{.12\linewidth}|>{\raggedright\arraybackslash}p{.08\linewidth}|>{\raggedright\arraybackslash}p{.10\linewidth}|>{\raggedright\arraybackslash}p{.36\linewidth}|}
+\caption{products}\\
+\hline
+\textbf{Field} & \textbf{Type} & \textbf{Length} & \textbf{Key} & \textbf{Description} \\ \hline
+\endhead
+id & uuid & N/A & PK & Unique ID of this row. \\ \hline
+name & varchar & 150 &  & Name of the plan or product. \\ \hline
+selling\_\allowbreak{}price & numeric & 12,2 &  & Normal selling price of the product. \\ \hline
+is\_\allowbreak{}active & boolean & N/A &  & Shows if this record can still be used. \\ \hline
+promo\_\allowbreak{}price & numeric & 12,2 &  & Lower price offered during a promotion. \\ \hline
+promo\_\allowbreak{}starts\_\allowbreak{}at & timestamptz & N/A &  & When the promotion starts. \\ \hline
+promo\_\allowbreak{}ends\_\allowbreak{}at & timestamptz & N/A &  & When the promotion ends. \\ \hline
+category & varchar & 50 &  & Supplement or merchandise. \\ \hline
+supplement\_\allowbreak{}form & varchar & 50 &  & Form of the supplement, such as powder or capsule. \\ \hline
+merch\_\allowbreak{}type & varchar & 50 &  & Type of merchandise. \\ \hline
+supplement\_\allowbreak{}type & varchar & 50 &  & Type of supplement. \\ \hline
+image\_\allowbreak{}path & text & Variable &  & Where the product picture is stored. \\ \hline
+stock\_\allowbreak{}unit & varchar & 30 &  & Unit used to count stock. \\ \hline
+sale\_\allowbreak{}unit & varchar & 30 &  & Unit used when selling the product. \\ \hline
+size & varchar & 50 &  & Product size or variant. \\ \hline
+\end{longtable}
+\endgroup
+
+\begingroup
+\setstretch{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{.23\linewidth}|>{\raggedright\arraybackslash}p{.12\linewidth}|>{\raggedright\arraybackslash}p{.08\linewidth}|>{\raggedright\arraybackslash}p{.10\linewidth}|>{\raggedright\arraybackslash}p{.36\linewidth}|}
+\caption{sales}\\
+\hline
+\textbf{Field} & \textbf{Type} & \textbf{Length} & \textbf{Key} & \textbf{Description} \\ \hline
+\endhead
+id & uuid & N/A & PK & Unique ID of this row. \\ \hline
+member\_\allowbreak{}id & uuid & N/A & FK & Member this row belongs to. Links to members. \\ \hline
+sold\_\allowbreak{}at & timestamptz & N/A &  & When the sale happened. \\ \hline
+recorded\_\allowbreak{}by & uuid & N/A & FK & Staff account that saved this record. Links to authorized\_\allowbreak{}accounts. \\ \hline
+legacy\_\allowbreak{}details & jsonb & Variable &  & Older details kept for reference. \\ \hline
+\end{longtable}
+\endgroup
+
+\begingroup
+\setstretch{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{.23\linewidth}|>{\raggedright\arraybackslash}p{.12\linewidth}|>{\raggedright\arraybackslash}p{.08\linewidth}|>{\raggedright\arraybackslash}p{.10\linewidth}|>{\raggedright\arraybackslash}p{.36\linewidth}|}
+\caption{sale\_\allowbreak{}items}\\
+\hline
+\textbf{Field} & \textbf{Type} & \textbf{Length} & \textbf{Key} & \textbf{Description} \\ \hline
+\endhead
+id & uuid & N/A & PK & Unique ID of this row. \\ \hline
+sale\_\allowbreak{}id & uuid & N/A & FK & Sale this item belongs to. Links to sales. \\ \hline
+product\_\allowbreak{}id & uuid & N/A & FK & Product sold; empty for a plan sale. Links to products. Also used with batch\_\allowbreak{}id to select a batch. \\ \hline
+plan\_\allowbreak{}id & uuid & N/A & FK & Membership plan sold; empty for a product sale. Links to membership\_\allowbreak{}plans. \\ \hline
+quantity & integer & N/A &  & Number of units sold. \\ \hline
+unit\_\allowbreak{}price & numeric & 12,2 &  & Price of one unit when it was sold. \\ \hline
+discount\_\allowbreak{}amount & numeric & 12,2 &  & Discount given to this item. \\ \hline
+legacy\_\allowbreak{}details & jsonb & Variable &  & Older details kept for reference. \\ \hline
+batch\_\allowbreak{}id & uuid & N/A & FK & Stock batch used for this product sale. Together with product\_\allowbreak{}id, links to product\_\allowbreak{}batches. \\ \hline
+\end{longtable}
+\endgroup
+
+\begingroup
+\setstretch{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{.23\linewidth}|>{\raggedright\arraybackslash}p{.12\linewidth}|>{\raggedright\arraybackslash}p{.08\linewidth}|>{\raggedright\arraybackslash}p{.10\linewidth}|>{\raggedright\arraybackslash}p{.36\linewidth}|}
+\caption{reports}\\
+\hline
+\textbf{Field} & \textbf{Type} & \textbf{Length} & \textbf{Key} & \textbf{Description} \\ \hline
+\endhead
+id & uuid & N/A & PK & Unique ID of this row. \\ \hline
+report\_\allowbreak{}type & varchar & 50 &  & Kind of report. \\ \hline
+period\_\allowbreak{}start & date & N/A &  & First day covered by the report. \\ \hline
+period\_\allowbreak{}end & date & N/A &  & Last day covered by the report. \\ \hline
+generated\_\allowbreak{}by & uuid & N/A & FK & Staff account that made the report. Links to authorized\_\allowbreak{}accounts. \\ \hline
+generated\_\allowbreak{}at & timestamptz & N/A &  & When the report was made. \\ \hline
+legacy\_\allowbreak{}details & jsonb & Variable &  & Older details kept for reference. \\ \hline
+source\_\allowbreak{}links & jsonb & Variable &  & List of records used to make this report. \\ \hline
+\end{longtable}
+\endgroup
+
+\begingroup
+\setstretch{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{.23\linewidth}|>{\raggedright\arraybackslash}p{.12\linewidth}|>{\raggedright\arraybackslash}p{.08\linewidth}|>{\raggedright\arraybackslash}p{.10\linewidth}|>{\raggedright\arraybackslash}p{.36\linewidth}|}
+\caption{activity\_\allowbreak{}logs}\\
+\hline
+\textbf{Field} & \textbf{Type} & \textbf{Length} & \textbf{Key} & \textbf{Description} \\ \hline
+\endhead
+id & uuid & N/A & PK & Unique ID of this row. \\ \hline
+actor\_\allowbreak{}auth\_\allowbreak{}user\_\allowbreak{}id & uuid & N/A & FK & Sign-in account linked to this action. Links to the sign-in account. \\ \hline
+action & varchar & 100 &  & What was done. \\ \hline
+entity\_\allowbreak{}type & varchar & 100 &  & Kind of record affected by the action. \\ \hline
+entity\_\allowbreak{}id & uuid & N/A &  & ID of the record affected by the action. \\ \hline
+occurred\_\allowbreak{}at & timestamptz & N/A &  & When the action happened. \\ \hline
+details & jsonb & Variable &  & Extra information about this event. \\ \hline
+actor\_\allowbreak{}account\_\allowbreak{}id & uuid & N/A & FK & Admin or staff account linked to this action. Links to authorized\_\allowbreak{}accounts. \\ \hline
+actor\_\allowbreak{}member\_\allowbreak{}id & uuid & N/A & FK & Member linked to this action. Links to members. \\ \hline
+device\_\allowbreak{}id & uuid & N/A & FK & Phone or scanner linked to this action. Links to devices. \\ \hline
+\end{longtable}
+\endgroup
+
+\begingroup
+\setstretch{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{.23\linewidth}|>{\raggedright\arraybackslash}p{.12\linewidth}|>{\raggedright\arraybackslash}p{.08\linewidth}|>{\raggedright\arraybackslash}p{.10\linewidth}|>{\raggedright\arraybackslash}p{.36\linewidth}|}
+\caption{product\_\allowbreak{}batches}\\
+\hline
+\textbf{Field} & \textbf{Type} & \textbf{Length} & \textbf{Key} & \textbf{Description} \\ \hline
+\endhead
+id & uuid & N/A & PK & Unique ID of this row. \\ \hline
+product\_\allowbreak{}id & uuid & N/A & FK & Product this stock batch belongs to. Links to products. \\ \hline
+batch\_\allowbreak{}code & varchar & 50 &  & Code used to identify this stock batch. \\ \hline
+expiry\_\allowbreak{}date & date & N/A &  & Date this stock batch expires. \\ \hline
+stock\_\allowbreak{}quantity & integer & N/A &  & Number of units still in this batch. \\ \hline
+received\_\allowbreak{}at & timestamptz & N/A &  & When the stock batch arrived. \\ \hline
+\end{longtable}
+\endgroup
+
+\begingroup
+\setstretch{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{.23\linewidth}|>{\raggedright\arraybackslash}p{.12\linewidth}|>{\raggedright\arraybackslash}p{.08\linewidth}|>{\raggedright\arraybackslash}p{.10\linewidth}|>{\raggedright\arraybackslash}p{.36\linewidth}|}
+\caption{member\_\allowbreak{}archives}\\
+\hline
+\textbf{Field} & \textbf{Type} & \textbf{Length} & \textbf{Key} & \textbf{Description} \\ \hline
+\endhead
+member\_\allowbreak{}id & uuid & N/A & PK & Member whose earlier details are stored here. Links to members. \\ \hline
+original\_\allowbreak{}email & varchar & 254 &  & Earlier email address of the member. \\ \hline
+original\_\allowbreak{}username & varchar & 50 &  & Earlier username of the member. \\ \hline
+emergency\_\allowbreak{}contact & jsonb & Variable &  & Older emergency contact details saved as JSON. \\ \hline
+profile\_\allowbreak{}details & jsonb & Variable &  & Original profile details saved before cleanup. \\ \hline
+archived\_\allowbreak{}at & timestamptz & N/A &  & When the earlier information was saved. \\ \hline
+profile\_\allowbreak{}details\_\allowbreak{}before\_\allowbreak{}cleanup & jsonb & Variable &  & Copy of profile details before cleanup. \\ \hline
+\end{longtable}
+\endgroup
+
+\section{Forms}
+
+The system uses registration, profile, renewal, member plan-change, inventory, sales, staff-account, and phone-pairing forms. Members submit online registration or renewal information and may request an active-member plan change while maintaining their permitted profile details. Administrators review online requests, maintain products and stock, and manage staff and pairing access. Authorized staff use counter forms for walk-in registration, direct renewal, active-member plan change, and product purchases, and use Requests approval for online registration, renewal, and plan-change decisions after confirming in-person payment. Attendance uses camera scanning under an authorized operator account. Completed payments and purchases are recorded as transactions; receipts are not provided to customers. Required fields, validation, and server-side role checks support consistent data entry.
+
+The Create Staff Account form collects first name, optional middle initial, and last name in separate inputs. It formats a supplied initial with a period and combines the parts into the existing full\_\allowbreak{}name value; separate name columns are not introduced. The form also checks username and Gmail availability, phone format, password strength, and matching confirmation. Staff directory access and activation controls remain administrator-only. The Requests approval view separately presents pending online registration, renewal, and member plan-change summaries for authorized staff and administrator decisions, with in-person payment confirmation before approval.
+
+\section{Prototype}
+
+The following figures present complete browser-interface captures for IronGrind, organized by access, administrator, staff, member, and session workflows. Each figure preserves the supplied screenshot and its layout. The supplied set includes full workspaces and focused interface details; each image is reproduced in full as supplied. The screenshots illustrate captured interface states; operational permissions follow the functional requirements, use cases, and workflow descriptions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-06.png}\par
+\caption{Member Login Screen}
+\end{figure}
+
+The page offers Member and Admin / Staff login choices. Members use email and password, while administrators and staff select their username-and-password login. Password recovery, registration, and theme controls are also shown.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{images/chapter3/chapter3-07.png}\par
+\includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{images/chapter3/chapter3-08.png}\par
+\caption{Membership Registration Form}
+\end{figure}
+
+The registration form shows personal and emergency-contact fields, plan choices, health questions, agreements, a signature area, and account details.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-09.png}\par
+\caption{Member Dashboard}
+\end{figure}
+
+The member dashboard shows an expired plan, membership progress, attendance history, and a renewal option.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-10.png}\par
+\caption{Staff Attendance Workspace}
+\end{figure}
+
+The staff attendance screen shows member lookup for check-in or check-out beside the attendance history table.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-11.png}\par
+\caption{Staff Product Sales}
+\end{figure}
+
+The staff product-sales page shows a sale form, recent sales, and a searchable product catalog.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-12.png}\par
+\caption{Staff Membership Registration}
+\end{figure}
+
+The staff membership page shows an Add Member form with personal details, account fields, a plan selector, and a signature area.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-13.png}\par
+\caption{Staff Requests Approval}
+\end{figure}
+
+The staff requests page lists pending applications and plan changes with View form, Approve, and Reject actions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-14.png}\par
+\caption{Administrator Dashboard}
+\end{figure}
+
+The administrator dashboard shows membership totals, check-ins, low-stock items, sales trends, and attendance.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-15.png}\par
+\caption{Active Membership Records}
+\end{figure}
+
+The membership page lists active members with search, plan filters, and Change Plan, Renew, and Details actions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-16.png}\par
+\caption{Administrator QR Attendance}
+\end{figure}
+
+The administrator attendance page shows QR scanning, phone-camera status, a scanner link, and the attendance log.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-17.png}\par
+\caption{Administrator Inventory}
+\end{figure}
+
+The inventory page shows product images, prices, stock levels, batch expiry details, and restock or edit controls.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-18.png}\par
+\caption{Administrator Membership Sales}
+\end{figure}
+
+The sales page shows membership income totals, period filters, and transaction results.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-19.png}\par
+\caption{Administrator Reports}
+\end{figure}
+
+The reports page shows date and scope filters, summary totals, and report preview or PDF download options.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-20.png}\par
+\caption{Administrator Staff Accounts}
+\end{figure}
+
+The Staff Accounts page shows a staff-creation form and a searchable staff directory.
+
+\section{Gantt Chart}
+
+The Gantt chart shows the IronGrind project schedule from August 24 to November 6, 2026, across eleven weeks. It groups the tasks into Planning (Weeks 1-4), Design (Weeks 5-8), and Development (Weeks 9-11). Assignments shown in the chart include the whole team, Castro, Seripa, Gomez, and Bongcao. Figure 20.1 covers Weeks 1-6 and shows the Week 7 heading at the bottom; Figure 20.2 continues the Week 7 tasks through Week 11.
+
+During Planning, the team discussed possible capstone topics, identified a potential client, gathered information through interviews, prepared a proposal, and reviewed feedback. These tasks are assigned to the whole team. Most planning rows show 100\% progress, while the initial task-list row at the end of Week 4 shows 90\%.
+
+During Design, the chart lists work on the initial application, layout, prototype, interface improvements, and chapter writing. Castro is assigned to several application and interface tasks, while Seripa is assigned to a chapter-writing task. Other rows name Castro and Bongcao or the whole team. The design rows mainly show 90\% progress, with some Week 5 rows showing 100\%.
+
+During Development, the chart shows backend setup, application work, connecting components, integration checks, and revisions to Chapters 1-3. Gomez and Bongcao appear on several development tasks; Castro, Seripa, and the whole team are also assigned to other rows. These rows show 90\% progress, so the chart does not present this phase as fully complete. The gray and purple bar segments show each task's scheduled span and its displayed progress.
+
+\begin{figure}[H]
+\centering
+\renewcommand{\thefigure}{20.1}
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-21.png}\par
+\caption{Gantt Chart - Part 1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\renewcommand{\thefigure}{20.2}
+\includegraphics[width=\linewidth,height=0.76\textheight,keepaspectratio]{images/chapter3/chapter3-22.png}\par
+\caption{Gantt Chart - Part 2}
+\end{figure}
