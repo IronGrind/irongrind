@@ -1,0 +1,171 @@
+\chapter{INTRODUCTION}
+
+\section{Background of the Study}
+
+The increasing use of information technology has transformed how businesses manage their daily operations, maintain records, and deliver services to customers. In the fitness industry, gym establishments perform various administrative activities, including membership registration, attendance monitoring, payment recording, inventory management, and report preparation. These activities require accurate and organized information to ensure efficient operations and reliable service delivery. As the number of transactions and membership records increases, the use of computerized management systems becomes an important consideration for establishments seeking to improve their administrative processes.
+
+In this context, IronGrind: A Fitness Gym Membership and Operations Management System also relates to the Sustainable Development Goals through its support for organized gym operations and digital recordkeeping. In relation to SDG 3, Good Health and Well-being, the system supports the administration of gym services by helping members access their membership information and enabling authorized personnel to record attendance. It does not provide medical advice or fitness coaching. For SDG 8, Decent Work and Economic Growth, its organized membership, inventory, sales, and reporting records can support routine administrative work and operational review. In relation to SDG 9, Industry, Innovation, and Infrastructure, IronGrind applies web-based technology to the operational needs of a local fitness establishment. The system also relates to SDG 12, Responsible Consumption and Production, by supporting digital membership, attendance, payment, and inventory records that can reduce reliance on paper forms and logbooks. These connections describe the intended contribution of the system rather than measured outcomes of SDG achievement.
+
+Several gym management systems have been developed to support the operational requirements of fitness establishments. For instance, GymMaster describes membership management, billing, point-of-sale, online sign-ups, and access-control features (GymMaster, n.d.). Similarly, GYMMANAGER describes sales, front-desk operations, scheduling, access control, and reporting within a centralized platform (GYMMANAGER, n.d.-a, n.d.-b). These platforms demonstrate the application of information systems in managing gym operations, particularly in organizing membership records, monitoring attendance, and recording business transactions.
+
+Despite the availability of digital management solutions, establishments that rely on manual recordkeeping may encounter difficulties in maintaining accurate and accessible information. Paper-based registration forms, attendance logbooks, and separate files can make record retrieval time-consuming and increase the possibility of incomplete, duplicated, or misplaced information. These limitations may affect the efficiency of administrative activities, particularly when staff need to verify membership status, update transactions, monitor attendance, or prepare reports. The use of separate recording methods may also make it difficult to maintain consistent information across different operational activities.
+
+Iron Grind Fitness Gym, located in Purok Mangga, Sulangon, Dapitan City, Zamboanga del Norte, provides fitness services to individuals with varying fitness goals. The establishment offers membership plans, fitness-related guidance, supplements, and gym merchandise. Its daily operations involve managing member registrations, processing membership renewals, recording payments, monitoring attendance, maintaining product inventory, and documenting sales transactions. These interconnected activities require systematic recordkeeping to support the gym owner and staff in managing the establishment effectively.
+
+One of the operational concerns of Iron Grind Fitness Gym involves the management of membership information and transactions. When registration details, membership renewals, payment records, and membership periods are maintained through paper forms or separate files, staff may experience difficulties in organizing and retrieving information. Verifying whether a member has an active membership, confirming renewal payments, and determining membership expiration dates may require checking multiple records. Manual updating of membership information may also result in incomplete records, inconsistent entries, and delays in processing member transactions. These concerns highlight the need for a more organized approach to managing membership information and maintaining accurate membership histories.
+
+Attendance monitoring presents another operational concern. The use of handwritten attendance logbooks may result in unclear, duplicated, or missing entries, making it difficult to maintain accurate records of members' check-ins and check-outs. Staff may need to review attendance records manually when verifying member visits or preparing attendance reports. Without a centralized attendance monitoring mechanism, retrieving historical attendance information and ensuring consistency between attendance and membership records may become challenging.
+
+In addition to membership and attendance management, the gym also handles the sale of supplements and merchandise. Its inventory includes powder, liquid, capsule, and tablet supplements tracked using the applicable weight, volume, piece, or box units, and merchandise such as shirts available in different sizes. Maintaining these products through manual inventory and sales records may create difficulties in monitoring available quantities, recording transactions, and identifying items that require restocking. Since the establishment processes payments in person rather than through an online payment facility, it also requires an organized recording mechanism that supports its existing payment procedures while maintaining accurate sales and inventory information.
+
+The interconnected nature of these operational concerns emphasizes the need for a centralized information system that can integrate membership management, attendance monitoring, payment recording, inventory management, and reporting. Although commercial gym management platforms provide similar functionalities, Iron Grind Fitness Gym requires a solution designed around its specific operational processes, including membership applications and renewals approved by authorized staff or the administrator, staff-operated attendance recording, inventory tracking using product-appropriate units, and the recording of in-person transactions.
+
+To address these concerns, the proponents developed IronGrind: A Fitness Gym Membership and Operations Management System. The system provides online membership registration, membership application review and approval, membership status monitoring, renewal requests, and member record management. It also incorporates QR code-based attendance monitoring, allowing authorized staff to record member check-ins and check-outs. Members can access their dashboard to view their membership status, remaining membership period, attendance history, and QR code.
+
+Furthermore, the system supports product inventory management, sales recording, membership transaction monitoring, and report generation. Its inventory features accommodate supplements monitored by weight, volume, piece, or box, as appropriate, and merchandise monitored by item and stock quantity. The system maintains the gym's existing in-person payment process while providing a digital mechanism for recording transactions. Supabase is utilized for authentication and database management, with role-based access controls to support the appropriate use of administrator, staff, and member functions.
+
+Through the development of IronGrind, the proponents aim to provide a web-based information system that addresses the operational needs of Iron Grind Fitness Gym. By integrating its essential administrative activities into a centralized platform, the system is intended to minimize difficulties associated with manual recordkeeping, improve the organization and retrieval of information, support accurate membership and attendance monitoring, and facilitate inventory and transaction management. Ultimately, the project seeks to provide a practical and accessible technological solution that supports more efficient gym operations and improved service delivery to its members.
+
+\section{Statement of the Problem}
+
+At present, gym operations involving member registration, membership renewals, payment recording, attendance monitoring, and supplement and merchandise sales may be handled through manual records such as logbooks, paper forms, and separate files. Member information, including contact details, membership plan, payment status, membership dates, and membership status, may be difficult to organize and retrieve when records are not maintained in one centralized system. This can result in delayed transactions, incomplete records, misplaced documents, and errors when updating information.
+
+Iron Grind Fitness Gym experiences these same challenges in managing its daily operations. One major challenge is monitoring membership information, payments, and renewal requests. The administrator needs to review member records, determine membership status, confirm payment records, and monitor expiration dates. Members may submit renewal requests at any time, but each request must be reviewed by authorized staff or the administrator before it takes effect. When records are managed manually, checking these details may take time and affect the speed of customer service. Attendance monitoring through a handwritten logbook can also lead to unclear, duplicate, incomplete, or missing entries.
+
+Supplement and merchandise inventory and sales are also important in the daily operations of Iron Grind Fitness Gym. The gym sells supplements using product-appropriate weight, volume, piece, or box units and merchandise, such as shirts, by item and stock quantity. Manual records may make it difficult for the gym admin to monitor available quantities, record purchases accurately, identify items that need restocking, and review sales information for members and walk-in customers. Since the gym handles payments in person, it also needs an organized way to record completed transactions.
+
+These recordkeeping challenges can make it difficult for Iron Grind Fitness Gym to organize and review its membership, attendance, inventory, and sales information. They led to the development of IronGrind: A Fitness Gym Membership and Operations Management System to support the gym's daily operations.
+
+\section{Objectives}
+
+The goal of this study was to design and develop IronGrind: A Fitness Gym Membership and Operations Management System for Iron Grind Fitness Gym. The system addresses the need to organize member information, membership applications and renewals, payments, attendance, product inventory, sales transactions, and reports.
+
+Specifically, the proponents aimed to:
+
+(1)To develop a user account and membership management feature that manages user sign-in, role-based access, member records, contact information, membership plans, membership start and expiration dates, and active or expired membership status.
+
+(2)To develop online registration, walk-in registration, renewal, and plan-change request features that allow authorized staff and administrators to review, approve, or reject applications. Members may submit renewal requests at any time, but renewals take effect only after approval. An active membership carries forward unused time, while an expired membership restarts on the approval date.
+
+(3)To develop a QR code-based attendance monitoring feature that allows authorized staff and administrators to record member check-ins and check-outs, while allowing members to view their own attendance records.
+
+(4)To develop a product inventory and sales feature that manages supplements tracked by weight, volume, piece, or box, as appropriate, and merchandise tracked by item and stock quantity, and records in-person transactions for members and walk-in customers.
+
+(5)To develop reporting and activity log features that organize system data into membership, payment, attendance, inventory, and sales reports for the gym administrator, retain generated report records, and allow the administrator to review important operational and security activities.
+
+\section{Scope and Delimitation}
+
+This study focused on the development of IronGrind: A Fitness Gym Membership and Operations Management System for Iron Grind Fitness Gym. The system supports the administrator, authorized staff, registered members, and applicants in managing the gym's membership and daily operations.
+
+The system covers user accounts and role-based access; member records, applications, walk-in registrations, renewals, plan changes, and membership records; QR code-based attendance; product and inventory management; in-person sales for members and walk-in customers; report generation and saved report records; and the review of configured operational and security activity logs. Administrators and authorized staff can perform functions according to their assigned access, while members can view their own permitted information and submit membership requests.
+
+The system is limited to Iron Grind Fitness Gym. It records payments made in person but does not process online payments or generate customer receipts. It does not connect to banks, mobile wallets, or other gyms; provide medical advice or automated fitness coaching; or reserve products. Its performance under a maximum number of simultaneous users has not been established through controlled load testing.
+
+\section{Significance of the Study}
+
+The IronGrind: A Fitness Gym Membership and Operations Management System addressed the need to organize member records, membership applications and renewals, payments, attendance, inventory, and sales transactions.
+
+Gym Owner and Admin of Iron Grind Fitness Gym. The system benefited the gym owner and admin by providing access to organized member records, membership records, applications, renewals, attendance logs, inventory information, sales transactions, and reports. It helped the admin retrieve records, monitor membership status, record in-person payments, manage products, and review each area of gym operations.
+
+Gym Members. Members benefited from access to their membership information, membership-period progress, attendance history, and QR code through the member dashboard. They could also submit renewal requests online for authorized staff or administrator review.
+
+Walk-in Customers. Walk-in customers benefited from having their completed in-person product purchases recorded accurately.
+
+Organization: Iron Grind Fitness Gym. The system provided a centralized way to manage the gym’s membership and daily operational records. By organizing applications, renewals, attendance, inventory, sales, and reports, it supported more consistent recordkeeping and service.
+
+Future Researchers. This study may serve as a reference for future researchers developing web-based systems for gym membership and operations management. Future studies may explore additional features, such as online payment integration or expanded mobile application capabilities, if these are needed and developed.
+
+\section{Definition of Terms}
+
+Activity Log. A saved record of an action in the system, such as a membership change or product sale.
+
+Administrator. An authorized user responsible for reviewing applications and managing member, attendance, inventory, sales, and report records.
+
+Authentication. Verification of an account through Supabase Auth and the applicable administrator device-security checks before protected IronGrind access is authorized.
+
+Authorization. The determination of which records and operations an authenticated user may access according to the permissions assigned in the system.
+
+Authorized Staff. A user assigned a staff account to record attendance, register walk-in members, process direct membership renewals and plan changes, approve or reject online registration and renewal requests, and record in-person product sales within the access allowed by the system.
+
+Centralized Database. The shared data store that organizes linked membership, attendance, inventory, and transaction records for IronGrind.
+
+Device Approval. An in-website decision by an eligible active trusted administrator session on another browser login request. Approval must be followed by fresh TOTP and successful device proof before trust is transferred.
+
+Digital Recordkeeping. The electronic storage and retrieval of gym information in place of relying only on paper forms, logbooks, and separate files.
+
+Discount. The amount taken off the regular price of a product or membership plan during a sale.
+
+Expiry Date. The date when a product batch or membership period reaches its end.
+
+Gym Management Application. A software application that supports the administration of gym services, such as membership records, attendance monitoring, inventory, and sales.
+
+Gym Member. An individual with a member record in IronGrind. A linked sign-in account is separate and is available where the system has linked one.
+
+Health Declaration. Health-related information provided by an applicant as part of membership registration; it is recorded for the gym's stated purposes and does not constitute a medical diagnosis.
+
+Incomplete Attendance. A visit without a check-out whose check-in date is earlier than the current Philippine calendar date.
+
+Information Quality. The accuracy, completeness, relevance, and clarity of information presented by a system, considered in this study as a concept for reviewing operational records.
+
+Input Validation. Checks applied to submitted information, such as required fields, permitted formats, password requirements, and duplicate account identifiers.
+
+Inventory. The recorded quantities of supplements and merchandise available at the gym, monitored using units appropriate to each product.
+
+Member Archive. Preserved earlier member identity and personal details kept for reference.
+
+Membership Application. An online request from a prospective member to join the gym. A pending application awaits review by authorized staff or the administrator; a reviewed application retains its decision status.
+
+Membership History. A record of membership events, including renewals, plan changes, and expired membership periods.
+
+Membership Progress. A dashboard display showing the time remaining in a member’s recorded membership period.
+
+Membership Renewal Request. A request submitted by an existing member to renew their membership. It may be submitted at any time and takes effect only after approval by authorized staff or the administrator. An active membership carries forward unused time, while an expired membership restarts on the approval date.
+
+Membership Subscription. A recorded gym membership plan covering a defined period, with a start date and an expiration date.
+
+Normalization. The process of organizing database tables so that data is stored once and linked by ID instead of being repeated.
+
+Pending Pairing QR. An unexpired administrator-issued QR that reserves one phone-pairing slot until pairing is completed, ended, or expires.
+
+Personal Information. Details recorded about an applicant, member, or operator, such as a name, contact information, and account information.
+
+Phone Pairing. The administrator-authorized connection of a phone browser installation to attendance scanning for the recorded pairing period.
+
+Point of Sale (POS). The stage of an in-person purchase at which the gym records the products, quantities, and transaction amount; IronGrind records the transaction without providing a receipt.
+
+PostgreSQL. The relational database technology underlying the Supabase database used to store IronGrind records.
+
+Product Batch. A group of units of one product received together, with its own stock and expiry date.
+
+Progressive Web App (PWA). The installable browser-based attendance scanner that can be launched from a device home screen. Installation does not replace operator authentication, phone pairing, or the internet connection required to save attendance.
+
+Promotional Rate. A lower product or membership-plan price offered during a set period.
+
+QR Code. A two-dimensional machine-readable code assigned to a member and presented for authorized attendance scanning.
+
+QR Code-Based Attendance Monitoring. The recording of a member check-in or check-out when an authorized administrator or staff member scans the member QR code.
+
+Reporting Feature. A feature that organizes membership, payment, attendance, inventory, or sales information into reports available to authorized users according to their system role.
+
+Role-Based Access Control. The assignment of system permissions according to administrator, staff, and member roles.
+
+Row Level Security (RLS). Database rules used in Supabase to control which rows a user may read or modify.
+
+Sales Transaction. A recorded in-person purchase containing the customer details, items or membership charges, quantities, and amount, as applicable.
+
+Sensitive Personal Information. Under Republic Act No. 10173, information about a person's health is sensitive personal information. In IronGrind, this term refers to health-related declarations collected during registration and handled with restricted access.
+
+Supabase. The hosted platform IronGrind uses for Auth and its PostgreSQL database. Configured Row Level Security policies and application role checks restrict permitted data access and operations.
+
+System Quality. The reliability and usability of system functions, discussed as a concept in reviewing how IronGrind supports gym operations.
+
+Time-Based One-Time Password (TOTP). A short-lived code generated by an enrolled authenticator, used for administrator browser registration, replacement and the implemented recovery verification path.
+
+Trusted Browser. A browser profile and site origin whose public signing key is registered for an administrator account for the configured thirty-day trust period. Its private key remains in browser storage; this does not identify physical hardware.
+
+User Satisfaction. A user's assessment of their experience with the system, discussed as a concept rather than a measured result of this study.
+
+User Session. The authenticated access period associated with a particular account sign-in and its permitted dashboard or attendance-scanner scope.
+
+Walk-in Customer. An individual who purchases gym products without using a registered member account.
+
+Web-Based System. An application accessed through a web browser, allowing authorized users to use IronGrind through supported devices.
