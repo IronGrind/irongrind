@@ -1,56 +1,47 @@
 \chapter{REVIEW OF RELATED LITERATURE}
 
-This chapter reviews literature, applications, and studies relevant to gym membership, attendance monitoring, inventory management, and daily operations. Related Literature discusses technical concepts and frameworks that inform the project. Related Applications examines existing commercial gym management platforms, while Related Studies presents research on comparable systems. Together, these sources provide a basis for IronGrind: A Fitness Gym Membership and Operations Management System for Iron Grind Fitness Gym in Purok Mangga, Sulangon, Dapitan City, Zamboanga del Norte.
+This chapter presents literature and systems related to gym membership and operations management. It discusses centralized recordkeeping, role-based access, QR code-based attendance, and the quality of information provided by gym management systems. It provides the background that supports the proposed \SystemName.
 
 \section{Review of Related Literature}
 
-Supabase is a hosted platform whose projects include a dedicated PostgreSQL database, Auth and user management, Edge Functions, Realtime, and Storage (Supabase, n.d.-c). These services are relevant to IronGrind because its member records, applications, attendance, inventory, and sales records need a centralized data store and controlled access. IronGrind uses Supabase Auth to identify users and database authorization to restrict operations according to administrator, staff, and member roles. The platform is discussed here as supporting technology rather than as a competing gym management application.
+According to Supabase (n.d.-a, n.d.-c), its platform provides PostgreSQL and user authentication, and Row Level Security policies govern access to database rows. These features support \SystemName\ in storing membership, attendance, inventory, and sales records in one database and limiting access according to user roles. Controlled access is relevant because the system handles contact and health-related information, and Republic Act No. 10173 (2012) classifies health information as sensitive personal information.
 
-A Quick Response (QR) Code is a standardized two-dimensional barcode symbology for encoding data (International Organization for Standardization, 2024). In IronGrind, a member presents a QR code so that an authorized administrator or staff member can record a check-in or check-out. The code supports member identification within the attendance workflow and replaces handwritten entry with a digital record. It does not perform biometric verification or operate an automated entrance gate. Supported phone cameras provide an additional scanning option under an authorized operator account.
+The International Organization for Standardization (2024) describes the QR code as a standardized two-dimensional barcode for encoding data. This relates to \SystemName\ because an authorized administrator or staff member scans a member's QR code to record a check-in or check-out, creating an attendance record that the member can view.
 
-The DeLone and McLean Information Systems Success Model examines information systems through dimensions such as system quality, information quality, service quality, use, user satisfaction, and net benefits. Al-Kofahi et al. (2025) reviewed 102 scholarly articles and conference papers indexed in Scopus and published between 2012 and 2021. Their weighted analysis identified information quality and user satisfaction as the strongest predictors among the model's internal variables. This framework is relevant to IronGrind because the system's value depends not only on the existence of its pages and database but also on whether its workflows are usable and provide dependable information for members and staff. The model provides a conceptual lens for examining IronGrind, not a measurement framework for this study.
+Al-Kofahi et al. (2025) reviewed 102 publications on the DeLone and McLean Information Systems Success Model and identified information quality and user satisfaction as the strongest predictors among the model's internal variables. This relates to \SystemName\ because gym staff and members need dependable information and usable workflows when checking membership status, reviewing attendance, or preparing reports.
 
-The National Privacy Commission was constituted on March 7, 2016, under the Philippine Data Privacy Act of 2012 (National Privacy Commission, 2026). Section 11 of the Act states the principles of transparency, legitimate purpose, and proportionality; Section 3(l)(2) includes health information among sensitive personal information (Republic Act No. 10173, 2012). These provisions are relevant to IronGrind because the system stores account, contact, emergency contact, and health-related information.
-
-Supabase documentation describes Row Level Security as a mechanism for restricting row access through policies, explains that an Auth access token includes a session identifier associated with an Auth session, and recommends reviewing query indexes and conducting load testing in a staging environment before production use (Supabase, n.d.-a, n.d.-b, n.d.-d). These points support IronGrind's database authorization, session checks, and the distinction between functional verification and performance evaluation.
-
-% Related-system screenshots use the template's numbered figure captions.
+% Use the template's figure placeholder if a screenshot has not been uploaded.
 \newcommand{\relatedsystemscreenshot}[3]{%
-  \begin{figure}[H]
-    \centering
-    \IfFileExists{images/#1}{%
-      \includegraphics[width=\linewidth,height=0.45\textheight,keepaspectratio]{images/#1}%
-    }{\imgplaceholder{[Insert screenshot of #2]}}
-    \caption{#2}
-    {\small #3\par}
-  \end{figure}}
+  \IfFileExists{images/#1}{%
+    \begin{figure}[H]
+      \centering
+      \includegraphics[width=\linewidth,height=0.45\textheight,keepaspectratio]{images/#1}
+      \caption{#2}
+      {\small #3\par}
+    \end{figure}%
+  }{\figbox{[Insert screenshot of #2]}{#2}}%
+}
 
 \section{Review of Related Systems}
 
-Gymdesk presents a commercial approach to centralized gym administration. Its founder account describes the development of the platform from a side project into a service used by gyms (Gymdesk, 2025). Its relevance to IronGrind lies in bringing membership and operational information into an organized system. IronGrind applies that principle to a single gym through linked member, attendance, inventory, and transaction records. Features offered by a commercial platform are points of comparison; they do not establish which functions IronGrind implements or demonstrate the performance of the local system.
-
-GymMaster advertises member management, billing, point-of-sale, inventory, access control, and online sign-ups (GymMaster, n.d.). GYMMANAGER advertises customer management, sales, access control, facility operations, and analytics (GYMMANAGER, n.d.). These vendor-described functions provide comparison points for the commercial fitness-management sector; they are not independent evaluations of either product. IronGrind is designed around the workflows identified for one local gym and does not claim to implement every function advertised by these platforms, such as payment integrations, access-control hardware, or dedicated mobile applications.
+GymMaster is an international commercial gym management system developed by Treshna Enterprises. It supports member management, billing, point-of-sale, inventory, access control, and online sign-ups (GymMaster, n.d.).
 
 \relatedsystemscreenshot{gymmaster-dashboard.png}{GymMaster Dashboard}{\href{https://www.gymmaster.com/pdf/ClientSupportDocumentation.pdf#page=12}{Source: GymMaster Client Support Documentation}}
 
-\subsection{Related Studies}
+GymMaster's member records, sales, and stock functions are relevant to \SystemName. Its billing and access-control tools serve a broader fitness market. \OfficeName\ requires workflows that support staff review of membership requests, staff-operated attendance scanning, and recording of payments made in person.
 
-Villanueva, Sevilla, and Verecio (2025) examined manual attendance, subscription monitoring, sales recording, and reporting at Olympic Fitness Gym in Tacloban City. Their study proposed a management system integrating QR code technology. It is relevant to IronGrind because both projects organize membership and attendance information, while IronGrind uses operator-scanned member QR codes and stores attendance separately from current membership details.
+King's Way Cashless Payment and Product Monitoring System is a Philippine system developed by Bulaclac, Pastorfide, Herrera, and Tambio (2025) for a fitness enterprise in Nueva Ecija. It integrates QR-based cashless payments, membership tracking, and monitoring of product sales.
 
-\relatedsystemscreenshot{olympic-fitness-gym-system.jpg}{Olympic Fitness Gym Management System}{\href{https://doi.org/10.46932/sfjdv6n4-030}{Source: Villanueva et al. (2025)}}
+\relatedsystemscreenshot{kings-way-qr-system.jpg}{King's Way QR System Dashboard}{\href{https://www.ijikm.org/Volume20/IJIKMv20Art035Bulaclac12314.pdf#page=11}{Source: Bulaclac et al. (2025), Figure 5}}
 
-Bulaclac, Pastorfide, Herrera, and Tambio (2025) developed a QR-enabled cashless payment and product-monitoring system for a Philippine fitness enterprise. They reported an 80\% reduction in average transaction time, 95\% accuracy in financial and inventory tracking, and a mean System Usability Scale score of 88 out of 100. These are findings for their evaluated system. The study is relevant to IronGrind because it examines linked operational records and QR-supported gym services. IronGrind records payments made in person and does not implement the cashless payment process studied by these authors. Its own accuracy, efficiency, and usability must be evaluated separately.
+The system demonstrates how a gym can link membership, product sales, and inventory records. Its QR workflow focuses on cashless payments. At \OfficeName, authorized personnel use QR codes to record attendance, and payments are made in person and recorded in \SystemName.
 
-\relatedsystemscreenshot{kings-way-qr-system.jpg}{King's Way Cashless Payment and Product Monitoring System}{\href{https://www.ijikm.org/Volume20/IJIKMv20Art035Bulaclac12314.pdf}{Source: Bulaclac et al. (2025)}}
+The Olympic Fitness Gym Management System is a regional example from Tacloban City, Eastern Visayas. Villanueva, Sevilla, and Verecio (2025) developed the system to address manual attendance monitoring, subscription tracking, sales recording, and reporting through a gym management system with integrated QR code technology.
+
+\relatedsystemscreenshot{olympic-fitness-gym-system.jpg}{Olympic Fitness Gym Subscription Management Screen}{\href{https://doi.org/10.46932/sfjdv6n4-030}{Source: Villanueva et al. (2025)}}
+
+Its subscription tracking and QR-based attendance are relevant to \SystemName. The Olympic system was designed for the operations of Olympic Fitness Gym. \OfficeName\ also needs online applications and renewals reviewed by authorized personnel, inventory tracked in units appropriate to each product, and records of in-person sales.
 
 \section{Synthesis}
 
-The related literature identifies concepts that inform IronGrind's design. A centralized database links operational records, authentication identifies users, authorization limits permitted activities, and QR codes support attendance. The Information Systems Success Model provides a conceptual perspective on dependable information and usability, while privacy sources emphasize careful handling of personal and health-related information.
-
-The related applications illustrate how commercial platforms organize gym services. Gymdesk, GymMaster, and GYMMANAGER combine membership administration with other operational functions. Their relevance lies in demonstrating existing approaches to centralized gym management. Their broader payment, access-control, and mobile capabilities are not automatically requirements of IronGrind, which is designed for the identified workflows of a single gym.
-
-The related studies describe comparable efforts to organize gym operations. Villanueva et al. (2025) discuss attendance and subscription monitoring, while Bulaclac et al. (2025) examine payment and product monitoring. Their findings provide comparison points; these studies do not measure IronGrind itself.
-
-Taken together, the reviewed literature, applications, and studies support a system tailored to Iron Grind Fitness Gym. IronGrind brings together membership records, application and renewal review, role-based operations, QR-based attendance, product inventory, in-person sales, and administrative reporting. The reviewed sources inform these design choices, while any claims about IronGrind's own accuracy, efficiency, or usability depend on its planned evaluation.
-
-The technical literature also informs the system's input validation, role authorization, session handling, and protection of personal information. These concepts are reflected in the design of IronGrind's operational and supporting security records. The related studies provide context for the project, but their reported results apply to the systems they evaluated.
+The literature and systems reviewed show how centralized records and QR-supported workflows can help gyms organize membership, attendance, sales, and inventory information. The reviewed systems were designed for different businesses and workflows. \SystemName\ addresses the needs of \OfficeName\ by combining membership applications and renewals, role-based access, staff-operated QR attendance, inventory tracking, in-person sales recording, and administrative reports in one web-based system.
