@@ -14,17 +14,34 @@ The National Privacy Commission was constituted on March 7, 2016, under the Phil
 
 Supabase documentation describes Row Level Security as a mechanism for restricting row access through policies, explains that an Auth access token includes a session identifier associated with an Auth session, and recommends reviewing query indexes and conducting load testing in a staging environment before production use (Supabase, n.d.-a, n.d.-b, n.d.-d). These points support IronGrind's database authorization, session checks, and the distinction between functional verification and performance evaluation.
 
+% Related-system screenshots are outside the manuscript's numbered figure list.
+\newcommand{\relatedsystemscreenshot}[3]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{images/#1}{%
+      \includegraphics[width=\linewidth,height=0.45\textheight,keepaspectratio]{images/#1}%
+    }{\imgplaceholder{Upload images/\detokenize{#1}}}
+    \caption*{#2}
+    {\small #3\par}
+  \end{figure}}
+
 \section{Related Applications}
 
 Gymdesk presents a commercial approach to centralized gym administration. Its founder account describes the development of the platform from a side project into a service used by gyms (Gymdesk, 2025). Its relevance to IronGrind lies in bringing membership and operational information into an organized system. IronGrind applies that principle to a single gym through linked member, attendance, inventory, and transaction records. Features offered by a commercial platform are points of comparison; they do not establish which functions IronGrind implements or demonstrate the performance of the local system.
 
 GymMaster advertises member management, billing, point-of-sale, inventory, access control, and online sign-ups (GymMaster, n.d.). GYMMANAGER advertises customer management, sales, access control, facility operations, and analytics (GYMMANAGER, n.d.). These vendor-described functions provide comparison points for the commercial fitness-management sector; they are not independent evaluations of either product. IronGrind is designed around the workflows identified for one local gym and does not claim to implement every function advertised by these platforms, such as payment integrations, access-control hardware, or dedicated mobile applications.
 
+\relatedsystemscreenshot{gymmaster-dashboard.png}{GymMaster Dashboard}{\href{https://www.gymmaster.com/pdf/ClientSupportDocumentation.pdf#page=12}{Source: GymMaster Client Support Documentation}}
+
 \section{Related Studies}
 
 Villanueva, Sevilla, and Verecio (2025) examined manual attendance, subscription monitoring, sales recording, and reporting at Olympic Fitness Gym in Tacloban City. Their study proposed a management system integrating QR code technology. It is relevant to IronGrind because both projects organize membership and attendance information, while IronGrind uses operator-scanned member QR codes and stores attendance separately from current membership details.
 
+\relatedsystemscreenshot{olympic-fitness-gym-system.png}{Olympic Fitness Gym Management System}{\href{https://doi.org/10.46932/sfjdv6n4-030}{Source: Villanueva et al. (2025)}}
+
 Bulaclac, Pastorfide, Herrera, and Tambio (2025) developed a QR-enabled cashless payment and product-monitoring system for a Philippine fitness enterprise. They reported an 80\% reduction in average transaction time, 95\% accuracy in financial and inventory tracking, and a mean System Usability Scale score of 88 out of 100. These are findings for their evaluated system. The study is relevant to IronGrind because it examines linked operational records and QR-supported gym services. IronGrind records payments made in person and does not implement the cashless payment process studied by these authors. Its own accuracy, efficiency, and usability must be evaluated separately.
+
+\relatedsystemscreenshot{kings-way-qr-system.png}{King's Way Cashless Payment and Product Monitoring System}{\href{https://www.ijikm.org/Volume20/IJIKMv20Art035Bulaclac12314.pdf}{Source: Bulaclac et al. (2025)}}
 
 \section{Synthesis}
 
