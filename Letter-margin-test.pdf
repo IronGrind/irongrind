@@ -1,0 +1,40 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 1 /Kids [3 0 R] >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 521 >>
+stream
+0.5 w 72 72 468 648 re S
+BT /F 12 Tf 84 698 Td (TOP    /    1 inch from paper edge) Tj ET
+BT /F 12 Tf 484 698 Td (Page 1) Tj ET
+BT /F 18 Tf 84 433 Td (Letter margin test) Tj ET
+BT /F 11 Tf 84 412 Td (8.5 x 11 inches    /    Actual size 100%    /    Portrait) Tj ET
+72 396 m 540 396 l S
+BT /F 11 Tf 84 377 Td (Center line    /    5.5 inches from either end) Tj ET
+BT /F 11 Tf 84 350 Td (Measure from each paper edge to the frame, not to the words.) Tj ET
+BT /F 12 Tf 84 86 Td (BOTTOM    /    1 inch from paper edge) Tj ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000240 00000 n 
+0000000310 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+881
+%%EOF
