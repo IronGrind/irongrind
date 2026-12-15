@@ -1,0 +1,2765 @@
+PAGE 1 JOSE RIZAL MEMORIAL STATE UNIVERSITY
+The Premier University in Zamboanga del Norte
+Main Campus, Dapitan City
+
+PAGE 2 IRONGRIND: A FITNESS GYM MEMBERSHIP AND OPERATIONS 
+MANAGEMENT SYSTEM
+A Capstone
+Presented to the
+Faculty of the College of Computing Studies
+JOSE RIZAL MEMORIAL STATE UNIVERSITY
+The Premier University in Zamboanga del Norte
+Main Campus, Dapitan City
+In Partial Fulfillment
+of the Requirements for the Degree
+BACHELOR OF SCIENCE IN INFORMATION SYSTEMS
+BONGCAO, JAMAICA H.
+CASTRO, GLENERINE MAE I.
+GOMEZ, ROSHE MAE I.
+SERIPA, ANA JEAN D.
+November 2026
+
+PAGE 3 Republic of the Philippines
+JOSE RIZAL MEMORIAL STATE UNIVERSITY
+The Premier University in Zamboanga del Norte
+Main Campus, Dapitan
+C E R T I F I C A T I O N
+          This is to certify that JAMAICA H. BONGCAO, GLENERINE MAE I. 
+CASTRO, ROSHE MAE I. GOMEZ, and ANA JEAN D. SERIPA are enrolled in IS 
+412 (Capstone 1) for the degree of Bachelor of Science in Information Systems during the 
+First Semester, School Year 2026-2027. 
+MEDELYN S. GAHUMAN, MIS
+Research Professor
+             The capstone entitled “IRONGRIND: A FITNESS GYM MEMBERSHIP AND 
+OPERATIONS MANAGEMENT SYSTEM” prepared and submitted by JAMAICA H. 
+BONGCAO, GLENERINE MAE I. CASTRO, ROSHE MAE I. GOMEZ, and ANA 
+JEAN D. SERIPA has been examined, checked, and recommended for pre-defense.
+MEDELYN S. GAHUMAN, MIS
+Adviser
+
+PAGE 4 Republic of the Philippines
+JOSE RIZAL MEMORIAL STATE UNIVERSITY
+The Premier University in Zamboanga del Norte
+Main Campus, Dapitan
+APPROVAL SHEET
+This Capstone entitled “IRONGRIND: A FITNESS GYM MEMBERSHIP AND 
+OPERATIONS MANAGEMENT SYSTEM”. It has been prepared and submitted by 
+JAMAICA H. BONGCAO, GLENERINE MAE I. CASTRO, ROSHE MAE I. 
+GOMEZ, and ANA JEAN D. SERIPA. It has been reviewed and is recommended for 
+acceptance and approval for pre-defense on November 26, 2026.
+MEDELYN S. GAHUMAN, MIS
+Capstone Adviser
+                                                                                                                                                
+Approved by the committee in ORAL EXAMINATION on ______________ with the 
+PANEL OF EXAMINERS.
+PANEL OF EXAMINERS
+    EDGARDO D. OLMOGUEZ
+           NOREEN M. LAGAHIT
+               Panel Member
+        Panel Member
+   HENZON PAUL S. DIONSAY                                        JOHN D. SAGAPSAPAN
+               Panel Member                                                                  Panel Member
+Accepted and approved in partial fulfillment for the degree of Bachelor of Science in 
+Information Systems during the First Semester, School Year 2026-2027 by the Associate 
+Dean of the College of Computing Studies.         
+MEDELYN S. GAHUMAN, MIS
+Associate Dean, College of Computing Studies
+
+PAGE 5 TABLE OF CONTENTS
+Preliminaries
+Page
+Title Page.............................................................................................................................1
+Certification.........................................................................................................................2
+Approval..............................................................................................................................3
+Table of Contents................................................................................................................. 4
+List of Tables........................................................................................................................6
+List of Figures......................................................................................................................7
+Chapter
+I
+INTRODUCTION..................................................................................................1
+Background of the Study.........................................................................................1
+Objectives................................................................................................................4
+Scope and Delimitation............................................................................................5
+Significance of the Study.........................................................................................6
+Definition of Terms..................................................................................................7
+II
+REVIEW OF RELATED LITERATURE AND STUDIES..............................12
+Related Literature...................................................................................................12
+Related Applications..............................................................................................13
+Related Studies.......................................................................................................14
+Synthesis................................................................................................................14
+III
+RESEARCH METHODOLOGY.......................................................................16
+System Development Methodology.......................................................................16
+Planning.....................................................................................................17
+Design........................................................................................................17
+Development..............................................................................................17
+
+PAGE 6 Testing........................................................................................................17
+Deployment................................................................................................17
+Review.......................................................................................................17
+Launch........................................................................................................18
+Requirement Specifications...................................................................................18
+Functionality Requirements.......................................................................18
+Data Process Modeling..........................................................................................30
+Diagrams................................................................................................................31
+Context Diagram........................................................................................32
+Data Flow Diagram....................................................................................36
+Use Case Diagram......................................................................................39
+Entity Relationship Diagram......................................................................50
+Data Dictionary......................................................................................................52
+Forms.....................................................................................................................59
+Prototype................................................................................................................60
+Gantt Chart.............................................................................................................75
+REFERENCES.................................................................................................................78
+
+PAGE 7 LIST OF TABLES
+Table 1
+Functional Requirements
+18
+Table 2
+Input Requirements
+22
+Table 3
+Output Requirements
+24
+Table 4
+Software Requirements
+27
+Table 5
+Hardware Requirements
+27
+Table 6
+authorized_accounts
+52
+Table 7
+membership_plans
+52
+Table 8
+members
+53
+Table 9
+membership_history
+54
+Table 10
+devices
+55
+Table 11
+attendance
+55
+Table 12
+products
+56
+Table 13
+sales
+57
+Table 14
+sale_items
+57
+Table 15
+reports
+57
+Table 16
+activity_logs
+58
+Table 17
+product_batches
+58
+Table 18
+member_archives
+59
+
+PAGE 8 LIST OF FIGURES
+Figure 1
+Agile Development Cycle. Adapted from Pavlović (2018).
+16
+Figure 2
+Context - Gane-Sarson
+32
+Figure 3
+Level 1 Data Flow Diagram - Gane-Sarson
+36
+Figure 4
+Use Case Diagram
+39
+Figure 5
+Public-schema Entity Relationship Diagram
+50
+Figure 6
+Member Login Screen
+61
+Figure 7
+Membership Registration Form
+62
+Figure 8
+Member Dashboard
+63
+Figure 9
+Staff Attendance Workspace
+64
+Figure 10
+Staff Product Sales
+65
+Figure 11
+Staff Membership Registration
+66
+Figure 12
+Staff Requests Approval
+67
+Figure 13
+Administrator Dashboard
+68
+Figure 14
+Active Membership Records
+69
+Figure 15
+Administrator QR Attendance
+70
+Figure 16
+Administrator Inventory
+71
+Figure 17
+Administrator Membership Sales
+72
+Figure 18
+Administrator Reports
+73
+Figure 19
+Administrator Staff Accounts
+74
+Figure 20.1
+Gantt Chart - Part 1
+76
+Figure 20.2
+Gantt Chart - Part 2
+77
+
+PAGE 9 Chapter 1
+INTRODUCTION
+Background of the Study
+The increasing use of information technology has transformed how businesses 
+manage their daily operations, maintain records, and deliver services to customers. In the 
+fitness industry, gym establishments perform various administrative activities, including 
+membership registration, attendance monitoring, payment recording, inventory 
+management, and report preparation. These activities require accurate and organized 
+information to ensure efficient operations and reliable service delivery. As the number of 
+transactions and membership records increases, the use of computerized management 
+systems becomes an important consideration for establishments seeking to improve their 
+administrative processes.
+In this context, IronGrind: A Fitness Gym Membership and Operations 
+Management System also relates to the Sustainable Development Goals through its support 
+for organized gym operations and digital recordkeeping. In relation to SDG 3, Good Health 
+and Well-being, the system supports the administration of gym services by helping 
+members access their membership information and enabling authorized personnel to record 
+attendance. It does not provide medical advice or fitness coaching. For SDG 8, Decent 
+Work and Economic Growth, its organized membership, inventory, sales, and reporting 
+records can support routine administrative work and operational review. In relation to SDG 
+9, Industry, Innovation, and Infrastructure, IronGrind applies web-based technology to the 
+operational needs of a local fitness establishment. The system also relates to SDG 12, 
+Responsible Consumption and Production, by supporting digital membership, attendance, 
+payment, and inventory records that can reduce reliance on paper forms and logbooks. 
+These connections describe the intended contribution of the system rather than measured 
+outcomes of SDG achievement.
+Several gym management systems have been developed to support the operational 
+requirements of fitness establishments. For instance, GymMaster describes membership 
+management, billing, point-of-sale, online sign-ups, and access-control features 
+
+PAGE 10 2
+(GymMaster, n.d.). Similarly, GYMMANAGER describes sales, front-desk operations, 
+scheduling, access control, and reporting within a centralized platform (GYMMANAGER, 
+n.d.-a, n.d.-b). These platforms demonstrate the application of information systems in 
+managing gym operations, particularly in organizing membership records, monitoring 
+attendance, and recording business transactions.
+Despite the availability of digital management solutions, establishments that rely 
+on manual recordkeeping may encounter difficulties in maintaining accurate and accessible 
+information. Paper-based registration forms, attendance logbooks, and separate files can 
+make record retrieval time-consuming and increase the possibility of incomplete, 
+duplicated, or misplaced information. These limitations may affect the efficiency of 
+administrative activities, particularly when staff need to verify membership status, update 
+transactions, monitor attendance, or prepare reports. The use of separate recording methods 
+may also make it difficult to maintain consistent information across different operational 
+activities.
+Iron Grind Fitness Gym, located in Purok Mangga, Sulangon, Dapitan City, 
+Zamboanga del Norte, provides fitness services to individuals with varying fitness goals. 
+The establishment offers membership plans, fitness-related guidance, supplements, and 
+gym merchandise. Its daily operations involve managing member registrations, processing 
+membership renewals, recording payments, monitoring attendance, maintaining product 
+inventory, and documenting sales transactions. These interconnected activities require 
+systematic recordkeeping to support the gym owner and staff in managing the 
+establishment effectively.
+One of the operational concerns of Iron Grind Fitness Gym involves the 
+management of membership information and transactions. When registration details, 
+membership renewals, payment records, and membership periods are maintained through 
+paper forms or separate files, staff may experience difficulties in organizing and retrieving 
+information. Verifying whether a member has an active membership, confirming renewal 
+payments, and determining membership expiration dates may require checking multiple 
+records. Manual updating of membership information may also result in incomplete 
+records, inconsistent entries, and delays in processing member transactions. These 
+
+PAGE 11 3
+concerns highlight the need for a more organized approach to managing membership 
+information and maintaining accurate membership histories.
+Attendance monitoring presents another operational concern. The use of 
+handwritten attendance logbooks may result in unclear, duplicated, or missing entries, 
+making it difficult to maintain accurate records of members' check-ins and check-outs. 
+Staff may need to review attendance records manually when verifying member visits or 
+preparing attendance reports. Without a centralized attendance monitoring mechanism, 
+retrieving historical attendance information and ensuring consistency between attendance 
+and membership records may become challenging.
+In addition to membership and attendance management, the gym also handles the 
+sale of supplements and merchandise. Its inventory includes powder, liquid, capsule, and 
+tablet supplements tracked using the applicable weight, volume, piece, or box units, and 
+merchandise such as shirts available in different sizes. Maintaining these products through 
+manual inventory and sales records may create difficulties in monitoring available 
+quantities, recording transactions, and identifying items that require restocking. Since the 
+establishment processes payments in person rather than through an online payment facility, 
+it also requires an organized recording mechanism that supports its existing payment 
+procedures while maintaining accurate sales and inventory information.
+The interconnected nature of these operational concerns emphasizes the need for a 
+centralized information system that can integrate membership management, attendance 
+monitoring, payment recording, inventory management, and reporting. Although 
+commercial gym management platforms provide similar functionalities, Iron Grind Fitness 
+Gym requires a solution designed around its specific operational processes, including 
+membership applications and renewals approved by authorized staff or the administrator, 
+staff-operated attendance recording, inventory tracking using product-appropriate units, 
+and the recording of in-person transactions.
+To address these concerns, the proponents developed IronGrind: A Fitness Gym 
+Membership and Operations Management System. The system provides online 
+membership registration, membership application review and approval, membership status 
+monitoring, renewal requests, and member record management. It also incorporates QR 
+
+PAGE 12 4
+code-based attendance monitoring, allowing authorized staff to record member check-ins 
+and check-outs. Members can access their dashboard to view their membership status, 
+remaining membership period, attendance history, and QR code.
+Furthermore, the system supports product inventory management, sales recording, 
+membership transaction monitoring, and report generation. Its inventory features 
+accommodate supplements monitored by weight, volume, piece, or box, as appropriate, 
+and merchandise monitored by item and stock quantity. The system maintains the gym's 
+existing in-person payment process while providing a digital mechanism for recording 
+transactions. Supabase is utilized for authentication and database management, with role-
+based access controls to support the appropriate use of administrator, staff, and member 
+functions.
+Through the development of IronGrind, the proponents aim to provide a web-based 
+information system that addresses the operational needs of Iron Grind Fitness Gym. By 
+integrating its essential administrative activities into a centralized platform, the system is 
+intended to minimize difficulties associated with manual recordkeeping, improve the 
+organization and retrieval of information, support accurate membership and attendance 
+monitoring, and facilitate inventory and transaction management. Ultimately, the project 
+seeks to provide a practical and accessible technological solution that supports more 
+efficient gym operations and improved service delivery to its members.
+Objectives
+The goal of this study was to design and develop IronGrind: A Fitness Gym 
+Membership and Operations Management System for Iron Grind Fitness Gym. The system 
+addresses the need to organize member information, membership applications and 
+renewals, payments, attendance, product inventory, sales transactions, and reports.
+Specifically, the proponents aimed to:
+(1)To develop a user account and membership management feature that manages 
+user sign-in, role-based access, member records, contact information, membership plans, 
+membership start and expiration dates, and active or expired membership status.
+
+PAGE 13 5
+(2)
+To develop online registration, walk-in registration, renewal, and plan-
+change request features that allow authorized staff and administrators to review, approve, 
+or reject applications. Members may submit renewal requests at any time, but renewals 
+take effect only after approval. An active membership carries forward unused time, while 
+an expired membership restarts on the approval date.
+(3)
+To develop a QR code-based attendance monitoring feature that allows 
+authorized staff and administrators to record member check-ins and check-outs, while 
+allowing members to view their own attendance records.
+(4)
+To develop a product inventory and sales feature that manages 
+supplements tracked by weight, volume, piece, or box, as appropriate, and merchandise 
+tracked by item and stock quantity, and records in-person transactions for members and 
+walk-in customers.
+(5)
+To develop reporting and activity log features that organize system data 
+into membership, payment, attendance, inventory, and sales reports for the gym 
+administrator, retain generated report records, and allow the administrator to review 
+important operational and security activities.
+Scope and Delimitation
+This study focused on the development of IronGrind: A Fitness Gym Membership 
+and Operations Management System for Iron Grind Fitness Gym. The system supports the 
+administrator, authorized staff, registered members, and applicants in managing the gym's 
+membership and daily operations.
+The system covers user accounts and role-based access; member records, 
+applications, walk-in registrations, renewals, plan changes, and membership records; QR 
+code-based attendance; product and inventory management; in-person sales for members 
+and walk-in customers; report generation and saved report records; and the review of 
+configured operational and security activity logs. Administrators and authorized staff can 
+perform functions according to their assigned access, while members can view their own 
+permitted information and submit membership requests.
+
+PAGE 14 6
+The system is limited to Iron Grind Fitness Gym. It records payments made in 
+person but does not process online payments or generate customer receipts. It does not 
+connect to banks, mobile wallets, or other gyms; provide medical advice or automated 
+fitness coaching; or reserve products. Its performance under a maximum number of 
+simultaneous users has not been established through controlled load testing.
+Significance of the Study
+The IronGrind: A Fitness Gym Membership and Operations Management System 
+addressed the need to organize member records, membership applications and renewals, 
+payments, attendance, inventory, and sales transactions.
+Gym Owner and Admin of Iron Grind Fitness Gym. The system benefited the 
+gym owner and admin by providing access to organized member records, membership 
+records, applications, renewals, attendance logs, inventory information, sales transactions, 
+and reports. It helped the admin retrieve records, monitor membership status, record in-
+person payments, manage products, and review each area of gym operations.
+Gym Members. Members benefited from access to their membership information, 
+membership-period progress, attendance history, and QR code through the member 
+dashboard. They could also submit renewal requests online for authorized staff or 
+administrator review.
+Walk-in Customers. Walk-in customers benefited from having their completed in-
+person product purchases recorded accurately.
+Organization: Iron Grind Fitness Gym. The system provided a centralized way 
+to manage the gym’s membership and daily operational records. By organizing 
+applications, renewals, attendance, inventory, sales, and reports, it supported more 
+consistent recordkeeping and service.
+Future Researchers. This study may serve as a reference for future researchers 
+developing web-based systems for gym membership and operations management. Future 
+studies may explore additional features, such as online payment integration or expanded 
+mobile application capabilities, if these are needed and developed.
+
+PAGE 15 7
+Definition of Terms
+Activity Log. A saved record of an action in the system, such as a membership 
+change or product sale.
+Administrator. An authorized user responsible for reviewing applications and 
+managing member, attendance, inventory, sales, and report records.
+Authentication. Verification of an account through Supabase Auth and the 
+applicable administrator device-security checks before protected IronGrind access is 
+authorized.
+Authorization. The determination of which records and operations an 
+authenticated user may access according to the permissions assigned in the system.
+Authorized Staff. A user assigned a staff account to record attendance, register 
+walk-in members, process direct membership renewals and plan changes, approve or reject 
+online registration and renewal requests, and record in-person product sales within the 
+access allowed by the system.
+Centralized Database. The shared data store that organizes linked membership, 
+attendance, inventory, and transaction records for IronGrind.
+Device Approval. An in-website decision by an eligible active trusted administrator 
+session on another browser login request. Approval must be followed by fresh TOTP and 
+successful device proof before trust is transferred.
+Digital Recordkeeping. The electronic storage and retrieval of gym information in 
+place of relying only on paper forms, logbooks, and separate files.
+Discount. The amount taken off the regular price of a product or membership plan 
+during a sale.
+Expiry Date. The date when a product batch or membership period reaches its end.
+Gym Management Application. A software application that supports the 
+administration of gym services, such as membership records, attendance monitoring, 
+inventory, and sales.
+
+PAGE 16 8
+Gym Member. An individual with a member record in IronGrind. A linked sign-in 
+account is separate and is available where the system has linked one.
+Health Declaration. Health-related information provided by an applicant as part 
+of membership registration; it is recorded for the gym's stated purposes and does not 
+constitute a medical diagnosis.
+Incomplete Attendance. A visit without a check-out whose check-in date is earlier 
+than the current Philippine calendar date.
+Information Quality. The accuracy, completeness, relevance, and clarity of 
+information presented by a system, considered in this study as a concept for reviewing 
+operational records.
+Input Validation. Checks applied to submitted information, such as required fields, 
+permitted formats, password requirements, and duplicate account identifiers.
+Inventory. The recorded quantities of supplements and merchandise available at 
+the gym, monitored using units appropriate to each product.
+Member Archive. Preserved earlier member identity and personal details kept for 
+reference.
+Membership Application. An online request from a prospective member to join 
+the gym. A pending application awaits review by authorized staff or the administrator; a 
+reviewed application retains its decision status.
+Membership History. A record of membership events, including renewals, plan 
+changes, and expired membership periods.
+Membership Progress. A dashboard display showing the time remaining in a 
+member’s recorded membership period.
+Membership Renewal Request. A request submitted by an existing member to 
+renew their membership. It may be submitted at any time and takes effect only after 
+approval by authorized staff or the administrator. An active membership carries forward 
+unused time, while an expired membership restarts on the approval date.
+
+PAGE 17 9
+Membership Subscription. A recorded gym membership plan covering a defined 
+period, with a start date and an expiration date.
+Normalization. The process of organizing database tables so that data is stored 
+once and linked by ID instead of being repeated.
+Pending Pairing QR. An unexpired administrator-issued QR that reserves one 
+phone-pairing slot until pairing is completed, ended, or expires.
+Personal Information. Details recorded about an applicant, member, or operator, 
+such as a name, contact information, and account information.
+Phone Pairing. The administrator-authorized connection of a phone browser 
+installation to attendance scanning for the recorded pairing period.
+Point of Sale (POS). The stage of an in-person purchase at which the gym records 
+the products, quantities, and transaction amount; IronGrind records the transaction without 
+providing a receipt.
+PostgreSQL. The relational database technology underlying the Supabase database 
+used to store IronGrind records.
+Product Batch. A group of units of one product received together, with its own 
+stock and expiry date.
+Progressive Web App (PWA). The installable browser-based attendance scanner 
+that can be launched from a device home screen. Installation does not replace operator 
+authentication, phone pairing, or the internet connection required to save attendance.
+Promotional Rate. A lower product or membership-plan price offered during a set 
+period.
+QR Code. A two-dimensional machine-readable code assigned to a member and 
+presented for authorized attendance scanning.
+QR Code-Based Attendance Monitoring. The recording of a member check-in or 
+check-out when an authorized administrator or staff member scans the member QR code.
+
+PAGE 18 10
+Reporting Feature. A feature that organizes membership, payment, attendance, 
+inventory, or sales information into reports available to authorized users according to their 
+system role.
+Role-Based Access Control. The assignment of system permissions according to 
+administrator, staff, and member roles.
+Row Level Security (RLS). Database rules used in Supabase to control which rows 
+a user may read or modify.
+Sales Transaction. A recorded in-person purchase containing the customer details, 
+items or membership charges, quantities, and amount, as applicable.
+Sensitive Personal Information. Under Republic Act No. 10173, information 
+about a person's health is sensitive personal information. In IronGrind, this term refers to 
+health-related declarations collected during registration and handled with restricted access.
+Supabase. The hosted platform IronGrind uses for Auth and its PostgreSQL 
+database. Configured Row Level Security policies and application role checks restrict 
+permitted data access and operations.
+System Quality. The reliability and usability of system functions, discussed as a 
+concept in reviewing how IronGrind supports gym operations.
+Time-Based One-Time Password (TOTP). A short-lived code generated by an 
+enrolled authenticator, used for administrator browser registration, replacement and the 
+implemented recovery verification path.
+Trusted Browser. A browser profile and site origin whose public signing key is 
+registered for an administrator account for the configured thirty-day trust period. Its private 
+key remains in browser storage; this does not identify physical hardware.
+User Satisfaction. A user's assessment of their experience with the system, 
+discussed as a concept rather than a measured result of this study.
+User Session. The authenticated access period associated with a particular account 
+sign-in and its permitted dashboard or attendance-scanner scope.
+
+PAGE 19 11
+Walk-in Customer. An individual who purchases gym products without using a 
+registered member account.
+Web-Based System. An application accessed through a web browser, allowing 
+authorized users to use IronGrind through supported devices.
+
+PAGE 20 Chapter 2
+REVIEW OF RELATED LITERATURE AND STUDIES
+This chapter reviews literature, applications, and studies relevant to gym 
+membership, attendance monitoring, inventory management, and daily operations. Related 
+Literature discusses technical concepts and frameworks that inform the project. Related 
+Applications examines existing commercial gym management platforms, while Related 
+Studies presents research on comparable systems. Together, these sources provide a basis 
+for IronGrind: A Fitness Gym Membership and Operations Management System for Iron 
+Grind Fitness Gym in Purok Mangga, Sulangon, Dapitan City, Zamboanga del Norte.
+Related Literature
+Supabase is a hosted platform whose projects include a dedicated PostgreSQL 
+database, Auth and user management, Edge Functions, Realtime, and Storage (Supabase, 
+n.d.-c). These services are relevant to IronGrind because its member records, applications, 
+attendance, inventory, and sales records need a centralized data store and controlled access. 
+IronGrind uses Supabase Auth to identify users and database authorization to restrict 
+operations according to administrator, staff, and member roles. The platform is discussed 
+here as supporting technology rather than as a competing gym management application.
+A Quick Response (QR) Code is a standardized two-dimensional barcode 
+symbology for encoding data (International Organization for Standardization, 2024). In 
+IronGrind, a member presents a QR code so that an authorized administrator or staff 
+member can record a check-in or check-out. The code supports member identification 
+within the attendance workflow and replaces handwritten entry with a digital record. It 
+does not perform biometric verification or operate an automated entrance gate. Supported 
+phone cameras provide an additional scanning option under an authorized operator 
+account.
+The DeLone and McLean Information Systems Success Model examines 
+information systems through dimensions such as system quality, information quality, 
+service quality, use, user satisfaction, and net benefits. Al-Kofahi et al. (2025) reviewed 
+102 scholarly articles and conference papers indexed in Scopus and published between 
+
+PAGE 21 13
+2012 and 2021. Their weighted analysis identified information quality and user satisfaction 
+as the strongest predictors among the model's internal variables. This framework is relevant 
+to IronGrind because the system's value depends not only on the existence of its pages and 
+database but also on whether its workflows are usable and provide dependable information 
+for members and staff. The model provides a conceptual lens for examining IronGrind, not 
+a measurement framework for this study.
+The National Privacy Commission was constituted on March 7, 2016, under the 
+Philippine Data Privacy Act of 2012 (National Privacy Commission, 2026). Section 11 of 
+the Act states the principles of transparency, legitimate purpose, and proportionality; 
+Section 3(l)(2) includes health information among sensitive personal information 
+(Republic Act No. 10173, 2012). These provisions are relevant to IronGrind because the 
+system stores account, contact, emergency contact, and health-related information.
+Supabase documentation describes Row Level Security as a mechanism for 
+restricting row access through policies, explains that an Auth access token includes a 
+session identifier associated with an Auth session, and recommends reviewing query 
+indexes and conducting load testing in a staging environment before production use 
+(Supabase, n.d.-a, n.d.-b, n.d.-d). These points support IronGrind's database authorization, 
+session checks, and the distinction between functional verification and performance 
+evaluation.
+Related Applications
+Gymdesk presents a commercial approach to centralized gym administration. Its 
+founder account describes the development of the platform from a side project into a 
+service used by gyms (Gymdesk, 2025). Its relevance to IronGrind lies in bringing 
+membership and operational information into an organized system. IronGrind applies that 
+principle to a single gym through linked member, attendance, inventory, and transaction 
+records. Features offered by a commercial platform are points of comparison; they do not 
+establish which functions IronGrind implements or demonstrate the performance of the 
+local system.
+GymMaster advertises member management, billing, point-of-sale, inventory, 
+access control, and online sign-ups (GymMaster, n.d.). GYMMANAGER advertises 
+
+PAGE 22 14
+customer management, sales, access control, facility operations, and analytics 
+(GYMMANAGER, n.d.). These vendor-described functions provide comparison points for 
+the commercial fitness-management sector; they are not independent evaluations of either 
+product. IronGrind is designed around the workflows identified for one local gym and does 
+not claim to implement every function advertised by these platforms, such as payment 
+integrations, access-control hardware, or dedicated mobile applications.
+Related Studies
+Villanueva, Sevilla, and Verecio (2025) examined manual attendance, subscription 
+monitoring, sales recording, and reporting at Olympic Fitness Gym in Tacloban City. Their 
+study proposed a management system integrating QR code technology. It is relevant to 
+IronGrind because both projects organize membership and attendance information, while 
+IronGrind uses operator-scanned member QR codes and stores attendance separately from 
+current membership details.
+Bulaclac, Pastorfide, Herrera, and Tambio (2025) developed a QR-enabled cashless 
+payment and product-monitoring system for a Philippine fitness enterprise. They reported 
+an 80% reduction in average transaction time, 95% accuracy in financial and inventory 
+tracking, and a mean System Usability Scale score of 88 out of 100. These are findings for 
+their evaluated system. The study is relevant to IronGrind because it examines linked 
+operational records and QR-supported gym services. IronGrind records payments made in 
+person and does not implement the cashless payment process studied by these authors. Its 
+own accuracy, efficiency, and usability must be evaluated separately.
+Synthesis
+The related literature identifies concepts that inform IronGrind's design. A 
+centralized database links operational records, authentication identifies users, authorization 
+limits permitted activities, and QR codes support attendance. The Information Systems 
+Success Model provides a conceptual perspective on dependable information and usability, 
+while privacy sources emphasize careful handling of personal and health-related 
+information.
+
+PAGE 23 15
+The related applications illustrate how commercial platforms organize gym 
+services. Gymdesk, GymMaster, and GYMMANAGER combine membership 
+administration with other operational functions. Their relevance lies in demonstrating 
+existing approaches to centralized gym management. Their broader payment, access-
+control, and mobile capabilities are not automatically requirements of IronGrind, which is 
+designed for the identified workflows of a single gym.
+The related studies describe comparable efforts to organize gym operations. 
+Villanueva et al. (2025) discuss attendance and subscription monitoring, while Bulaclac et 
+al. (2025) examine payment and product monitoring. Their findings provide comparison 
+points; these studies do not measure IronGrind itself.
+Taken together, the reviewed literature, applications, and studies support a system 
+tailored to Iron Grind Fitness Gym. IronGrind brings together membership records, 
+application and renewal review, role-based operations, QR-based attendance, product 
+inventory, in-person sales, and administrative reporting. The reviewed sources inform these 
+design choices, while any claims about IronGrind's own accuracy, efficiency, or usability 
+depend on its planned evaluation.
+The technical literature also informs the system's input validation, role 
+authorization, session handling, and protection of personal information. These concepts are 
+reflected in the design of IronGrind's operational and supporting security records. The 
+related studies provide context for the project, but their reported results apply to the systems 
+they evaluated.
+
+PAGE 24 Chapter 3
+RESEARCH METHODOLOGY
+This chapter discusses the methodology used to develop IronGrind: A Fitness Gym 
+Membership and Operations Management System for Iron Grind Fitness Gym in Purok 
+Mangga, Sulangon, Dapitan City, Zamboanga del Norte. IronGrind is a web application 
+with an installable attendance-scanner component. This chapter describes the development 
+process, system requirements, design, and data organization. The system organizes 
+membership applications and records, membership periods and renewals, attendance, 
+products, sales, reports, and activity review. Its development is organized using Agile, with 
+work planned and delivered incrementally.         
+System Development Methodology
+           Figure 1. Agile Development Cycle. Adapted from Pavlović (2018). This study 
+used the Agile approach to guide the development of IronGrind: A Fitness Gym 
+Membership and Operations Management System. Figure 1 presents the development 
+cycle adapted from Pavlović (2018), consisting of Planning, Design, Development, 
+Testing, Review, and Launch. The cycle is iterative: feedback and findings from testing 
+
+PAGE 25 17
+and review are used to refine requirements and guide the next round of planning, design, 
+and development.
+Planning
+            This phase focuses on identifying the project's goals, requirements, scope, and 
+objectives. The team gathers information from the client, identifies the problems that 
+need to be addressed, and determines the features and functionalities to be included in the 
+IronGrind system.
+Design
+           This phase involves creating the system's layout, user interface, database structure, 
+and overall design. The team prepares prototypes and diagrams to visualize how the 
+IronGrind system will look and function before proceeding with development.
+Development
+This phase focuses on the actual development and coding of the IronGrind system. 
+The team implements the planned features, including membership management, QR code 
+attendance, product and inventory management, sales transactions, and report generation..
+Testing
+This phase involves checking and evaluating the system to ensure that all features 
+work properly. The team identifies and fixes errors, tests system functionality, and verifies 
+that the system meets the requirements and expectations of the client.
+Deployment
+            This phase involves preparing and installing the completed and tested IronGrind 
+system in its intended operating environment. The team configures the system, database, 
+and necessary components to ensure that it is ready for actual use.
+Review
+This phase focuses on evaluating the system's performance and gathering feedback 
+from the client and users. The team reviews the system's functionality, identifies areas that 
+need improvement, and makes necessary adjustments based on the feedback received.
+
+PAGE 26 18
+Launch
+This phase marks the official introduction and implementation of the IronGrind 
+system for actual use. Once the system is ready, it is made available to the intended users 
+to support the gym's daily operations and improve the management of its service.
+Requirement Specifications
+This section presents the system's functional, input, output, software, and hardware 
+requirements. These requirements describe the system functions, the information provided 
+to and produced by the system, and the tools and equipment used in its development and 
+operation.
+Functionality Requirements
+Functional requirements are grouped into seven main functions according to related 
+business responsibilities and shared processing: User Account Management, Membership 
+Management, Attendance Management, Products and Inventory Management, Sales 
+Management, Report Generation, and Activity Log Management. Login and account 
+maintenance are subfunctions of User Account Management. New applications, counter 
+registration, renewals and plan changes are subfunctions of Membership Management. 
+Tables 1-3, the use-case figure and the Level 1 DFD use these seven function groups. The 
+prototype figures retain more detailed screen-section labels, but those sections map to the 
+same seven functions. Grouping does not broaden role permissions: inventory 
+maintenance, staff-account controls, phone-pairing administration, reports and activity-log 
+review remain administrator responsibilities.
+Table 1. Functional Requirements
+Functional Requirements
+Description
+Membership Management
+Manage new membership applications, 
+direct counter registration, membership 
+renewals and active-member plan changes 
+as related membership services. 
+Applicants submit registration and health 
+details; members submit renewal or plan-
+
+PAGE 27 19
+Functional Requirements
+Description
+change requests. Authorized staff and 
+administrators review submitted forms, 
+confirm applicable in-person payment and 
+approve or reject requests. Authorized 
+counter operations use limited member 
+lookup details. Successful processing 
+creates or updates the membership, records 
+the applicable payment and preserves 
+membership history where applicable; 
+rejection retains the request decision. No 
+online payment gateway is provided. 
+Membership plans may have scheduled 
+promotional prices. The discount applied 
+to each paid membership item is saved in 
+sale_items.
+User Account Management
+Authenticate administrators, staff and 
+members and enforce role-based access, 
+active-account status and supported sign-
+out. Website administrator access includes 
+trusted-browser verification and TOTP 
+enrollment or replacement; member 
+browser registration and approval apply 
+when required by the existing login 
+workflow. Administrators control staff-
+account access and view member records 
+without editing personal details. Members 
+update only their own permitted personal 
+details. Staff have no general member-
+profile viewing or editing permission. 
+Membership registration, renewal and 
+
+PAGE 28 20
+Functional Requirements
+Description
+plan-change processing are grouped under 
+Membership Management.
+Attendance Management
+Administrators record QR attendance 
+through the dashboard or an administrator-
+paired phone scanner. Staff use a paired 
+phone scanner after operator sign-in, or 
+search by member name/Gmail in the staff 
+dashboard, explicitly select the matching 
+member and submit attendance. The 
+system validates the member and records 
+the applicable attendance entry. Members 
+view only their own visits. Administrators 
+manage phone pairing; installation, pairing 
+and scanner operator sign-in are distinct 
+operations. Check-in and check-out are 
+stored in attendance, which links to 
+devices when a paired phone is used.
+Products and Inventory Management
+Administrators maintain product details, 
+selling prices, units, stock quantities, and 
+active status through the Inventory 
+dashboard. The system applies configured 
+low-stock thresholds based on product 
+type and unit and displays alerts when 
+stock reaches those levels. Members 
+browse active products. Staff view the 
+sales catalogue and product availability 
+but cannot maintain inventory or change 
+alert thresholds. Stock is tracked by 
+product batch, with an expiry date for each 
+batch. The admin can see batches near 
+
+PAGE 29 21
+Functional Requirements
+Description
+expiry or already expired. Products may 
+have scheduled promotional prices.
+Sales Management
+Authorized operators record in-person 
+product sales and the corresponding stock 
+deductions. Membership payments created 
+through Membership Management are 
+retained in the shared sales and sale-item 
+records. Staff review only their own 
+product sales. The system records 
+transactions and internal references 
+without issuing customer receipts. Each 
+sale item stores the discount applied to its 
+product or membership plan.
+Report Generation
+Administrators select a reporting period, 
+supported report type, and available record 
+filters, then preview, print, or export 
+selected records. The system saves a 
+structured report snapshot and generation 
+metadata in reports. Supported report 
+groups are sales, sale items, attendance, 
+members, membership history, and 
+membership applications. Member status 
+is current at report generation; 
+membership-history
+ 
+event
+ 
+and 
+application-request filters refine the 
+selected period. Saved reports can identify 
+the sales, sale items, products, members, 
+and membership_history records used 
+through reports.source_links.
+Record operational and configured 
+
+PAGE 30 22
+Functional Requirements
+Description
+Activity Log Management
+security events from authorized 
+workflows. Administrators review activity 
+records using date, account, category, and 
+action filters and pagination. Readable 
+action labels, affected-record identifiers, 
+and expandable changed-field details 
+support review. Configured report-export 
+log entries represent requests and do not 
+confirm successful downloads. Viewing 
+logs does not itself perform the recorded 
+operations.
+        This section describes the main operations such as managing memberships, 
+processing applications, recording attendance via QR, managing inventory, and generating 
+reports. These functions ensure accurate record-keeping, efficient administration, and 
+secure system operation.
+Table 2. Input Requirements
+Input Requirements
+Description
+Membership Management
+.New-applicant or counter-registration 
+personal and health details; selected 
+membership plan; existing member 
+identifier from limited lookup; renewal or 
+active-plan-change request; authorized 
+review decision; applicable counter 
+payment details. Staff and administrator 
+operations remain subject to their 
+implemented role permissions.
+User Account Management
+Administrator, staff or member credentials 
+and applicable session, trusted-browser, 
+
+PAGE 31 23
+Input Requirements
+Description
+approval or authenticator verification data; 
+administrator staff-account creation/access 
+controls and member-profile view queries; 
+member own-profile queries and permitted 
+personal-detail edits. Scanner operator 
+authentication follows its separate 
+implemented sign-in workflow.
+Attendance Management
+Scanned membership QR data; staff 
+member-name/Gmail lookup and explicit 
+matched-member selection; authorized 
+attendance submission or query; member 
+own-history query; administrator phone-
+pairing setup, settings or removal request.
+Products and Inventory Management
+Administrator product details, selling 
+price, unit, stock quantity, and active state; 
+supported product searches/status filters; 
+member active-catalogue query or staff 
+sales-catalogue query. Restocking also 
+records a batch code, received date, expiry 
+date, and stock quantity for each batch.
+Sales Management
+For product sales: customer name, selected 
+product, quantity and sale unit. For 
+membership
+ 
+payment
+ 
+records: 
+membership-service type, member, plan 
+and applicable payment amount from 
+Membership Management. Totals and 
+internal transaction references are 
+generated by the authorized transaction 
+workflow.
+
+PAGE 32 24
+Input Requirements
+Description
+Report Generation
+Administrator report type, day/date 
+range/year and supported record filters, 
+including member status, membership-
+history event, application-request type, 
+sales type or sale-item category as 
+applicable.
+Activity Log Management
+Operational or configured security-event 
+data generated by authorized workflows; 
+administrator
+ 
+date,
+ 
+account, 
+category/action filters, pagination and reset 
+requests.
+            Input requirements are the essential data and information that the IronGrind system 
+needs to function properly. By ensuring that all required inputs are complete and accurate, 
+the system can deliver reliable outputs and support effective decision-making.
+Table 3. Output Requirements
+Output Requirements
+Description
+Membership Management
+Application or request status, approved or 
+rejected request and permitted processing 
+confirmation;
+ 
+successful
+ 
+counter 
+registration or updated membership 
+plan/dates; applicable payment and 
+membership-history records. Applicants 
+and members receive their own results; 
+staff receive submitted forms, limited 
+lookup data and authorized operation 
+results. Related records: members, 
+membership_history, sales, sale_items and 
+activity_logs. Plan details are stored in 
+
+PAGE 33 25
+Output Requirements
+Description
+membership_plans, and the member's 
+current plan and dates are stored in 
+members.
+User Account Management
+Authentication result, permitted dashboard 
+or sign-in error; role-permitted account 
+confirmations; administrator staff-account 
+states and read-only member details; 
+member personal details or saved permitted 
+edits.
+ 
+Related
+ 
+records: 
+authorized_accounts, members, and 
+activity_logs.
+ 
+Credentials
+ 
+and 
+authentication sessions are managed by 
+Supabase Auth; private browser/session 
+verification records remain outside the 
+public-store diagram.
+Attendance Management
+Role-permitted check-in or check-out 
+result, attendance history, and administrator 
+phone-pairing status. Check-in and check-
+out are recorded in attendance. A record 
+links to devices when a paired phone is 
+used. Related records: members, 
+attendance, devices, and activity_logs.
+Products and Inventory Management
+Active or role-permitted product catalog 
+and availability; administrator product and 
+batch updates; stock levels, low-stock 
+alerts, and batches near expiry or already 
+expired. Related records: products, 
+product_batches, and activity_logs.
+Sales Management
+Saved sale and sale-item records, the 
+
+PAGE 34 26
+Output Requirements
+Description
+internal transaction reference, stock 
+deduction, and the discount applied to each 
+item; staff own product-sale records. 
+Membership payments remain linked to the 
+membership service that created them. No 
+customer receipt is issued. Related records: 
+products,
+ 
+product_batches, 
+membership_plans, sales, sale_items, and 
+activity_logs.
+Report Generation
+Selected report preview, print layout, PDF 
+or ZIP export, and confirmation that report 
+details were saved. Supported period and 
+record filters apply. Reports can identify 
+the sales, sale items, products, members, 
+and membership_history records used 
+through reports.source_links. Related 
+records: sales, sale_items, products, 
+attendance, members, membership_history, 
+and reports. Member status reflects the time 
+the report is generated.
+Activity Log Management
+Filtered events with Philippine date/time, 
+actor, readable action, category, and 
+affected record; expandable descriptions, 
+account/record identifiers and changed 
+fields; paging/reset results. Configured 
+report-export entries identify requests, not 
+completed downloads. Related records: 
+activity_logs.
+
+PAGE 35 27
+         These are the main results or information that the system produces after processing 
+the input data:
+Table 4. Software Requirements
+Requirement
+Description
+Visual Studio Code
+For coding and development.
+HTML, CSS, JavaScript
+For frontend design and user interface.
+Supabase / PostgreSQL
+For backend services, authentication, and PostgreSQL 
+database management.
+PgAdmin
+Used to inspect and manage the PostgreSQL database 
+and execute queries during development.
+Git / GitHub
+For version control and code repository.
+Vercel
+Hosts and deploys the web client through the connected 
+Git repository.
+Operating System
+Supported OS and browser with security updates. 
+Windows 10 Home/Pro no longer in general support.
+Google Chrome, Microsoft Edge, Brave
+For accessing and testing the system interface.
+Internet Connection
+Internet access, preferably stable broadband, for cloud-
+hosted Supabase; no measured bandwidth minimum.
+             The software requirements distinguish development tools, system technologies, 
+and hosting or access tools used to build and operate IronGrind.
+Table 5. Hardware Requirements
+
+PAGE 36 28
+           The hardware requirements describe practical development and operating 
+equipment rather than benchmarked minimum performance. A browser-capable computer 
+and stable internet connection support the main system; a supported camera-enabled phone 
+or computer supports QR attendance. Printing is optional for operational reports. A 
+dedicated
+ 
+POS
+ 
+terminal
+ 
+or
+ 
+receipt
+ 
+printer
+ 
+is
+ 
+not
+ 
+required.
+Component
+Practical baseline 
+(indicative)
+Higher-capacity 
+example
+Purpose
+ 
+and 
+limitations
+Local storage
+500 GB available
+500 GB SSD or 
+higher
+For local development 
+files and browser 
+operations; no storage 
+minimum has been 
+benchmarked.
+
+PAGE 37 29
+Component
+Practical baseline 
+(indicative)
+Higher-capacity 
+example
+Purpose
+ 
+and 
+limitations
+Memory (RAM)
+8
+ 
+GB
+ 
+RAM 
+(example)
+16 GB RAM or 
+higher (example)
+Example workstation 
+capacities only; no 
+minimum
+ 
+client-
+memory requirement 
+has been measured.
+Processor (CPU)
+Intel Core i3-class 
+(example)
+Intel Core i5-class 
+or
+ 
+equivalent 
+(example)
+Example workstation 
+processors
+ 
+only; 
+system performance 
+has
+ 
+not
+ 
+been 
+benchmarked on these 
+configurations.
+Operator 
+computer
+Browser-capable 
+computer
+Camera-capable 
+computer
+Used for browser-
+based member and 
+administrative 
+workflows;
+ 
+no 
+hardware performance 
+threshold has been 
+established.
+Front-desk 
+Device
+Browser-capable 
+computer
+Computer
+ 
+with 
+supported camera
+Supports counter entry 
+and QR attendance; 
+dedicated
+ 
+POS 
+hardware is not 
+required.
+Printer
+Optional
+Available
+ 
+office 
+printer
+Optional printing of 
+operational reports; 
+receipt printing is not a 
+requirement.
+
+PAGE 38 30
+           The hardware requirements describe practical development and operating 
+equipment rather than benchmarked minimum performance. A browser-capable computer 
+and stable internet connection support the main system; a supported camera-enabled phone 
+or computer supports QR attendance. Printing is optional for operational reports. A 
+dedicated POS terminal or receipt printer is not required.
+Data Process Modeling
+The data-process model follows information from an actor, through an authorized 
+system function, to the records it reads or changes. Applicant registration, member renewal, 
+and active-member plan-change requests are reviewed before approval updates the 
+applicable member and records the payment and membership-history event. Attendance 
+scans are checked against the member and any open visit before timestamps and operator 
+identities are stored. Product sales read catalog and stock data, save transaction lines, and 
+deduct stock. Report Generation reads selected operational records and saves a structured 
+report snapshot and generation details in reports. Activity Log Management reads and 
+filters configured event records; operational and security workflows write those events 
+through configured database triggers and functions.
+Component
+Practical baseline 
+(indicative)
+Higher-capacity 
+example
+Purpose
+ 
+and 
+limitations
+Smart
+ 
+Phone/ 
+Tablet
+Supported camera 
+enabled device
+Camera with clear 
+focus and current 
+browser support
+Camera
+ 
+requires 
+access
+ 
+permission 
+browser and a secure 
+browser
+ 
+context. 
+Phone attendance also 
+requires administrator 
+and managed pairing
+
+PAGE 39 31
+Diagrams
+The diagrams answer different design questions: the context diagram shows the 
+system boundary and its actors; the Level 1 DFD traces actor inputs through processes to 
+data stores; the use-case diagram summarizes role permissions; and the physical ERD 
+shows declared table relationships. Interface figures are prototypes, while the Gantt chart 
+records a planned schedule. No one diagram replaces the implementation or its 
+authorization rules.
+Read the diagrams together to follow the same operation at different levels. For 
+example, a member renewal begins as an authenticated request, enters the pending-request 
+review process, and on approval updates the application, member dates, history, and 
+transaction records. The diagrams describe the documented design; the workflow 
+explanations and data dictionary identify its implementation boundaries and current limits.
+            Figure 2 is the context diagram. It contains one process, numbered 0, representing 
+IronGrind and three external actor groups: Member / Applicant, Administrator, and 
+Authorized Staff. Databases, authentication services, and phone-pairing storage remain 
+internal to the system boundary.
+            The Member/Applicant provides inputs such as sign-in credentials, registration 
+details, membership applications, renewal or active-member plan-change requests, and 
+profile updates. A plan change is paid for at the gym and requires staff or administrator 
+approval. In return, the system provides outputs including authentication results, 
+application statuses, membership details, attendance history, the active product catalog, 
+and account information.
+            The Administrator provides application review decisions, membership and 
+inventory updates, sales entries, staff account controls, phone-pairing administration, and 
+report or activity-log queries.
+            The system returns the corresponding records, status confirmations, account 
+information, activity logs, and reports. Authorized staff provide attendance scans, walk-in 
+registration details, direct renewal and plan-change inputs, online request decisions, and 
+product sales entries; they receive only the confirmations and records permitted for thei
+
+PAGE 40 32
+Context Diagram
+Figure 2. Context - Gane-Sarson
+           Figure 2 defines the external boundary of the IronGrind Membership and 
+Operations Management System using a Gane-Sarson context diagram. Process 0 
+represents the system as a single unit, while the rectangles identify its three external 
+user groups: Member / Applicant, Administrator, and Authorized Staff. Each 
+directed arrow describes information entering or leaving the system. An arrow 
+pointing toward Process 0 represents submitted data or a request; an arrow pointing 
+toward an external entity represents information or a result returned to that user 
+group. The diagram provides an overview of responsibilities and information 
+exchange, rather than the sequence of screens, database operations, or 
+implementation steps.                  
+
+PAGE 41 33
+ 
+The Member / Applicant entity combines two stages of the customer relationship: a person 
+applying for membership and an existing member using personal account services. Its 
+incoming flow consists of credentials, registration details, renewal and plan-change 
+requests, and permitted profile changes. A member may request a plan change only while 
+the membership is active; the member pays at the gym, and the change takes effect only 
+after authorized review. Registration details describe the information submitted for review; 
+submission alone does not mean that membership has been approved. Renewal requests 
+concern an existing membership and must be reviewed before their result is applied. 
+Permitted profile changes concern the signed-in member's own editable personal 
+information and do not include authority to approve requests, alter product stock, record 
+sales, or modify another member's account.         
+           The corresponding outgoing flow returns sign-in and application results, the 
+member's own membership information and QR code, attendance history, and the active 
+product catalog. Access results indicate whether account access is permitted, while 
+application results communicate the recorded review status. Membership information 
+enables the member to check the plan, status, and applicable membership dates. The QR 
+code supports identification during an authorized operator's attendance scan; showing the 
+QR code does not give the member attendance-recording privileges. Attendance history is 
+limited to the member's own visits. The catalog allows products to be viewed, while 
+product-sale entries are handled through the administrator or authorized staff workflow 
+rather than through a member checkout process. 
+           The Administrator entity exchanges credentials, application and renewal review 
+decisions, membership operations, product and stock updates, product-sale entries, staff-
+account controls, phone-pairing controls, and report or activity-log queries. These are 
+separate authorized requests rather than one combined transaction. Phone-pairing controls 
+concern the attendance camera connection only. Website trusted-browser and authenticator 
+verification are a separate website-login security workflow; they neither authorize nor 
+replace the attendance scanner's independent operator session. Queries retrieve 
+information; they do not themselves change the underlying business records.
+
+PAGE 42 34
+           The system returns administrator access results, operation confirmations, member 
+and staff information, phone-pairing states, reports, and recorded activity. The return flow 
+lets the administrator confirm a submitted operation or inspect information within the 
+permitted scope. Viewing an existing member personal profile remains read-only. 
+Membership approval, renewal, and plan changes are operational responsibilities and do 
+not authorize editing that member's personal profile. The scanner's password-based 
+operator session is deliberately separate from the administrator's website trusted-browser 
+session, so a scanner sign-in does not silently transfer or revoke website access.
+           The Authorized Staff entity exchanges credentials, counter details, request-review 
+decisions, QR scans, and product-sale entries. After staff identity and active-account status 
+have been verified, the permitted tasks include walk-in member registration, limited 
+member lookup for counter transactions, direct renewal, active-member plan changes, 
+review of online registration, renewal, and plan-change requests after confirming payment 
+at the gym, attendance scanning, and product-sale recording. A member lookup supplies 
+the limited details needed to select the correct person for an authorized transaction; it is not 
+general access to the member's personal profile. Staff review decisions are based on the 
+request information made available by the staff interface. The QR scan flow submits a 
+member identifier for the system to validate and record the applicable attendance result. 
+          The system returns staff access results, pending-request information or status, 
+counter-operation results, scan results, permitted attendance records, and the staff 
+operator's own product-sale records. These outputs support the assigned task and allow its 
+result to be checked. Staff access does not include viewing or editing existing member 
+records, maintaining inventory, administering staff accounts or phone pairings, or opening 
+administrator reports and activity logs. The narrower staff outputs distinguish the staff 
+workspace from the administrator workspace even when both roles can initiate a supported 
+membership or attendance operation. The diagram represents these information exchanges; 
+authentication, role checks, database policies, and authorized functions enforce the access 
+boundaries in the implementation.                  
+        Walk-in customers are not drawn as a separate direct system user because an 
+administrator or authorized staff operator enters their counter transactions. The customer 
+
+PAGE 43 35
+supplies the relevant details to that operator, who submits the supported system entry and 
+receives its confirmation. A saved sale or membership transaction is an internal operational 
+record; the confirmation does not establish that the system issues a customer receipt. 
+Likewise, the context diagram's arrows represent information exchange rather than a 
+physical payment channel, an online payment gateway, or the transfer of goods. 
+           Figure 3 presents the seven-process Level 1 DFD in Gane-Sarson notation. It 
+decomposes the system into Membership Management (1.0), User Account Management 
+(2.0), Attendance Management (3.0), Products and Inventory Management (4.0), Sales 
+Management (5.0), Report Generation (6.0), and Activity Log Management (7.0), 
+following the seven functional groups in Requirements Tables 1-3 and the use-case 
+diagram.
+
+PAGE 44 36
+Data Flow Diagram
+1.0
+2.0
+3.0
+4.0
+5.0
+6.0
+7.0
+Figure 3. Level 1 Data Flow Diagram - Gane-Sarson
+
+PAGE 45 37
+          Figure 3 presents the Level 1 data flow of IronGrind V2. The three external users 
+are the Member / Applicant, Authorized Staff, and Admin. Processes 1.0 to 7.0 handle the 
+main system activities, while D1 to D13 identify the public data stores. Each arrow shows 
+what information moves into a process, what the process reads from a store, or what it 
+saves there.
+          In Process 1.0, Membership Management receives registration, renewal, and plan-
+change details from the member or applicant and a review decision from the admin. It 
+reads an existing plan from D3 (membership_plans) and saves new plan information to 
+D3. It reads earlier events from D4 (membership_history) and saves new request, 
+renewal, plan-change, or expiry events to D4. D9 (member_archives) holds earlier 
+member details that the process can retrieve or preserve. Approved member information 
+then moves from Process 1.0 to Process 2.0.
+          Process 2.0, User Account Management, receives approved member information 
+from Process 1.0 and permitted profile or account information from authorized staff and 
+the admin. It reads existing administrator and staff records from D1 
+(authorized_accounts) and saves new account records there. It also reads existing member 
+records from D2 (members) and saves new member records to D2. The active 
+membership information needed for a visit then moves from Process 2.0 to Process 3.0.
+          Process 3.0, Attendance Management, receives active membership information and 
+visit or control data from the admin. It reads existing visits from D5 (attendance) so a 
+member can be checked in or out correctly, then saves the new visit data to D5. D6 
+(devices) holds paired-phone information used when a phone camera performs a scan. 
+The attendance record remains in D5 whether the visit was recorded with a paired phone 
+or another supported scanner.
+         Process 4.0, Products and Inventory Management, receives price and stock-quantity 
+updates from the admin. It reads current product details from D8 (products) and saves 
+updated product details there. It reads existing stock batches from D7 (product_batches) 
+and saves batch updates to D7, including stock and expiry information. Product and 
+available-stock information then moves from Process 4.0 to Process 5.0 for a sale.
+
+PAGE 46 38
+          Process 5.0, Sales Management, receives walk-in sale information from authorized 
+staff or the admin and product or stock information from Process 4.0. It reads existing 
+transactions from D10 (sales) and saves each new transaction to D10. It reads existing 
+line items from D11 (sale_items) and saves the products or membership plans included in 
+the new transaction to D11. These stored transactions provide the sales information used 
+for reporting.
+          Process 6.0, Report Generation, receives the admin's report filters. It combines the 
+membership summary, attendance summary, and sales summary shown in the diagram to 
+prepare a report. It saves the generated report in D12 (reports) and can read an earlier 
+saved report from D12. The report contains the selected period and the records or 
+summaries used to produce its results.
+          Process 7.0, Activity Log Management, receives log filters from the admin. It reads 
+existing records from D13 (activity_logs) for review and shows a new log record being 
+saved to D13. This store keeps a history of recorded system actions. Together, D1 to D13 
+show where the main account, membership, attendance, inventory, sales, report, and 
+activity information is retrieved and stored.
+
+PAGE 47 39
+Use Case Diagram
+IronGrind
+User Account Management
+Membership Management
+Attendance Management
+Products and Inventory Management
+Sales Management
+Report Generation
+Activity Log Management
+Member / Applicant
+Authorized Staff
+Administrator
+Figure 4. Use Case Diagram
+Figure 4 presents seven function-level use cases consistent with Tables 1-3: User 
+Account Management, Membership Management, Attendance Management, Products and 
+Inventory Management, Sales Management, Report Generation, and Activity Log 
+Management. The rectangle identifies the IronGrind system boundary; the ovals identify 
+broad capabilities. The external actors are Member / Applicant, Authorized Staff and 
+Administrator. Related operations remain subfunctions within these groups.
+
+PAGE 48 40
+The diagram contains sixteen plain actor-to-use-case associations: four for Member 
+/ Applicant, five for Authorized Staff and seven for Administrator. The solid, undirected 
+lines indicate participation, not data movement, screen navigation or processing order. 
+Crossings do not create relationships. No include, extend or actor-generalization 
+relationship is asserted. Participation does not authorize every subfunction within an oval.
+Member / Applicant participates in User Account Management, Membership 
+Management, Attendance Management, and Products and Inventory Management. 
+Applicants submit registration details and check their own request status. Registered 
+members use their permitted account/profile features, membership requests, QR and visit 
+history and browse active products. This actor is not connected to Sales Management, 
+Report Generation or Activity Log Management; being a paying customer does not grant 
+operator access.
+Authorized Staff participates in User Account Management, Membership 
+Management, Attendance Management, Products and Inventory Management, and Sales 
+Management. Administrator participates in all seven use cases. Staff participation covers 
+sign-in, authorized request review, counter membership services, attendance, catalogue 
+access and product-sale recording/review of their own sales. Staff do not gain general 
+member-profile access, inventory maintenance, staff-account controls, pairing 
+administration, reports or activity-log review. Administrators view member personal 
+information without editing their personal details.
+User Account Management combines login, logout, role-based access and 
+permitted account/profile operations. Website administrator access includes trusted-
+browser proof, TOTP enrollment/replacement, eligible current-session approval when 
+available, fresh authenticator verification and explicit trust revocation. Member browser 
+registration and approval remain part of member access. Scanner operators use a separate 
+password-based attendance session; scanner handoff and recovery do not transfer website 
+dashboard access. Security scenarios do not create additional organizational actors.
+Membership Management combines applications, counter registration, renewals 
+and active-member plan changes. Applicants and members submit required registration, 
+health, plan or request details and receive their own status. Staff and administrators review 
+
+PAGE 49 41
+submitted forms, confirm applicable in-person payment and approve or reject requests. 
+Server-side operations recheck operator permission and pending state and prevent repeat 
+processing. Successful transactions create or update the applicable member, membership, 
+request, history and payment records. Membership plans may offer promotional prices 
+during set dates, and the applied discount is stored with the paid sale item.
+Account/profile permissions remain distinct within User Account Management. 
+Administrators control supported staff-account access and view member records without 
+editing personal details. Members update only their own permitted personal information. 
+Staff participate through their own sign-in/access workflow. Limited member lookup and 
+submitted-form review belong to authorized Membership Management services; they do 
+not provide a general existing-member profile viewer or editor.
+Counter registration, direct renewal and direct active-plan change are Membership 
+Management subfunctions rather than User Account Management operations. They remain 
+separate processing paths from online request review. An active renewal extends from the 
+current expiry; an expired renewal starts on the approval or applicable counter-processing 
+date. An approved plan change replaces the plan and dates from the approval or applicable 
+counter-processing date. Members cannot approve their own requests or directly edit 
+membership dates.
+Attendance Management has different member and operator responsibilities. 
+Members display their own QR and view their own visits; they cannot record attendance. 
+Operators scan member QRs, while staff may search by member name/Gmail, select the 
+matching record and explicitly submit attendance. Searching alone does not record a visit 
+or grant profile access. The unique member identifier and current visit state are validated 
+before check-in/check-out is recorded. Phone pairing is administrator-managed and 
+separate from scanner installation and operator sign-in. A check-in and check-out share one 
+attendance record, which links to a device when a paired phone is used.
+Products and Inventory Management combines catalog browsing with 
+administrator maintenance. Members browse active products, and staff access product 
+information for sales tasks. Only administrators maintain product details, prices, units, 
+stock quantities, and active status. The system applies configured low-stock alert levels 
+
+PAGE 50 42
+based on product type and unit; administrators cannot change these thresholds in the 
+Inventory interface. The three actor associations do not grant staff inventory-editing rights 
+or provide an online member checkout. The system tracks stock and expiry dates by 
+product batch, and the admin can see batches near expiry or already expired. Products may 
+offer promotional prices during set dates.
+Sales Management is associated with Administrator and Authorized Staff. 
+Operators enter customer and product-sale details; the system validates product, unit, 
+quantity, price and stock, saves the sale/items and deducts stock. Staff review only their 
+own product sales. Membership payments created through Membership Management use 
+shared sales and sale-item records without duplicate payment entry. Members are 
+customers rather than sales operators. An internal transaction reference does not mean a 
+customer receipt is issued. A valid product or membership-plan promotion lowers the sale 
+price, and sale_items stores the discount applied.
+Report Generation and Activity Log Management are administrator-only. Reports 
+retrieve sales, sale items, attendance, members, membership history and membership 
+applications using supported periods/filters for preview, print, PDF or combined ZIP 
+export. Member status is current at generation. Activity Log Management reviews 
+operational and configured security events with filters, details and pagination. Viewing a 
+log does not perform its recorded action. Successful report-history recording creates the 
+configured generated-report activity-log entry. A saved report can identify the sales, sale 
+items, products, members, and membership_history records used through 
+reports.source_links.
+Figure 4, Tables 1-3 and Figure 3 use the same seven main function groups. The 
+use-case diagram identifies actor participation; the DFD identifies data exchanged with 
+processes and public stores; the ERD and data dictionary describe persistent records and 
+declared relationships. Prototype headings retain detailed screen groupings, which are 
+subfunctions of the same seven groups. Database policies, active-role checks, authorized 
+functions and server-side services enforce permissions; diagram associations are not access 
+controls.
+
+PAGE 51 43
+End-to-end system flow. Each protected operation begins with authentication and 
+an active-role check. Page visibility alone does not authorize a database change; database 
+policies, role-checked functions, or authorized server-side services validate privileged 
+operations.
+1. Applicant account and request. A prospective member submits an online 
+application with an email and password. Registration creates a Supabase Auth account and 
+a linked pending record in members. The member record stores the submitted details and 
+selected plan. Submission does not activate the membership; staff or the administrator must 
+review it.
+2. Review and membership activation. Authorized staff or an administrator loads 
+limited pending-request details, confirms payment at the gym, and approves or rejects the 
+request. The server checks the operator role and prevents repeat processing. A rejection 
+records the decision. Approval updates the existing pending member record and its 
+membership dates, then records the payment in sales and sale_items and the applicable 
+event in membership_history. Renewal and plan-change requests are also kept in 
+membership_history.
+3. Member self-service. A member signs in with email to view their own 
+membership, progress, QR code, attendance history, and active catalog. They may update 
+permitted personal details and submit a renewal request. A member can access only their 
+own records; administrator profile viewing is read-only, and staff have no member-profile 
+viewing or editing permission.
+4. Counter and attendance operations. Administrator and staff walk-in registration 
+collect first name, optional middle initial and last name, combine them into the existing 
+full-name value, and submit the membership details to an authorized service. Direct 
+renewal and active-plan change use limited lookup rather than a profile screen; staff 
+confirm the selected member, current plan, payment amount and replacement dates before 
+saving. Attendance uses a member QR or staff name/Gmail lookup with explicit selection. 
+The service checks the member and open visit before recording check-in/out and the 
+responsible operator. An earlier-date visit without check-out is shown as Incomplete 
+
+PAGE 52 44
+without inventing an exit time. Phone pairing, operator authentication and PWA installation 
+are separate steps.
+5. Products, sales, and oversight. Administrators maintain the catalog, prices, 
+product units, stock, and active state. Members and staff read only the catalog permitted 
+for their role. When an operator records an in-person product sale, the service validates the 
+item, unit, and available stock, saves the sale and line item, and deducts the quantity. 
+IronGrind records payment at the gym but does not issue a customer receipt. Staff may 
+review their own product sales. Administrators separately generate reports and read filtered 
+activity logs; the log viewer does not perform the logged operations.
+1. Authenticate Account
+Supabase Auth verifies credentials. Members sign in with the email address on their 
+account; staff and administrators use their assigned usernames. Member registration 
+collects an email and password, not a separate username, and the member dashboard 
+displays the member's full name. The account role and active-account state determine 
+administrator, staff, or member access, with protected operations checked by server-side 
+authorization. New member registration uses a visible password-strength indicator and 
+blocks passwords that do not meet the Strong requirements: 8 to 128 characters, uppercase 
+and lowercase letters, at least one digit, and at least one symbol. Confirmation must match 
+the selected password. Auth and the member-creation service enforce the password policy 
+on the server; staff-account creation uses a minimum of 12 characters with the same 
+character requirements. Existing sign-in forms continue to accept account credentials 
+without imposing registration validation on login.
+Administrator device authorization is part of the website User Login workflow 
+rather than an additional main function. For the administrator website dashboard, password 
+authentication creates an Auth session but trusted-browser proof and, when required, TOTP 
+complete the website authorization process. The attendance scanner is deliberately 
+separate: an authorized administrator or staff account signs in there using the same 
+credentials into a password-based attendance session. The scanner does not use website 
+trusted-browser proof or TOTP, and its scanner-to-scanner approval occurs only between 
+scanner sessions.
+
+PAGE 53 45
+First registration and return visits. The genuine administrator privately enrolls a 
+TOTP authenticator when required and verifies a fresh code to register the first trusted 
+browser. The browser creates an ECDSA P-256 key pair and retains a non-extractable 
+private CryptoKey in IndexedDB; the server stores the public JWK. Trust lasts thirty days 
+from registration. A later password login in the same browser and origin proves possession 
+of that key automatically, without requesting a code on every login. Routine reuse does not 
+extend the trust period. This is browser-profile trust, not a hardware identity: a different 
+browser, origin, cleared storage or unavailable key can require registration again. 
+Replacement while another trusted website session is active. A different browser 
+submits a session-bound approval request after password verification. The currently active 
+trusted browser receives an in-website notification and may approve or deny it. The 
+requesting browser must then complete fresh TOTP verification and sign its server-issued 
+challenge. Approval alone does not authorize access. A successful server transaction 
+replaces the trusted website key and revokes the previous dashboard scope; cancellation, 
+denial, or failed verification preserves the previous trust. The independent attendance-
+scanner scope is not revoked by website trusted-browser replacement. Requests expire after 
+two minutes, and signing challenges after ten minutes.
+Availability, logout and recovery. The application polls for approval notifications 
+while the trusted page is active; a heartbeat within two minutes determines whether an 
+eligible approving session is recently active. This is not SMS, operating-system push, or 
+proof that a physical device is online. When no eligible approving session is available, 
+fresh authenticator verification provides the implemented replacement path. Normal logout 
+retains browser trust, while Log out and forget this device revokes it. Lost authenticator 
+access requires verified project-owner recovery. There is no password-only bypass or 
+custom backup-code recovery. Device-signature authorization does not itself change the 
+Auth JWT assurance level to AAL2.         
+Implementation and evidence. admin-device-trust.js coordinates website browser-
+key proof, admin-device-approval.js handles website approval notifications, and admin-
+mfa.js performs website enrollment and fresh authenticator verification. Attendance-
+scanner login, scanner handoff approval, and inactive-session recovery use separate 
+
+PAGE 54 46
+scanner code and database functions. Database policies and session guards enforce the 
+relevant boundary independently of visible dialogs. Repository migration history and 
+recorded CLI output distinguish applied database migrations from pending frontend or 
+physical-device acceptance checks. They do not establish successful two-browser transfer, 
+authenticator use, multi-phone scanning, or matching Vercel frontend deployment without 
+separate recorded validation.         
+Usernames and email addresses are checked for duplicates without regard to 
+capitalization or surrounding spaces. Registration shows availability feedback and rejects 
+identifiers already in use; server checks support this validation. Website dashboard and 
+attendance-scanner sessions are tracked as separate scopes. Website trusted-browser 
+replacement affects the dashboard scope only; a scanner sign-in, handoff, or recovery is 
+governed by the separate attendance session and does not transfer or revoke website access. 
+Online pages check ownership on their documented interval and also on resumption or 
+reconnection. Trust transfer and explicit forget-device revocation are website administrator 
+security controls, not scanner-session controls.
+2. Register and Submit Membership Application. An applicant creates an account 
+using an email address and password, then submits personal and health information for 
+review by authorized staff or the administrator. Name fields accept names containing letters 
+and reject numeric characters.
+3. Review Membership Applications. Authorized staff and the administrator review 
+pending application summaries and approve or reject requests according to the gym's 
+criteria, confirming in-person payment before approval.
+4. Create or Link Member Account. Online registration creates an Auth account 
+linked to a pending members record before review. Approval updates that record. Direct 
+walk-in registration uses a server-side Edge Function to create the appropriate Auth 
+account, members record, and payment records in sales and sale_items.
+5. View Application status at Login. The User can check the current status of their 
+membership application when signing in to see if it is pending, approved, or rejected.
+
+PAGE 55 47
+6. View Membership Dashboard. This function allows the User to access their 
+personalized dashboard, displaying their active membership plan, time-based progress, and 
+their unique QR code.
+7. User Account Management. The administrator can view member records but 
+cannot update their personal details. Only members update their own permitted personal 
+profile fields. Administrator membership operations, staff-account controls, and 
+membership-history review are separate from personal-profile editing. Staff have no 
+general member-profile viewing or editing function; limited lookup is available only inside 
+authorized membership and attendance operations.
+8. Record Membership Attendance. An administrator or authorized staff operator 
+scans a member QR using a supported camera. Staff can also search by member name or 
+Gmail, select the matching member and record attendance. The service validates the 
+supplied member identifier and visit state, records check-in/out and the responsible 
+operator, and returns the result.
+9. View Personal Attendance History. A member can view their own visit dates and 
+recorded check-in and check-out times. A visit without a recorded check-out does not 
+display an invented exit time.
+10. View and Update Own Profile. A member can view their own profile and update 
+permitted personal details. The administrator may view member records but cannot edit 
+them. Staff have no access to member profile viewing or editing.
+11. Browse Active Product Catalog. The User can view the available supplements 
+and merchandise sold by the gym.
+12. Manage Products and Inventory. The Admin can add, update, and monitor the 
+product catalog, ensuring that merchandise stock quantities and supplement details are 
+accurate. Stock is kept by batch with an expiry date, and the admin can see batches that are 
+near expiry or expired.
+Low-stock policy and catalog organization. The administrator inventory view 
+separates selling price from stock on hand and shows low-stock alerts in the configured 
+stock unit. Powder alerts use 1,000 g for protein; 250 g for creatine, pre-workout, amino-
+
+PAGE 56 48
+acid and vitamin powders; and 500 g for other powders. Liquid alerts use 1,000 ml; 
+individually sold capsules/tablets use 30 pieces; boxed supplements use four boxes; other 
+supplement items use ten items; and merchandise uses four items per product/size. Product 
+form and sale unit take precedence over supplement type. Pounds and ounces are converted 
+before comparison, so the same physical quantity has the same alert status regardless of 
+entry unit. Values at or below the threshold trigger an alert; zero stock is distinguished as 
+unavailable. Thresholds are starting policy values in application code, not stored threshold 
+columns or demand-based reorder forecasts. Staff catalog sections separate Supplements 
+into Powders, Capsules, Tablets, Liquids/drinks and Other, with Merchandise separately. 
+Saved form metadata determines grouping; legacy gram or milliliter products can use a 
+unit-based fallback, while an unidentified form remains Other. 
+13. Record Product Sale. An administrator or staff operator records an in-person 
+product purchase, with validated quantities, saved sales and line items, and corresponding 
+stock deduction. Staff can review their own product-sale records. No receipt provision is 
+included in the documented operating process. The sale item keeps any discount applied 
+during a valid promotion.
+14. Submit Membership Renewal Request. This function allows a member to 
+submit a renewal request at any time, subject to approval by authorized staff or the 
+administrator. If approved while the membership is active, the new membership duration 
+is added after the current expiry date. If approved after expiration, the renewed period 
+begins on the approval date.
+15. View Dashboard and Operational Reports. The Admin can view a summarized 
+dashboard showing active members, daily sales, and attendance, as well as access specific 
+operational reports.
+16. Export Reports. This function allows the Admin to generate, download, or print 
+detailed reports for record-keeping and business analysis.
+17. Activity Logs and Related Administration. The administrator reviews recorded 
+activity through Activity Log Management. Staff-account changes are performed under 
+User Account Management; phone-pairing changes are performed under Attendance 
+Management. Database triggers and explicit security functions create the corresponding 
+
+PAGE 57 49
+log entries, while the log viewer only reads and filters them. Business approval or expiry 
+email notifications are not included as implemented use cases.
+Expanded audit coverage and presentation. Operational writes continue to generate 
+database audit events. The security extension adds server-recorded failed credential 
+attempts and rate-limit rejections, member and scanner session events, successful password 
+updates, recovery requests and report-export requests. Failed attempts are attributed to an 
+unverified visitor rather than assumed to be the account owner. Password-change events 
+identify the affected account without storing its password or hash in the activity log; the 
+authenticated actor is used when available, otherwise the authentication service is shown. 
+Recovery requests do not prove that the requester owns an account or that an email was 
+delivered. Report export means a request, not verified browser-download completion. The 
+administrator viewer keeps action labels distinct from descriptions and places technical 
+identifiers and changed-field names inside expandable Details. Account, grouped category, 
+action and Philippine date-range filters operate with server-side pagination. Searches and 
+routine page views are not comprehensively logged. Database and Edge Function 
+deployment, plus enabled Auth database audit storage for recovery requests, are required 
+for this expanded coverage.
+
+PAGE 58 50
+Entity Relationship Diagram
+Figure 5. Public-schema Entity Relationship Diagram
+
+PAGE 59 51
+        Figure 5 shows the main tables and relationships in the IronGrind V2 database. This 
+simplified ERD presents selected attributes from 13 tables. The members table stores 
+member information and current membership details, while membership_plans defines 
+the available plans and promotional rates. The membership_history table records events 
+such as requests, renewals, plan changes, and expiration. The member_archives table 
+preserves earlier member information for reference.
+       The attendance table records member check-ins and check-outs. It connects to 
+devices when a paired phone is used for scanning. The authorized_accounts table stores 
+administrator and staff accounts, while activity_logs records actions associated with 
+accounts, members, or devices.
+       For inventory, products stores general product information and promotional prices, 
+while product_batches tracks the stock and expiry date of each batch. Each transaction is 
+stored in sales, and its products or membership plans are listed in sale_items. This allows 
+one sale to contain multiple items and records the discount applied to each item.
+      Finally, reports stores generated report details. Its source_links field can identify the 
+sales, sale items, products, members, and membership history records used in a report. 
+These are logical references rather than separate foreign key lines in the diagram. 
+Separating these records helps the system track current information, past events, stock 
+batches, and transactions without storing them all in one table.
+      The database follows normalization principles. Every table has a primary key, and 
+plan, product, and batch details are stored once and linked by ID instead of being 
+repeated in other tables. Prices and discounts are saved with each sale or membership 
+record so past records do not change when current prices change. Some flexible fields, 
+such as member profile details, fitness goals, health conditions, report source links, and 
+activity details, use JSONB or array columns. These are kept for flexibility and are not 
+separated into their own tables.
+
+PAGE 60 52
+Data Dictionary
+This data dictionary lists the 13 public tables in the current IronGrind V2 Supabase 
+schema. It explains the fields shown in the database, including fields omitted from the 
+simplified ERD.
+Each table shows the field name, type, length, key, and meaning. In Length, 150 
+means up to 150 characters. For numbers, 12,2 means 12 total digits with 2 decimal places. 
+N/A means no length is needed.
+PK is the main ID of a row. FK links to another table. UQ means the value must be 
+unique. A blank Key cell means no key rule. The Meaning column explains what each field 
+stores and where an FK links.         
+Table 6: authorized_accounts
+Field
+Type
+Length
+Key
+Description
+id
+uuid
+-
+PK
+Unique ID of this row.
+auth_user_id
+uuid
+-
+FK/
+UQ
+ID of this person in the sign-in system. Links to the 
+sign-in account.
+full_name
+varchar
+150
+Full name of the person.
+username
+varchar
+50
+UQ
+Name admin or staff enters to sign in. Must be 
+unique even if letters have different case.
+role
+varchar
+20
+Admin or staff role.
+is_active
+boolean
+-
+Shows if this record can still be used.
+created_at
+timestamptz
+-
+When this record was created.
+phone_number
+varchar
+20
+Phone number of the admin or staff member.
+gender
+varchar
+30
+Gender of the admin or staff member.
+email
+varchar
+254
+UQ
+Email address. Must be unique even if letters have 
+different case.
+Table 7: membership_plans
+Field
+Type
+Length
+Key
+Description
+id
+uuid
+-
+PK
+Unique ID of this row.
+name
+varchar
+100
+Name of the plan or product.
+price
+numeric
+12,2
+Normal price of the membership plan.
+
+PAGE 61 53
+Field
+Type
+Length
+Key
+Description
+duration_days
+integer
+-
+Number of days the plan lasts.
+is_active
+boolean
+-
+Shows if this record can still be used.
+promo_price
+numeric
+12,2
+Lower price offered during a promotion.
+promo_starts_at
+timestamptz
+-
+When the promotion starts.
+promo_ends_at
+timestamptz
+-
+When the promotion ends.
+Table 8: members
+Field
+Type
+Length
+Key
+Description
+id
+uuid
+-
+PK
+Unique ID of this row.
+auth_user_id
+uuid
+-
+FK/
+UQ
+ID of this person in the sign-in system. Links to the 
+sign-in account.
+full_name
+varchar
+150
+Full name of the person.
+email
+varchar
+254
+UQ
+Email address. Must be unique even if letters have 
+different case.
+username
+varchar
+50
+UQ
+Older member username; members sign in with 
+email. Must be unique even if letters have different 
+case.
+mobile
+varchar
+20
+Member phone number.
+date_of_birth
+date
+-
+Member birth date.
+sex
+varchar
+30
+Member sex.
+application_status
+varchar
+30
+Whether the application is pending, approved, or 
+rejected.
+applied_at
+timestamptz
+-
+When the member applied.
+reviewed_at
+timestamptz
+-
+When staff reviewed the request.
+reviewed_by
+uuid
+-
+FK
+Staff account that reviewed the request. Links to 
+authorized_accounts.
+plan_id
+uuid
+-
+FK
+Membership plan linked to this row. Links to 
+membership_plans.
+start_date
+date
+-
+Day the membership starts.
+expiry_date
+date
+-
+End date of the current membership.
+membership_status
+varchar
+30
+Current state of the membership.
+
+PAGE 62 54
+Field
+Type
+Length
+Key
+Description
+profile_details
+jsonb
+Variable
+Older profile details; a copy is kept in 
+member_archives.
+emergency_name
+varchar
+150
+Name of the person to call in an emergency.
+emergency_relations
+hip
+varchar
+50
+How the emergency contact is related to the 
+member.
+emergency_mobile
+varchar
+20
+Phone number of the emergency contact.
+emergency_legacy_c
+ontact
+text
+Variable
+Older emergency contact text kept for reference.
+height
+numeric
+8,2
+Member height.
+height_unit
+varchar
+10
+Unit used for height.
+weight_kg
+numeric
+8,2
+Member weight in kilograms.
+fitness_goals
+text[]
+Variable
+List of member fitness goals.
+health_conditions
+text[]
+Variable
+List of health conditions the member reported.
+other_medical_condit
+ions
+text
+Variable
+Other medical information the member entered.
+requested_price
+numeric
+12,2
+Price quoted when the member applied.
+requested_start_date
+date
+-
+Start date the member asked for.
+requested_expiry_dat
+e
+date
+-
+End date the member asked for.
+signature_path
+text
+Variable
+Where the member signature file is stored.
+Table 9: membership_history
+Field
+Type
+Length
+Key
+Description
+id
+uuid
+-
+PK
+Unique ID of this row.
+member_id
+uuid
+-
+FK
+Member this row belongs to. Links to members.
+event_type
+varchar
+50
+What happened to the membership.
+plan_id
+uuid
+-
+FK
+Membership plan linked to this row. Links to 
+membership_plans.
+start_date
+date
+-
+Day the membership starts.
+expiry_date
+date
+-
+Day the membership ends.
+amount
+numeric
+12,2
+Amount for this membership event.
+
+PAGE 63 55
+Field
+Type
+Length
+Key
+Description
+recorded_by
+uuid
+-
+FK
+Staff account that saved this record. Links to 
+authorized_accounts.
+recorded_at
+timestamptz
+-
+When this event was saved.
+details
+jsonb
+Variable
+Extra information about this event.
+request_type
+varchar
+50
+Kind of request: registration, renewal, or plan 
+change.
+request_status
+varchar
+30
+Whether the request is pending, approved, or 
+rejected.
+reviewed_at
+timestamptz
+-
+When staff reviewed the request.
+reviewed_by
+uuid
+-
+FK
+Staff account that reviewed the request. Links to 
+authorized_accounts.
+Table 10: devices
+Field
+Type
+Length
+Key
+Description
+id
+uuid
+-
+PK
+Unique ID of this row.
+device_label
+varchar
+100
+Name given to this phone or scanner.
+paired_by
+uuid
+-
+FK
+Staff account that paired the phone. Links to 
+authorized_accounts.
+paired_at
+timestamptz
+-
+When the phone was paired.
+session_token_hash
+varchar
+64
+UQ
+Protected code used to recognize the paired phone.
+expires_at
+timestamptz
+-
+When the phone pairing stops working.
+last_seen_at
+timestamptz
+-
+Last time the phone connected.
+revoked_at
+timestamptz
+-
+When the pairing was ended.
+created_at
+timestamptz
+-
+When this record was created.
+pairing_status
+varchar
+20
+Whether pairing is pending or complete.
+device_id
+uuid
+-
+ID sent by the paired phone.
+remember_phone
+boolean
+-
+Whether the phone stays paired.
+Table 11: attendance
+Field
+Type
+Length
+Key
+Description
+id
+uuid
+-
+PK
+Unique ID of this row.
+
+PAGE 64 56
+Field
+Type
+Length
+Key
+Description
+member_id
+uuid
+-
+FK
+Member this row belongs to. Links to members.
+time_in
+timestamptz
+-
+When the member entered the gym.
+time_out
+timestamptz
+-
+When the member left the gym.
+scan_source
+varchar
+50
+Whether check-in was manual or by QR scan.
+recorded_by
+uuid
+-
+FK
+Staff account that saved this record. Links to 
+authorized_accounts.
+phone_pairing_id
+uuid
+-
+FK
+Phone used to scan this visit. Links to devices.
+checked_out_by
+uuid
+-
+FK
+Staff account that recorded the check-out. Links to 
+authorized_accounts.
+Table 12: products
+Field
+Type
+Length
+Key
+Description
+id
+uuid
+-
+PK
+Unique ID of this row.
+name
+varchar
+150
+Name of the plan or product.
+selling_price
+numeric
+12,2
+Normal selling price of the product.
+is_active
+boolean
+-
+Shows if this record can still be used.
+promo_price
+numeric
+12,2
+Lower price offered during a promotion.
+promo_starts_at
+timestamptz
+-
+When the promotion starts.
+promo_ends_at
+timestamptz
+-
+When the promotion ends.
+category
+varchar
+50
+Supplement or merchandise.
+supplement_form
+varchar
+50
+Form of the supplement, such as powder or capsule.
+merch_type
+varchar
+50
+Type of merchandise.
+supplement_type
+varchar
+50
+Type of supplement.
+image_path
+text
+Variable
+Where the product picture is stored.
+stock_unit
+varchar
+30
+Unit used to count stock.
+sale_unit
+varchar
+30
+Unit used when selling the product.
+size
+varchar
+50
+Product size or variant.
+
+PAGE 65 57
+Table 13: sales
+Field
+Type
+Length
+Key
+Description
+id
+uuid
+-
+PK
+Unique ID of this row.
+member_id
+uuid
+-
+FK
+Member this row belongs to. Links to members.
+sold_at
+timestamptz
+-
+When the sale happened.
+recorded_by
+uuid
+-
+FK
+Staff account that saved this record. Links to 
+authorized_accounts.
+legacy_details
+jsonb
+Variable
+Older details kept for reference.
+Table 14: sale_items
+Field
+Type
+Length
+Key
+Description
+id
+uuid
+-
+PK
+Unique ID of this row.
+sale_id
+uuid
+-
+FK
+Sale this item belongs to. Links to sales.
+product_id
+uuid
+-
+FK
+Product sold; empty for a plan sale. Links to 
+products. Also used with batch_id to select a batch.
+plan_id
+uuid
+-
+FK
+Membership plan sold; empty for a product sale. 
+Links to membership_plans.
+quantity
+integer
+-
+Number of units sold.
+unit_price
+numeric
+12,2
+Price of one unit when it was sold.
+discount_amount
+numeric
+12,2
+Discount given to this item.
+legacy_details
+jsonb
+Variable
+Older details kept for reference.
+batch_id
+uuid
+-
+FK
+Stock batch used for this product sale. Together 
+with product_id, links to product_batches.
+Table 15: reports
+Field
+Type
+Length
+Key
+Description
+id
+uuid
+-
+PK
+Unique ID of this row.
+report_type
+varchar
+50
+Kind of report.
+period_start
+date
+-
+First day covered by the report.
+period_end
+date
+-
+Last day covered by the report.
+
+PAGE 66 58
+Field
+Type
+Length
+Key
+Description
+generated_by
+uuid
+-
+FK
+Staff account that made the report. Links to 
+authorized_accounts.
+generated_at
+timestamptz
+-
+When the report was made.
+legacy_details
+jsonb
+Variable
+Older details kept for reference.
+source_links
+jsonb
+Variable
+List of records used to make this report.
+Table 16: activity_logs
+Field
+Type
+Length
+Key
+Description
+id
+uuid
+-
+PK
+Unique ID of this row.
+actor_auth_user_id
+uuid
+-
+FK
+Sign-in account linked to this action. Links to the 
+sign-in account.
+action
+varchar
+100
+What was done.
+entity_type
+varchar
+100
+Kind of record affected by the action.
+entity_id
+uuid
+-
+ID of the record affected by the action.
+occurred_at
+timestamptz
+-
+When the action happened.
+details
+jsonb
+Variable
+Extra information about this event.
+actor_account_id
+uuid
+-
+FK
+Admin or staff account linked to this action. Links 
+to authorized_accounts.
+actor_member_id
+uuid
+-
+FK
+Member linked to this action. Links to members.
+device_id
+uuid
+-
+FK
+Phone or scanner linked to this action. Links to 
+devices.
+Table 17: product_batches
+Field
+Type
+Length
+Key
+Description
+id
+uuid
+-
+PK
+Unique ID of this row.
+product_id
+uuid
+-
+FK
+Product this stock batch belongs to. Links to 
+products.
+batch_code
+varchar
+50
+Code used to identify this stock batch.
+expiry_date
+date
+-
+Date this stock batch expires.
+stock_quantity
+integer
+-
+Number of units still in this batch.
+received_at
+timestamptz
+-
+When the stock batch arrived.
+
+PAGE 67 59
+Table 18: member_archives
+Field
+Type
+Length
+Key
+Description
+member_id
+uuid
+-
+PK
+Member whose earlier details are stored here. Links 
+to members.
+original_email
+varchar
+254
+Earlier email address of the member.
+original_username
+varchar
+50
+Earlier username of the member.
+emergency_contact
+jsonb
+Variable
+Older emergency contact details saved as JSON.
+profile_details
+jsonb
+Variable
+Original profile details saved before cleanup.
+archived_at
+timestamptz
+-
+When the earlier information was saved.
+profile_details_befor
+e_cleanup
+jsonb
+Variable
+Copy of profile details before cleanup.
+Forms
+The system uses registration, profile, renewal, member plan-change, inventory, 
+sales, staff-account, and phone-pairing forms. Members submit online registration or 
+renewal information and may request an active-member plan change while maintaining 
+their permitted profile details. Administrators review online requests, maintain products 
+and stock, and manage staff and pairing access. Authorized staff use counter forms for 
+walk-in registration, direct renewal, active-member plan change, and product purchases, 
+and use Requests approval for online registration, renewal, and plan-change decisions after 
+confirming in-person payment. Attendance uses camera scanning under an authorized 
+operator account. Completed payments and purchases are recorded as transactions; receipts 
+are not provided to customers. Required fields, validation, and server-side role checks 
+support consistent data entry.
+The Create Staff Account form collects first name, optional middle initial, and last 
+name in separate inputs. It formats a supplied initial with a period and combines the parts 
+into the existing full_name value; separate name columns are not introduced. The form 
+also checks username and Gmail availability, phone format, password strength, and 
+matching confirmation. Staff directory access and activation controls remain administrator-
+
+PAGE 68 60
+only. The Requests approval view separately presents pending online registration, renewal, 
+and member plan-change summaries for authorized staff and administrator decisions, with 
+in-person payment confirmation before approval.      
+Prototype
+The following figures present complete browser-interface captures for IronGrind, 
+organized by access, administrator, staff, member, and session workflows. Each figure 
+preserves the supplied screenshot and its layout. The supplied set includes full workspaces 
+and focused interface details; each image is reproduced in full as supplied. The screenshots 
+illustrate captured interface states; operational permissions follow the functional 
+requirements, use cases, and workflow descriptions.
+
+PAGE 69 61
+Figure 6. Member Login Screen
+The page offers Member and Admin / Staff login choices. Members use email and 
+password, while administrators and staff select their username-and-password login. 
+Password recovery, registration, and theme controls are also shown.
+
+PAGE 70 62
+Figure 7. Membership Registration Form
+The registration form shows personal and emergency-contact fields, plan choices, 
+health questions, agreements, a signature area, and account details.
+
+PAGE 71 63
+Figure 8. Member Dashboard
+The member dashboard shows an expired plan, membership progress, attendance 
+history, and a renewal option.
+
+PAGE 72 64
+Figure 9. Staff Attendance Workspace
+The staff attendance screen shows member lookup for check-in or check-out beside 
+the attendance history table.
+
+PAGE 73 65
+Figure 10. Staff Product Sales
+The staff product-sales page shows a sale form, recent sales, and a searchable 
+product catalog.
+
+PAGE 74 66
+Figure 11. Staff Membership Registration
+The staff membership page shows an Add Member form with personal details, 
+account fields, a plan selector, and a signature area.
+
+PAGE 75 67
+Figure 12. Staff Requests Approval
+The staff requests page lists pending applications and plan changes with View form, 
+Approve, and Reject actions.
+
+PAGE 76 68
+Figure 13. Administrator Dashboard
+The administrator dashboard shows membership totals, check-ins, low-stock items, 
+sales trends, and attendance.
+
+PAGE 77 69
+Figure 14. Active Membership Records
+The membership page lists active members with search, plan filters, and Change 
+Plan, Renew, and Details actions.
+
+PAGE 78 70
+Figure 15. Administrator QR Attendance
+The administrator attendance page shows QR scanning, phone-camera status, a 
+scanner link, and the attendance log.
+
+PAGE 79 71
+Figure 16. Administrator Inventory
+The inventory page shows product images, prices, stock levels, batch expiry details, 
+and restock or edit controls.
+
+PAGE 80 72
+Figure 17. Administrator Membership Sales
+The sales page shows membership income totals, period filters, and transaction 
+results.
+
+PAGE 81 73
+Figure 18. Administrator Reports
+The reports page shows date and scope filters, summary totals, and report preview 
+or PDF download options.
+
+PAGE 82 74
+Figure 19. Administrator Staff Accounts
+The Staff Accounts page shows a staff-creation form and a searchable staff 
+directory.
+
+PAGE 83 75
+Gantt Chart
+The Gantt chart shows the IronGrind project schedule from August 24 to 
+November 6, 2026, across eleven weeks. It groups the tasks into Planning (Weeks 
+1-4), Design (Weeks 5-8), and Development (Weeks 9-11). Assignments shown in 
+the chart include the whole team, Castro, Seripa, Gomez, and Bongcao. Figure 20.1 
+covers Weeks 1-6 and shows the Week 7 heading at the bottom; Figure 20.2 
+continues the Week 7 tasks through Week 11.
+During Planning, the team discussed possible capstone topics, identified a 
+potential client, gathered information through interviews, prepared a proposal, and 
+reviewed feedback. These tasks are assigned to the whole team. Most planning rows 
+show 100% progress, while the initial task-list row at the end of Week 4 shows 
+90%.
+During Design, the chart lists work on the initial application, layout, 
+prototype, interface improvements, and chapter writing. Castro is assigned to 
+several application and interface tasks, while Seripa is assigned to a chapter-writing 
+task. Other rows name Castro and Bongcao or the whole team. The design rows 
+mainly show 90% progress, with some Week 5 rows showing 100%.
+During Development, the chart shows backend setup, application work, 
+connecting components, integration checks, and revisions to Chapters 1-3. Gomez 
+and Bongcao appear on several development tasks; Castro, Seripa, and the whole 
+team are also assigned to other rows. These rows show 90% progress, so the chart 
+does not present this phase as fully complete. The gray and purple bar segments 
+show each task's scheduled span and its displayed progress.
+
+PAGE 84 76
+Figure 20.1 Gantt Chart - Part 1
+
+PAGE 85 77
+Figure 20.2  Gantt Chart - Part 2
+
+PAGE 86 78
+REFERENCES
+Al-Kofahi, M., Hassan, H., & Mohamad, R. (2025). DeLone and McLean 
+information systems success model: A literature review. International 
+Journal of Business Information Systems, 48(4), 452-481. 
+https://doi.org/10.1504/IJBIS.2025.145551
+Bulaclac, J. R., Pastorfide, J. M. V., Herrera, N. G., & Tambio, C. N. C. (2025). 
+Revolutionizing gym management: A QR-enabled cashless system for 
+smarter payments and tracking. Interdisciplinary Journal of 
+Information, Knowledge, and Management, 20, Article 35. 
+https://doi.org/10.28945/5650
+Dybå, T., & Dingsøyr, T. (2008). Empirical studies of Agile software 
+development: A systematic review. Information and Software 
+Technology,
+ 
+50(9-10),
+ 
+833-859. 
+https://doi.org/10.1016/j.infsof.2008.01.006 
+https://doi.org/10.1504/IJBIS.2025.145551
+Gymdesk. (2025, December 18). How a BJJ black belt built Gymdesk from nights 
+and weekends to a multi-million dollar SaaS company. 
+https://gymdesk.com/originals/gymdesk-founder-story-eran-galperin
+GYMMANAGER. (n.d.). Gym management software. Retrieved November 9, 
+2026, from https://gymmanager.io/
+GymMaster. (n.d.). Gym management software. Retrieved November 9, 2026, 
+from https://www.gymmaster.com/
+International Organization for Standardization. (2024). Information technology - 
+Automatic identification and data capture techniques - QR code bar 
+code symbology specification (ISO/IEC Standard No. 18004:2024). 
+https://www.iso.org/standard/83389.html
+National Privacy Commission. (2026, March 3). The NPC celebrates 10 years of 
+protecting data privacy of every Filipino. https://privacy.gov.ph/the-
+npc-celebrates-10-years-of-protecting-data-privacy-of-every-filipino/
+Pavlović, M. (2018, October 23). And from now on we are Agile ... (on enterprise 
+or any other projects for that matter). LinkedIn. 
+
+PAGE 87 79
+https://www.linkedin.com/pulse/from-now-we-agile-enterprise-any-
+other-projects-misa-pavlovic-/
+Republic Act No. 10173, Data Privacy Act of 2012 (2012). 
+https://lawphil.net/statutes/repacts/ra2012/ra_10173_2012.html
+Supabase. (n.d.-a). Production checklist. Retrieved November 9, 2026, from 
+https://supabase.com/docs/guides/deployment/going-into-prod
+Supabase. (n.d.-b). Row level security. Retrieved November 9, 2026, from 
+https://supabase.com/docs/guides/database/postgres/row-level-security
+Supabase. (n.d.-c). Supabase platform. Retrieved November 9, 2026, from 
+https://supabase.com/docs/guides/platform
+Supabase. (n.d.-d). User sessions. Retrieved November 9, 2026, from 
+https://supabase.com/docs/guides/auth/sessions
+Villanueva, M. C., Sevilla, S. A. S., & Verecio, R. L. (2025). Development of 
+Olympic Fitness Gym management system with integrated QR Code 
+technology. South Florida Journal of Development, 6(4), e5151. 
+https://doi.org/10.46932/sfjdv6n4-030
+

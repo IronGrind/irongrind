@@ -1,0 +1,75 @@
+IronGrind-Final-Pages.docx | Original settings in inches | 15 Letter sections, portrait
+Section  Size       Top Bottom Left Right Header Footer Break
+ 1        8.500 11.000 1.000 1.000 1.500 1.000 0.492 0.492 nextColumn
+ 2        8.500 11.000 1.000 1.000 1.500 1.000 0.492 0.492 nextColumn
+ 3        8.500 11.000 1.000 1.000 1.500 1.000 0.492 0.492 nextColumn
+ 4        8.500 11.000 1.000 1.000 1.500 1.000 0.492 0.492 nextColumn
+ 5        8.500 11.000 1.000 1.000 1.500 1.000 0.492 0.492 nextColumn
+ 6        8.500 11.000 1.000 1.000 1.500 1.000 0.492 0.492 nextColumn
+ 7        8.500 11.000 1.000 1.000 1.500 1.000 0.492 0.492 nextColumn
+ 8        8.500 11.000 1.000 1.000 1.500 1.000 0.492 0.492 nextPage
+ 9        8.500 11.000 1.000 1.000 1.500 1.000 0.492 0.492 nextPage
+10        8.500 11.000 1.000 1.000 1.500 1.000 0.250 0.250 nextPage
+11        8.500 11.000 1.000 1.000 1.500 1.000 0.492 0.492 nextPage
+12        8.500 11.000 1.000 1.000 1.500 1.000 0.492 0.492 nextPage
+13        8.500 11.000 1.000 1.000 1.500 1.000 0.492 0.492 nextPage
+14        8.500 11.000 1.000 1.000 1.500 1.000 0.492 0.492 continuous
+15        8.500 11.000 1.000 1.000 1.500 1.000 0.492 0.492 nextPage
+Fixed header distance 0.500 in. All margins and footers unchanged. No header or footer drawings.
+
+Original drawings in document order | sizes in inches | crop by side in percent
+1 anchor 4.311 x 4.214 Picture 766662938 | crop none
+2 anchor 1.125 x 1.125 Picture 997822360 | crop none
+3 anchor 1.125 x 1.125 Picture 803398822 | crop none
+4 anchor 1.097 x 1.083 Picture 1064056157 | crop none
+5 anchor 1.097 x 1.083 Picture 745507494 | crop none
+6 anchor 1.125 x 1.125 Picture 2014835518 | crop none
+7 anchor 0.583 x 0.431 Rectangle 1 | crop none
+8 anchor 0.583 x 0.431 Rectangle 1 | crop none
+9 anchor 6.417 x 2.958 Picture 1 | crop t 1.512%, b 33.247%
+10 anchor 6.526 x 3.008 Picture 1 | crop empty
+11 anchor 6.500 x 8.392 Figure 3. Adviser-approved seven-process Level 1 DFD | crop none
+12 inline 6.500 x 7.091 Graphic 1 | crop none
+13 anchor 6.402 x 7.936 Figure 5. IronGrind ERD | crop none
+14 inline 5.883 x 4.776 Picture 2 | crop l 6.66%, t 4.925%, r 7.885%, b 4.301%
+15 anchor 3.200 x 5.081 Picture 4 | crop l 4.299%, t 0.583%, r 4.961%
+16 anchor 2.804 x 5.083 Picture 3 | crop l 4.763%, r 5.055%
+17 inline 5.983 x 4.389 Picture 5 | crop l 5.873%, t 0.712%, r 5.91%, b 18.516%
+18 anchor 6.117 x 5.217 Picture 6 | crop none
+19 inline 5.917 x 5.314 Picture 7 | crop none
+20 inline 5.967 x 5.321 Picture 8 | crop none
+21 inline 5.917 x 5.190 Picture 9 | crop none
+22 anchor 6.033 x 4.900 Picture 10 | crop none
+23 anchor 6.083 x 5.350 Picture 11 | crop none
+24 anchor 6.017 x 4.633 Picture 12 | crop none
+25 inline 5.983 x 5.214 Picture 13 | crop none
+26 anchor 5.950 x 5.233 Picture 14 | crop none
+27 anchor 6.033 x 5.233 Picture 15 | crop none
+28 anchor 6.067 x 5.026 Picture 16 | crop none
+29 anchor 7.117 x 4.592 Supplied Gantt chart part 1 | crop none
+30 anchor 6.417 x 5.833 Supplied Gantt chart part 2 | crop none
+
+Fixed PDF | 87 pages | Figures and captions checked together
+Figure 1 | PDF page 24 | printed page 16
+Figure 2 | PDF page 40 | printed page 32
+Figure 3 | PDF page 44 | printed page 36
+Figure 4 | PDF page 47 | printed page 39
+Figure 5 | PDF page 58 | printed page 50
+Figure 6 | PDF page 69 | printed page 61
+Figure 7 | PDF page 70 | printed page 62
+Figure 8 | PDF page 71 | printed page 63
+Figure 9 | PDF page 72 | printed page 64
+Figure 10 | PDF page 73 | printed page 65
+Figure 11 | PDF page 74 | printed page 66
+Figure 12 | PDF page 75 | printed page 67
+Figure 13 | PDF page 76 | printed page 68
+Figure 14 | PDF page 77 | printed page 69
+Figure 15 | PDF page 78 | printed page 70
+Figure 16 | PDF page 79 | printed page 71
+Figure 17 | PDF page 80 | printed page 72
+Figure 18 | PDF page 81 | printed page 73
+Figure 19 | PDF page 82 | printed page 74
+Figure 20.1 | PDF page 84 | printed page 76
+Figure 20.2 | PDF page 85 | printed page 77
+Two chapter rectangles remain floating. The certification page had two copies of one logo in the same position. One copy remains visible. All pictures are inline.
+No changes to text, tables, page numbering settings, header/footer files or media files. TOC entries match the LibreOffice export.
